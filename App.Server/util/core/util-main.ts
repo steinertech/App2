@@ -4,7 +4,7 @@ import type { ApiResponseDto } from '../../dto/shared/api-response-dto.js';
 import type { ApiRequestDto, Language } from '../../dto/shared/api-request-dto.js';
 import { languageFromRequest } from './util-i18n.js';
 
-export const VERSION_SERVER = '1.20';
+export const VERSION_SERVER = '1.21';
 
 export function domainName(request: Request): string {
   const originHeader = request.headers.get('origin');
