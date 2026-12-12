@@ -97,10 +97,12 @@ export default function NavState() {
   const alert = alertList[0];
 
   return (
-    <div className="bg-sky-200">
-      <div className="px-4 py-2">
-        {`Domain=${domainName}; Email=${email}; Project=${projectName};`}
-      </div>
+    <div className={email ? 'bg-sky-200' : undefined}>
+      {email && (
+        <div className="px-4 py-2">
+          {`Domain=${domainName}; Email=${email}; Project=${projectName};`}
+        </div>
+      )}
       <div className="relative h-1 overflow-hidden">
         {progress > 0 && <div className="absolute inset-y-0 w-1/3 bg-sky-600 animate-progress" />}
       </div>

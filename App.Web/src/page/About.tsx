@@ -5,10 +5,18 @@ import { container } from '../style.ts';
 import { languageFromPathname } from '../util/util-i18n.ts';
 import type { VersionResponseDto } from '../../../App.Server/dto/shared/version-dto.ts';
 
+/** Key/value pairs of one source; a pair with an undefined value is not shown. */
+function entryListText(entryList: [string, unknown][]) {
+  return entryList
+    .filter(([, value]) => value !== undefined)
+    .map(([key, value]) => `${key}=${value};`)
+    .join(' ');
+}
+
 export default function About() {
   const location = useLocation();
   const language = languageFromPathname(location.pathname);
-  const [result, setResult] = useState('');
+  const [server, setServer] = useState('');
 
   useEffectOnce(() => {
     const handleVersionClick = async () => {
@@ -16,14 +24,20 @@ export default function About() {
         // apiFetch sends the language of the current url (ApiRequestDto.language); `language` only re-runs the effect.
         const data = await apiFetch<VersionResponseDto>('version', undefined, { credentials: 'include' });
         if (data === undefined) {
-          setResult('Error fetching version');
+          setServer('Error fetching version');
           return;
         }
-        setResult(
-          `VersionServer=${data.version}; VersionClient=${VERSION_CLIENT}; Domain=${data.domainName}; Email=${data.email}; Project=${data.projectName}; Text=${data.text};`,
+        setServer(
+          entryListText([
+            ['Version', data.version],
+            ['Domain', data.domainName],
+            ['Email', data.email],
+            ['Project', data.projectName],
+            ['Text', data.text],
+          ]),
         );
       } catch {
-        setResult('Error fetching version');
+        setServer('Error fetching version');
       }
     };
 
@@ -36,8 +50,13 @@ export default function About() {
         <h1>About</h1>
         <p>Demo app.</p>
       </div>
-      <div>
-        <label>{result}</label>
+      <div className="flex flex-col text-xs">
+        <span>
+          <span className="font-semibold">Client:</span> {entryListText([['Version', VERSION_CLIENT]])}
+        </span>
+        <span>
+          <span className="font-semibold">Server:</span> {server}
+        </span>
       </div>
     </div>
   );
