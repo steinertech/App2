@@ -2,7 +2,7 @@ import type { Language } from '../../../App.Server/dto/shared/api-request-dto.ts
 
 export type { Language };
 
-/** German translations keyed by the English text; a text without an entry stays English. */
+/** German translations keyed by the English text; a text without an entry stays English. Error messages are not translated. */
 const textTranslationDe: Record<string, string> = {
   Home: 'Start',
   Storage: 'Speicher',
@@ -13,6 +13,8 @@ const textTranslationDe: Record<string, string> = {
   'Sign In': 'Anmelden',
   'Sign Out': 'Abmelden',
   'Toggle navigation': 'Navigation umschalten',
+  'Demo app.': 'Demo-App.',
+  'Welcome to demo app.': 'Willkommen in der Demo-App.',
 };
 
 /** Translates the English `text` into `language` (from languageFromPathname); falls back to `text`. */

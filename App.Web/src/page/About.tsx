@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { apiFetch, useEffectOnce, VERSION_CLIENT } from '../util/util-main.ts';
 import { container } from '../style.ts';
-import { languageFromPathname } from '../util/util-i18n.ts';
+import { languageFromPathname, translate } from '../util/util-i18n.ts';
 import type { VersionResponseDto } from '../../../App.Server/dto/shared/version-dto.ts';
 
 /** Key/value pairs of one source; a pair with an undefined value is not shown. */
@@ -47,8 +47,8 @@ export default function About() {
   return (
     <div className={container}>
       <div className="prose">
-        <h1>About</h1>
-        <p>Demo app.</p>
+        <h1>{translate('About', language)}</h1>
+        <p>{translate('Demo app.', language)}</p>
       </div>
       <div className="flex flex-col text-xs">
         <span>
