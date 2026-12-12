@@ -1,12 +1,12 @@
 import { readFileSync, writeFileSync, mkdirSync, rmSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const rootDir = dirname(fileURLToPath(import.meta.url));
 const distDir = join(rootDir, 'dist');
 const template = readFileSync(join(distDir, 'index.html'), 'utf-8');
 
-const { render, routePaths } = await import(join(rootDir, 'dist-server', 'entry-server.js'));
+const { render, routePaths } = await import(pathToFileURL(join(rootDir, 'dist-server', 'entry-server.js')).href); // A file URL: import() of a Windows path ("C:\...") throws ERR_UNSUPPORTED_ESM_URL_SCHEME.
 
 for (const language of ['', 'de']) {
   for (const path of routePaths) {
