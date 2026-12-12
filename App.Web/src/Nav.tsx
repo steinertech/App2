@@ -1,7 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { languageFromPathname, stripLanguagePrefix, translate, withLanguagePrefix, type Language } from './util/util-i18n.ts';
-import { getIsSignIn, SIGN_IN_EVENT } from './NavState.tsx';
+import { useAppState } from './AppState.tsx';
 import { linkList as schemaLinkList } from './page/SchemaLayout.tsx';
 import { buttonNavClassName, buttonNavPrimaryClassName } from './style.ts';
 
@@ -49,13 +49,7 @@ export default function Nav() {
   const location = useLocation();
   const language = languageFromPathname(location.pathname);
   const currentPath = stripLanguagePrefix(location.pathname);
-  const [isSignIn, setIsSignIn] = useState(getIsSignIn);
-
-  useEffect(() => {
-    const updateIsSignIn = () => setIsSignIn(getIsSignIn());
-    window.addEventListener(SIGN_IN_EVENT, updateIsSignIn);
-    return () => window.removeEventListener(SIGN_IN_EVENT, updateIsSignIn);
-  }, []);
+  const { isSignIn } = useAppState();
 
   const links = linkList.filter((link) => link.isSignIn === undefined || link.isSignIn === isSignIn);
 

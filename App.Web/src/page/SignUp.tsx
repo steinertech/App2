@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { userRequest } from '../NavState.tsx';
+import { userRequest } from '../AppState.tsx';
 import { UserRequestEnum } from '../../../App.Server/dto/shared/user-request-dto.ts';
 import { buttonPrimaryClassName, textInputClassName } from '../style.ts';
 import { languageFromPathname, withLanguagePrefix } from '../util/util-i18n.ts';

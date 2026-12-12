@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { userRequest } from '../NavState.tsx';
-import { addAlert, getIsProgress, setIsProgress, useEffectOnce } from '../util/util-main.ts';
+import { userRequest, useAppState } from '../AppState.tsx';
+import { addAlert, addProgress, useEffectOnce } from '../util/util-main.ts';
 import { UserRequestEnum } from '../../../App.Server/dto/shared/user-request-dto.ts';
 import { AlertEnum } from '../../../App.Server/dto/shared/alert-dto.ts';
 import Grid from '../Grid.tsx';
@@ -10,6 +10,7 @@ import { buttonPrimaryClassName } from '../style.ts';
 export default function Debug() {
   const [result, setResult] = useState('');
   const { gridPlaneDto, load } = useGridStore();
+  const { progress } = useAppState();
 
   useEffectOnce(() => {
     void load('debug');
@@ -29,7 +30,8 @@ export default function Debug() {
   };
 
   const handleProgressClick = () => {
-    setIsProgress(getIsProgress() === 0 ? 1 : 0);
+    // Toggles the progress bar on and off.
+    addProgress(progress === 0 ? 1 : -progress);
   };
 
   return (

@@ -24,32 +24,38 @@ export function useEffectOnce(effect: () => void, deps: DependencyList) {
   }, deps);
 }
 
-export const PROGRESS_EVENT = 'progress';
-
-let isProgress = 0;
-
-/** Progress counter; the progress bar at the bottom of NavState animates while it is > 0. */
-export function getIsProgress() {
-  return isProgress;
+/** Callbacks of AppStateProvider (src/AppState.tsx), through which the plain functions below update the React app state. */
+export interface AppStateBridge {
+  addProgress: (delta: number) => void;
+  addAlert: (alertDto: AlertDto) => void;
+  redirect: (url: string) => void;
+  sessionChanged: () => void;
 }
 
-export function setIsProgress(value: number) {
-  isProgress = value;
-  window.dispatchEvent(new Event(PROGRESS_EVENT));
+let appStateBridge: AppStateBridge | undefined;
+
+/** Registered by AppStateProvider while it is mounted; calls before that (or on the server) are ignored. */
+export function appStateBridgeSet(bridge: AppStateBridge | undefined) {
+  appStateBridge = bridge;
+}
+
+/** Changes the progress counter by `delta` (+1 when work starts, -1 when it ends); the progress bar in NavState animates while it is > 0. */
+export function addProgress(delta: number) {
+  appStateBridge?.addProgress(delta);
 }
 
 let requestCount = 0;
 
 /**
  * Calls backend endpoint `/api/<path>` with a POST of `data` (sent as ApiRequestDto with VERSION_CLIENT and the current language)
- * and returns ApiResponseDto.data, or undefined if the status is not ok; isProgress is increased by 1 for the duration of the call.
+ * and returns ApiResponseDto.data, or undefined if the status is not ok; the progress counter is increased by 1 for the duration of the call.
  * Alert messages sent by the backend (ApiResponseDto.alerts) are added to the alert list, plus an Error alert if the status is not ok
  * or no response arrives at all (the error is rethrown). A redirect url sent by the backend (ApiResponseDto.redirectUrl) is passed to redirect().
- * If the backend reports a changed session (ApiResponseDto.isSessionChanged), SESSION_CHANGED_EVENT is dispatched, so NavState refreshes.
+ * If the backend reports a changed session (ApiResponseDto.isSessionChanged), AppStateProvider refetches the session.
  * Every call increases requestCount by 1 and sends it as ApiRequestDto.requestCount; the backend echoes it as ApiResponseDto.responseCount.
  */
 export async function apiFetch<T>(path: string, data?: unknown, init?: RequestInit): Promise<T | undefined> {
-  setIsProgress(isProgress + 1);
+  addProgress(1);
   try {
     requestCount += 1;
     const requestDto: ApiRequestDto<unknown> = {
@@ -91,43 +97,23 @@ export async function apiFetch<T>(path: string, data?: unknown, init?: RequestIn
       redirect(body.redirectUrl);
     }
     if (body?.isSessionChanged) {
-      window.dispatchEvent(new Event(SESSION_CHANGED_EVENT));
+      appStateBridge?.sessionChanged();
     }
     if (!response.ok) {
       return undefined;
     }
     return body?.data ?? undefined;
   } finally {
-    setIsProgress(isProgress - 1);
+    addProgress(-1);
   }
 }
 
-export const ALERT_EVENT = 'alert';
-
-let alertList: AlertDto[] = [];
-
-/** Open alert messages; NavState shows the top (first) one. */
-export function getAlertList() {
-  return alertList;
-}
-
+/** Adds an alert message; NavState shows the top (first) open one. */
 export function addAlert(alertEnum: AlertEnum, text: string) {
-  alertList = [...alertList, { alertEnum, text }];
-  window.dispatchEvent(new Event(ALERT_EVENT));
+  appStateBridge?.addAlert({ alertEnum, text });
 }
 
-/** Dispatched when the session changed (ApiResponseDto.isSessionChanged, e.g. sign-in, sign-out, project switch); NavState refetches it. */
-export const SESSION_CHANGED_EVENT = 'session-changed';
-
-export const REDIRECT_EVENT = 'redirect';
-
-/** Navigates to `url` (language neutral path such as '/'); NavState listens for REDIRECT_EVENT and adds the current language prefix. */
+/** Navigates to `url` (language neutral path such as '/'); AppStateProvider adds the current language prefix. */
 export function redirect(url: string) {
-  window.dispatchEvent(new CustomEvent<string>(REDIRECT_EVENT, { detail: url }));
-}
-
-/** Removes the top alert message, so the next one is shown. */
-export function removeAlert() {
-  alertList = alertList.slice(1);
-  window.dispatchEvent(new Event(ALERT_EVENT));
+  appStateBridge?.redirect(url);
 }

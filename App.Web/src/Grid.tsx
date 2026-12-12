@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ChangeEvent, type ReactNode } from 'react';
-import { addAlert, apiFetch, getIsProgress, setIsProgress } from './util/util-main.ts';
+import { addAlert, addProgress, apiFetch } from './util/util-main.ts';
 import { AlertEnum } from '../../App.Server/dto/shared/alert-dto.ts';
 import { resolveGrid, useGridStore } from './GridStore.tsx';
 import { buttonBarClassName, buttonBarIconClassName, buttonBarPrimaryClassName, buttonGridClassName, gridBarClassName } from './style.ts';
@@ -419,7 +419,7 @@ function GridContent({ path }: GridProps) {
     }
 
     // Keep the progress bar shown until every file is uploaded to blob storage (not an /api call, so not counted by apiFetch).
-    setIsProgress(getIsProgress() + 1);
+    addProgress(1);
     try {
       const storageUploadCollectionDto: StorageUploadCollectionDto = {
         path: gridStatePath(grid?.state),
@@ -454,7 +454,7 @@ function GridContent({ path }: GridProps) {
       // Reload even if some uploads failed, so the ones that succeeded are shown.
       await handleReloadClick();
     } finally {
-      setIsProgress(getIsProgress() - 1);
+      addProgress(-1);
     }
   };
 

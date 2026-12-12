@@ -1,5 +1,6 @@
 import { Routes, Route } from 'react-router-dom';
 import Layout from './Layout.tsx';
+import { AppStateProvider } from './AppState.tsx';
 import App from './page/App.tsx';
 import About from './page/About.tsx';
 import Debug from './page/Debug.tsx';
@@ -46,11 +47,14 @@ function pageRoutes() {
 
 export default function AppRoutes() {
   return (
-    <Routes>
-      <Route element={<Layout />}>{pageRoutes()}</Route>
-      <Route path="de" element={<Layout />}>
-        {pageRoutes()}
-      </Route>
-    </Routes>
+    // AppStateProvider is above the routes, so progress, alerts and session survive a language switch (/ and /de mount their own Layout).
+    <AppStateProvider>
+      <Routes>
+        <Route element={<Layout />}>{pageRoutes()}</Route>
+        <Route path="de" element={<Layout />}>
+          {pageRoutes()}
+        </Route>
+      </Routes>
+    </AppStateProvider>
   );
 }
