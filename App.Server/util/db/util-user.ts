@@ -3,7 +3,7 @@ import client, { DB_NAME } from '../core/util-db-client.js';
 import { dbInsert, dbLoad, dbLoadByFilter, dbUpdate } from '../core/util-db.js';
 import { UserDto } from '../../dto/db/user-dto.js';
 import { SessionDto } from '../../dto/db/session-dto.js';
-import { domainName } from '../core/util-main.js';
+import { domainName, sessionChangedSet } from '../core/util-main.js';
 import { sectorKeyDb, userSession } from '../core/util-sector-key.js';
 
 /** Returns UserDto.name: "Domain/<domainName>/Email/<email>/". */
@@ -29,6 +29,7 @@ export async function signIn(request: Request, email: string, password: string) 
     [{ email, isSignIn: true, sessionId, name: 'SessionId/' + sessionId + '/', projectName: user.projectName }],
     false,
   );
+  sessionChangedSet(request);
 
   return sessionId;
 }
@@ -42,6 +43,7 @@ export async function signOut(request: Request) {
   if (dto) {
     dto.isSignIn = false;
     await dbUpdate<SessionDto>(request, 'SessionDto', [{ _id: dto._id, isSignIn: false }], false);
+    sessionChangedSet(request);
   }
 
   return dto;
@@ -55,6 +57,7 @@ export async function userProject(request: Request, projectName: string) {
 
     const userCollection = client.db(DB_NAME).collection<UserDto>('myCollection');
     await userCollection.updateOne({ email: dto.email, sectorKey: await sectorKeyDb(request, 'UserDto'), type: 'UserDto' }, { $set: { projectName } });
+    sessionChangedSet(request);
   }
 
   return dto;

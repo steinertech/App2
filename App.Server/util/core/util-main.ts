@@ -4,7 +4,7 @@ import type { ApiResponseDto } from '../../dto/shared/api-response-dto.js';
 import type { ApiRequestDto, Language } from '../../dto/shared/api-request-dto.js';
 import { languageFromRequest } from './util-i18n.js';
 
-export const VERSION_SERVER = '1.21';
+export const VERSION_SERVER = '1.22';
 
 export function domainName(request: Request): string {
   const originHeader = request.headers.get('origin');
@@ -71,6 +71,13 @@ const redirectUrlByRequest = new WeakMap<Request, string>();
  */
 export function redirectSet(request: Request, url: string) {
   redirectUrlByRequest.set(request, url);
+}
+
+const sessionChangedRequests = new WeakSet<Request>();
+
+/** Marks that this request changed the session (e.g. switched project); apiHandler sends ApiResponseDto.isSessionChanged, so App.Web refreshes its NavState bar. */
+export function sessionChangedSet(request: Request) {
+  sessionChangedRequests.add(request);
 }
 
 const requestDtoByRequest = new WeakMap<Request, ApiRequestDto<unknown>>();
@@ -145,6 +152,9 @@ export function apiHandler(method: ApiMethod, handler: (request: Request) => Res
         const redirectUrl = redirectUrlByRequest.get(request);
         if (redirectUrl !== undefined) {
           body.redirectUrl = redirectUrl;
+        }
+        if (sessionChangedRequests.has(request)) {
+          body.isSessionChanged = true;
         }
         const requestCount = requestDtoByRequest.get(request)?.requestCount;
         if (requestCount !== undefined) {

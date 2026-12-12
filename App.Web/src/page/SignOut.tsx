@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { refreshNavState, userRequest } from '../NavState.tsx';
+import { userRequest } from '../NavState.tsx';
 import { useEffectOnce } from '../util/util-main.ts';
 import { UserRequestEnum } from '../../../App.Server/dto/shared/user-request-dto.ts';
 import { container } from '../style.ts';
@@ -11,10 +11,8 @@ export default function SignOut() {
     (async () => {
       try {
         const data = await userRequest({ requestEnum: UserRequestEnum.SignOut });
-        if (data?.success) {
-          // Success message is sent by the backend as an alert (shown in NavState).
-          refreshNavState();
-        } else {
+        // On success the backend sends the alert (shown in NavState) and isSessionChanged (refreshes NavState).
+        if (!data?.success) {
           setResult('Error fetching sign-out');
         }
       } catch {

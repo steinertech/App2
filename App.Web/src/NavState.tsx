@@ -8,12 +8,11 @@ import {
   PROGRESS_EVENT,
   REDIRECT_EVENT,
   removeAlert,
+  SESSION_CHANGED_EVENT,
 } from './util/util-main.ts';
 import { languageFromPathname, withLanguagePrefix } from './util/util-i18n.ts';
 import { UserRequestEnum, type UserRequestDto, type UserResponseDto } from '../../App.Server/dto/shared/user-request-dto.ts';
 import { AlertEnum } from '../../App.Server/dto/shared/alert-dto.ts';
-
-const REFRESH_EVENT = 'nav-state-refresh';
 
 const alertClassName: Record<AlertEnum, string> = {
   [AlertEnum.Success]: 'border-green-300 bg-green-100 text-green-800',
@@ -35,10 +34,6 @@ function setIsSignIn(value: boolean) {
   if (isSignIn === value) return;
   isSignIn = value;
   window.dispatchEvent(new Event(SIGN_IN_EVENT));
-}
-
-export function refreshNavState() {
-  window.dispatchEvent(new Event(REFRESH_EVENT));
 }
 
 export function userRequest(dto: UserRequestDto) {
@@ -69,8 +64,8 @@ export default function NavState() {
     };
 
     fetchSession();
-    window.addEventListener(REFRESH_EVENT, fetchSession);
-    return () => window.removeEventListener(REFRESH_EVENT, fetchSession);
+    window.addEventListener(SESSION_CHANGED_EVENT, fetchSession);
+    return () => window.removeEventListener(SESSION_CHANGED_EVENT, fetchSession);
   }, []);
 
   useEffect(() => {

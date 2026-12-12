@@ -4,7 +4,7 @@ import type { ApiResponseDto } from '../../../App.Server/dto/shared/api-response
 import type { ApiRequestDto } from '../../../App.Server/dto/shared/api-request-dto.ts';
 import { languageFromPathname } from './util-i18n.ts';
 
-export const VERSION_CLIENT = '1.21';
+export const VERSION_CLIENT = '1.22';
 
 /** Base path of every apiFetch call; App.Web/vercel.json rewrites /api/* to the deployed App.Server. */
 const apiUrl = '/api/';
@@ -45,6 +45,7 @@ let requestCount = 0;
  * and returns ApiResponseDto.data, or undefined if the status is not ok; isProgress is increased by 1 for the duration of the call.
  * Alert messages sent by the backend (ApiResponseDto.alerts) are added to the alert list, plus an Error alert if the status is not ok
  * or no response arrives at all (the error is rethrown). A redirect url sent by the backend (ApiResponseDto.redirectUrl) is passed to redirect().
+ * If the backend reports a changed session (ApiResponseDto.isSessionChanged), SESSION_CHANGED_EVENT is dispatched, so NavState refreshes.
  * Every call increases requestCount by 1 and sends it as ApiRequestDto.requestCount; the backend echoes it as ApiResponseDto.responseCount.
  */
 export async function apiFetch<T>(path: string, data?: unknown, init?: RequestInit): Promise<T | undefined> {
@@ -89,6 +90,9 @@ export async function apiFetch<T>(path: string, data?: unknown, init?: RequestIn
     if (body?.redirectUrl !== undefined) {
       redirect(body.redirectUrl);
     }
+    if (body?.isSessionChanged) {
+      window.dispatchEvent(new Event(SESSION_CHANGED_EVENT));
+    }
     if (!response.ok) {
       return undefined;
     }
@@ -111,6 +115,9 @@ export function addAlert(alertEnum: AlertEnum, text: string) {
   alertList = [...alertList, { alertEnum, text }];
   window.dispatchEvent(new Event(ALERT_EVENT));
 }
+
+/** Dispatched when the session changed (ApiResponseDto.isSessionChanged, e.g. sign-in, sign-out, project switch); NavState refetches it. */
+export const SESSION_CHANGED_EVENT = 'session-changed';
 
 export const REDIRECT_EVENT = 'redirect';
 

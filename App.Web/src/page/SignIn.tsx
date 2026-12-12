@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { refreshNavState, userRequest } from '../NavState.tsx';
+import { userRequest } from '../NavState.tsx';
 import { UserRequestEnum } from '../../../App.Server/dto/shared/user-request-dto.ts';
 import { buttonPrimaryClassName, textInputClassName } from '../style.ts';
 import { languageFromPathname, withLanguagePrefix } from '../util/util-i18n.ts';
@@ -13,11 +13,8 @@ export default function SignIn() {
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault();
     try {
-      // Errors and the redirect to Home (on success) are sent by the backend (alert / redirect header).
-      const data = await userRequest({ requestEnum: UserRequestEnum.SignIn, email, password });
-      if (data?.success) {
-        refreshNavState();
-      }
+      // Errors, the redirect to Home and the NavState refresh (isSessionChanged) on success are sent by the backend.
+      await userRequest({ requestEnum: UserRequestEnum.SignIn, email, password });
     } catch {
       // No response; apiFetch already added an Error alert.
     }

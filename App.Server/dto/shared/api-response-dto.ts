@@ -11,6 +11,8 @@ export interface ApiResponseDto<T> {
   alerts?: AlertDto[];
   /** ONE language neutral App.Web path such as '/' set via redirectSet; App.Web navigates there. */
   redirectUrl?: string;
+  /** True if the request changed the session (e.g. switched project), set via sessionChangedSet; App.Web refreshes its NavState bar. */
+  isSessionChanged?: boolean;
   /** The request's ApiRequestDto.requestCount, set by apiHandler. */
   responseCount?: number;
 }

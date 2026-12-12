@@ -10,7 +10,7 @@ Second level navigation uses a layout route rendering `Sidebar.tsx` next to an `
 ## Backend calls, alerts, redirects
 Always call the backend through `apiFetch<T>(path, data?, init?)` (`src/util/util-main.ts`): a POST of `data` wrapped in an `ApiRequestDto`; it shows the response's alerts (plus a generic Error alert if not ok and none was sent), follows `redirectUrl` via `redirect(url)` (`NavState` navigates, adding the language prefix), and returns `data` or `undefined` if not ok — callers never read `response.ok`/`response.json()`. Frontend-only alerts: `addAlert(...)`.
 
-`NavState.tsx` polls `/api/user` (`Session`) on mount and exposes `refreshNavState()` (window event, used after sign-in/sign-out) and `getIsSignIn()` + `SIGN_IN_EVENT`; `Nav` shows "Sign Out"/"Sign In" right of the language switch (Sign Up is linked from the Sign In page). User calls go through `userRequest(dto)` in `NavState.tsx`.
+`NavState.tsx` polls `/api/user` (`Session`) on mount and again on `SESSION_CHANGED_EVENT`, dispatched by `apiFetch` when a response has `isSessionChanged` (set server side by `sessionChangedSet(request)` in `signIn`, `signOut` and `userProject`): call it wherever the backend changes the session, the client never refreshes NavState itself. It also exposes and `getIsSignIn()` + `SIGN_IN_EVENT`; `Nav` shows "Sign Out"/"Sign In" right of the language switch (Sign Up is linked from the Sign In page). User calls go through `userRequest(dto)` in `NavState.tsx`.
 
 ## Styles and grid Bar
 Shared Tailwind class strings live as constants in `src/style.ts`; reuse them instead of repeating class lists inline.
