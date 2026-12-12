@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { languageFromPathname, stripLanguagePrefix, withLanguagePrefix, type Language } from './util/util-i18n.ts';
+import { languageFromPathname, stripLanguagePrefix, translate, withLanguagePrefix, type Language } from './util/util-i18n.ts';
 import { getIsSignIn, SIGN_IN_EVENT } from './NavState.tsx';
 import { linkList as schemaLinkList } from './page/SchemaLayout.tsx';
 import { buttonNavClassName, buttonNavPrimaryClassName } from './style.ts';
@@ -22,10 +22,6 @@ function isLinkActive(to: string, currentPath: string, subPaths: string[] = []):
   return to === currentPath || (to !== '/' && currentPath.startsWith(to + '/')) || subPaths.includes(currentPath);
 }
 
-function linkLabel(key: string, label: string, language: Language): string {
-  return key === 'about' && language === 'de' ? 'Über' : label;
-}
-
 function LanguageSwitch({ pathname, language }: { pathname: string; language: Language }) {
   const nextLanguage = language === 'en' ? 'de' : 'en';
   return (
@@ -39,11 +35,11 @@ function LanguageSwitch({ pathname, language }: { pathname: string; language: La
 function SignButton({ isSignIn, language }: { isSignIn: boolean; language: Language }) {
   return isSignIn ? (
     <Link to={withLanguagePrefix('/sign-out', language)} className={buttonNavClassName}>
-      Sign Out
+      {translate('Sign Out', language)}
     </Link>
   ) : (
     <Link to={withLanguagePrefix('/sign-in', language)} className={buttonNavPrimaryClassName}>
-      Sign In
+      {translate('Sign In', language)}
     </Link>
   );
 }
@@ -77,7 +73,7 @@ export default function Nav() {
               to={withLanguagePrefix(link.to, language)}
               className={isLinkActive(link.to, currentPath, link.subPaths) ? 'font-semibold text-white' : 'text-slate-400 hover:text-slate-300'}
             >
-              {linkLabel(link.key, link.label, language)}
+              {translate(link.label, language)}
             </Link>
           ))}
         </div>
@@ -89,7 +85,7 @@ export default function Nav() {
           <button
             type="button"
             onClick={() => setOpen((prev) => !prev)}
-            aria-label="Toggle navigation"
+            aria-label={translate('Toggle navigation', language)}
             aria-expanded={open}
             className="flex flex-col gap-1.5 p-2 md:hidden"
           >
@@ -111,7 +107,7 @@ export default function Nav() {
                 isLinkActive(link.to, currentPath, link.subPaths) ? 'bg-slate-800 font-semibold text-white' : ''
               }`}
             >
-              {linkLabel(link.key, link.label, language)}
+              {translate(link.label, language)}
             </Link>
           ))}
         </div>
