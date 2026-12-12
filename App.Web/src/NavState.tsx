@@ -103,7 +103,7 @@ export default function NavState() {
           {`Domain=${domainName}; Email=${email}; Project=${projectName};`}
         </div>
       )}
-      <div className="relative h-1 overflow-hidden">
+      <div className="relative h-1 overflow-hidden bg-sky-200">
         {progress > 0 && <div className="absolute inset-y-0 w-1/3 bg-sky-600 animate-progress" />}
       </div>
       {alert && (
