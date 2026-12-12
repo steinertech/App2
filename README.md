@@ -10,11 +10,14 @@ SPA Application
 - App.Web/src/page (Pages with a route path)
 
 # SectorKey
-- Global/ (System Status)
-- Domain/my.com/Global/ (User, Project)
-- Domain/my.com/Project/mystore1/ (File)
+- Global/Type/<type>/ (Global scope Dto like system status) - Not implemented!
+- Global/Storage/<path> (Global scope File like system status) - Not implemented!
+- Domain/<domain>/Global/Type/<type>/ (Domain scope Dto like User, Project, Session)
+- Domain/<domain>/Global/Storage/<path> (Domain scope File for example favicon.ico) - Not used yet!
+- Domain/<domain>/Project/<project>/Type/<type>/ (Project scope Dto)
+- Domain/<domain>/Project/<project>/Storage/<path> (Project scope File)
 
-Note: Flag IsProject if true, access with sign-in only.
+Note: Flag IsProject if true, access with sign-in and a selected project only.
 
 # GridPlane
 ![GridPlane](GridPlane.png)
