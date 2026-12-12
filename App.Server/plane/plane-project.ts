@@ -1,6 +1,7 @@
 import { GridCellDto, GridCellEnum, GridCommandEnum, GridCustomDto, GridCustomEnum, GridDto, GridPlaneDto, GridRowDto } from '../dto/shared/grid-dto.js';
 import { AlertEnum } from '../dto/shared/alert-dto.js';
 import { alertAdd } from '../util/core/util-main.js';
+import { userSessionAssert } from '../util/core/util-sector-key.js';
 import { projectsLoad, projectsLoadByIds, projectsUpdate, projectsInsert, projectsDelete } from '../util/db/util-project.js';
 import { userProject, usersLoad } from '../util/db/util-user.js';
 import { ProjectDto } from '../dto/db/project-dto.js';
@@ -43,14 +44,16 @@ function gridConfirm(text: string): GridDto {
   return { tables: gridTables([], [textRow, buttonRow]) };
 }
 
-/** Loads the "project" plane: the project grid (GridPlaneDto.grids[0]) and the user grid (grids[1]). */
+/** Loads the "project" plane: the project grid (GridPlaneDto.grids[0]) and the user grid (grids[1]). Requires sign-in: its data is global (isProject false), so no sectorKey asserts it. */
 export async function planeProjectLoad(request: Request, gridPlaneDto: GridPlaneDto): Promise<GridPlaneDto> {
+  await userSessionAssert(request);
   const grids = await Promise.all([gridProjectLoadGrid(request, gridPlaneDto.grids?.[0] ?? {}), gridUserLoadGrid(request, gridPlaneDto.grids?.[1] ?? {})]);
   return { ...gridPlaneDto, grids };
 }
 
 /** Patches the "project" plane: enables/disables the DeleteMulti button of the project grid (GridPlaneDto.grids[0]). */
 export async function planeProjectPatch(request: Request, gridPlaneDto: GridPlaneDto): Promise<GridPlaneDto> {
+  await userSessionAssert(request);
   return { ...gridPlaneDto, grids: [await gridPatchDeleteMulti(request, gridPlaneDto.grids?.[0] ?? {})] };
 }
 

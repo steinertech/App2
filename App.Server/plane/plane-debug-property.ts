@@ -1,3 +1,4 @@
+import { userSessionAssert } from '../util/core/util-sector-key.js';
 import { GridCellDto, GridCellEnum, GridCommandEnum, GridDto, GridPatchDto, GridPatchEnum, GridPlaneDto, GridRowDto } from '../dto/shared/grid-dto.js';
 import { debugContentLoad, debugContentLoadByIds, debugPropertyLoadByOwners, debugPropertyUpdate, debugPropertyInsert, gridDebugPropertyName } from '../util/db/util-debug-property.js';
 import { DebugContentDto, DebugPropertyDto } from '../dto/db/debug-property-dto.js';
@@ -30,6 +31,7 @@ const DEBUG_TABLE_CONFIG: GridConfigDto = { title: 'Debug Table', setting: { isS
  * and the debug table grid (grids[2]) sized by the selected row's RowCount and ColumnCount properties.
  */
 export async function planeDebugPropertyLoad(request: Request, gridPlaneDto: GridPlaneDto): Promise<GridPlaneDto> {
+  await userSessionAssert(request);
   // The debug property grid depends on the reloaded debug content grid (its selected row and column), so it is built afterwards.
   const gridDto = await gridDebugContentLoad(request, gridPlaneDto.grids?.[0] ?? {});
   const owners = await gridDebugContentSelectedOwners(request, gridDto);
@@ -203,6 +205,7 @@ async function gridDebugPropertySaveInsert(request: Request, gridDto: GridDto): 
  * any other command of the debug content grid (MultiClick) enables/disables the DeleteMulti button.
  */
 export async function planeDebugPropertyPatch(request: Request, gridPlaneDto: GridPlaneDto): Promise<GridPlaneDto> {
+  await userSessionAssert(request);
   const gridDto = gridPlaneDto.grids?.[0] ?? {};
   const propertyGridDto = gridPlaneDto.grids?.[1] ?? {};
   // The incoming state of the debug content grid carries the selected row and column and the rowKeys of the loaded rows.

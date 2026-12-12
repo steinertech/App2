@@ -12,8 +12,8 @@ const linkList: { to: string; key: string; label: string; isSignIn?: boolean; su
   { to: '/', key: 'home', label: 'Home' },
   { to: '/storage', key: 'storage', label: 'Storage', isSignIn: true },
   { to: '/schema', key: 'schema', label: 'Schema', isSignIn: true, subPaths: schemaLinkList.map((link) => link.to) },
-  { to: '/project', key: 'project', label: 'Project' },
-  { to: '/debug', key: 'debug', label: 'Debug' },
+  { to: '/project', key: 'project', label: 'Project', isSignIn: true },
+  { to: '/debug', key: 'debug', label: 'Debug', isSignIn: true },
   { to: '/about', key: 'about', label: 'About' },
 ];
 

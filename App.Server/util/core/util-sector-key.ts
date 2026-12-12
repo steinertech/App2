@@ -22,13 +22,19 @@ export async function userSession(request: Request): Promise<SessionDto | null> 
   return client.db(DB_NAME).collection<SessionDto>('myCollection').findOne({ sectorKey: key, type: 'SessionDto', sessionId, isSignIn: true });
 }
 
+/** The signed in SessionDto of the request; otherwise redirects to /sign-in and throws 'User not signed in!'. */
+export async function userSessionAssert(request: Request): Promise<SessionDto> {
+  const dto = await userSession(request);
+  if (!dto) {
+    redirectSet(request, '/sign-in');
+    throw new Error('User not signed in!');
+  }
+  return dto;
+}
+
 async function sectorKey(request: Request, isProject: boolean = true): Promise<string> {
   if (isProject) {
-    const dto = await userSession(request);
-    if (!dto) {
-      redirectSet(request, '/sign-in');
-      throw new Error('User not signed in!');
-    }
+    const dto = await userSessionAssert(request);
     // SessionDto.projectName mirrors UserDto.projectName (copied on sign-in, kept in sync by userProject).
     if (!dto.projectName) throw new Error('User has no project selected!');
     return 'Domain' + '/' + domainName(request) + '/' + 'Project' + '/' + dto.projectName + '/';

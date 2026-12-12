@@ -1,3 +1,4 @@
+import { userSessionAssert } from '../util/core/util-sector-key.js';
 import { GridCommandEnum, GridDto, GridPatchDto, GridPatchEnum, GridPlaneDto } from '../dto/shared/grid-dto.js';
 import { debugLoad } from '../util/db/util-debug.js';
 import { DebugDto } from '../dto/db/debug-dto.js';
@@ -15,6 +16,7 @@ const DEBUG_CONFIG: GridConfigDto = {
 
 /** Loads the "debug" plane: the debug grid (GridPlaneDto.grids[0]). */
 export async function planeDebugLoad(request: Request, gridPlaneDto: GridPlaneDto): Promise<GridPlaneDto> {
+  await userSessionAssert(request);
   const gridDto = await gridDebugLoad(request, gridPlaneDto.grids?.[0] ?? {});
   return { ...gridPlaneDto, grids: [gridDto] };
 }
@@ -28,6 +30,7 @@ async function gridDebugLoad(request: Request, gridDto: GridDto): Promise<GridDt
  * GridCommandEnum.FilterMulti the Filter Multi lookup (distinct texts of its column); any other command (MultiClick) enables/disables the DeleteMulti button.
  */
 export async function planeDebugPatch(request: Request, gridPlaneDto: GridPlaneDto): Promise<GridPlaneDto> {
+  await userSessionAssert(request);
   const gridDto = gridPlaneDto.grids?.[0] ?? {};
   if (gridDto.command?.commandEnum === GridCommandEnum.ColumnChooser) {
     const lookupPlane = gridColumnChooserLoad(gridDto, DEBUG_CONFIG.columns ?? []);
