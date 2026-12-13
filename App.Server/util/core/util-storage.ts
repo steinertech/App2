@@ -2,8 +2,25 @@ import { put, head, issueSignedToken, presignUrl, list, createFolder, BlobNotFou
 import { sectorKeyProjectStorage } from './util-sector-key.js';
 import { StorageFileDto } from '../../dto/storage-file-dto.js';
 
+/**
+ * Throws if value (a folder path or file/folder name from the client, appended to the sector key) could leave the sector key prefix:
+ * a "." or ".." segment (also percent-encoded, e.g. "%2e%2e", which URL parsers resolve like "..") or a "\" (which URL parsers treat like "/").
+ */
+function storagePathAssert(value: string): void {
+  if (value.includes('\\')) {
+    throw new Error('Invalid path!');
+  }
+  for (const segment of value.split('/')) {
+    const segmentDecoded = segment.replace(/%2e/gi, '.');
+    if (segmentDecoded === '.' || segmentDecoded === '..') {
+      throw new Error('Invalid path!');
+    }
+  }
+}
+
 /** Returns one presigned PUT url per fileNames entry, for uploading into folder path (e.g. "a/b/", or "" for the root) below the sector key. Urls are valid for 5 minutes and accept files up to 5 MB. */
 export async function storageUploadUrls(request: Request, path: string = '', fileNames: string[]): Promise<string[]> {
+  [path, ...fileNames].forEach(storagePathAssert);
   const prefix = (await sectorKeyProjectStorage(request)) + path;
   const validUntil = Date.now() + 5 * 60 * 1000;
   const maximumSizeInBytes = 5 * 1024 * 1024;
@@ -42,6 +59,7 @@ export async function storageDownloadUrls(request: Request, fileNames: string[])
       if (fileName === '' || fileName.startsWith('/') || fileName.endsWith('/')) {
         throw new Error('Invalid file name!');
       }
+      storagePathAssert(fileName);
       const pathname = prefix + fileName;
       const signedToken = await issueSignedToken({
         pathname,
@@ -61,6 +79,7 @@ export async function storageDownloadUrls(request: Request, fileNames: string[])
 
 /** Lists the direct children of folder path (e.g. "a/b/", or "" for the root) below the sector key. path must end with "/" unless empty. */
 export async function storageFiles(request: Request, path: string = ''): Promise<StorageFileDto[]> {
+  storagePathAssert(path);
   const key = await sectorKeyProjectStorage(request);
   const prefix = key + path;
 
@@ -108,6 +127,7 @@ export async function storageFiles(request: Request, path: string = ''): Promise
  * - File name (e.g. "my.txt"): creates the empty file "my.txt" in folder path. Throws if the file already exists.
  */
 export async function storageNew(request: Request, path: string = '', fileOrFolderName: string): Promise<void> {
+  [path, fileOrFolderName].forEach(storagePathAssert);
   const prefix = (await sectorKeyProjectStorage(request)) + path;
 
   const segments = fileOrFolderName.split('/').filter(Boolean);
@@ -146,6 +166,7 @@ export async function storageNew(request: Request, path: string = '', fileOrFold
  * - File name (e.g. "my.txt"): deletes the file.
  */
 export async function storageDelete(request: Request, path: string = '', fileOrFolderNames: string[]): Promise<void> {
+  [path, ...fileOrFolderNames].forEach(storagePathAssert);
   const prefix = (await sectorKeyProjectStorage(request)) + path;
 
   const pathnames: string[] = [];
@@ -178,6 +199,7 @@ export async function storageDelete(request: Request, path: string = '', fileOrF
  * Throws if fileOrFolderNameModified is empty, contains "/", or already exists.
  */
 export async function storageRename(request: Request, path: string = '', fileOrFolderName: string, fileOrFolderNameModified: string): Promise<void> {
+  [path, fileOrFolderName, fileOrFolderNameModified].forEach(storagePathAssert);
   const prefix = (await sectorKeyProjectStorage(request)) + path;
 
   const isFolder = fileOrFolderName.endsWith('/');
