@@ -27,9 +27,23 @@ export async function projectsDelete(request: Request, ids: string[]): Promise<v
   return dbDelete(request, 'ProjectDto', ids, false);
 }
 
-/** Inserts the projects and adds the signed-in user as a project user of each (so projectsLoad returns them); requires sign-in. */
+/**
+ * Throws if name is not a valid project name: empty or containing "/". The name is a segment of the project's sector key ("Domain/<domainName>/Project/<projectName>/"),
+ * and blobs are scoped by key prefix, so a "/" would put a project's blobs below another project's (e.g. "A/Storage/x" inside the storage of "A").
+ */
+export function projectNameAssert(name: string | undefined): void {
+  if (name === undefined || name.trim() === '') {
+    throw new Error('Project name is empty!');
+  }
+  if (name.includes('/')) {
+    throw new Error('Project name can not contain "/"!');
+  }
+}
+
+/** Inserts the projects (names checked by projectNameAssert) and adds the signed-in user as a project user of each (so projectsLoad returns them); requires sign-in. */
 export async function projectsInsert(request: Request, projectDtos: ProjectDto[]): Promise<ProjectDto[]> {
   const { email } = await userSessionAssert(request);
+  projectDtos.forEach((dto) => projectNameAssert(dto.name));
   const result = await dbInsert<ProjectDto>(request, 'ProjectDto', projectDtos, false);
   await projectUsersInsert(request, result.map((dto) => ({ projectName: dto.name ?? '', email: email ?? '' })));
   return result;

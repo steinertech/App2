@@ -17,7 +17,7 @@ export interface GridDataConfig<T extends DbDto> extends GridConfigDto {
   columns: GridConfigColumnDto[];
   /** Writes Save's modified rows (gridDataSaveUpdate) and new rows (gridDataSaveInsert); default dbUpdate and dbInsert. */
   save?: (updates: T[], inserts: T[]) => Promise<void>;
-  /** Loads all documents of the grid (before filter, sort and page); default dbLoad. */
+  /** Loads all documents of the grid (before filter, sort and page); default dbLoad. Delete and Save update only documents it returns (rowKeys come from App.Web). */
   load?: () => Promise<T[]>;
   /** Deletes the confirmed rows by ids (ObjectId hex); default dbDelete. */
   delete?: (ids: string[]) => Promise<void>;
@@ -39,10 +39,25 @@ export async function gridDataLoad<T extends DbDto>(request: Request, type: stri
   // Selection is by rowIndex: remember it by rowKey so it can be mapped onto the reloaded rows (deleted rows drop out).
   const selectedMultiRowKeys = new Set(gridSelectedMultiRowKeys(gridDto));
 
-  await gridDataDelete(gridDto, config.delete ?? ((ids) => dbDelete(request, type, ids, isProject)));
+  // rowKeys come from App.Web and the db functions only check the sector: if config.load narrows the rows within it (e.g. to the user's projects),
+  // delete and update only its documents (loaded once, before any write, and only if one happens), so a forged rowKey can't reach others.
+  let loadIdsPromise: Promise<Set<string>> | undefined;
+  const idsAllowed = async (ids: string[]): Promise<string[]> => {
+    if (config.load === undefined || ids.length === 0) {
+      return ids;
+    }
+    loadIdsPromise ??= config.load().then((dtos) => new Set(dtos.map((dto) => dto._id?.toHexString()).filter((id): id is string => id !== undefined)));
+    const loadIds = await loadIdsPromise;
+    return ids.filter((id) => loadIds.has(id));
+  };
+
+  const deleteIds = config.delete ?? ((ids: string[]) => dbDelete(request, type, ids, isProject));
+  await gridDataDelete(gridDto, async (ids) => deleteIds(await idsAllowed(ids)));
 
   if (gridDto.command?.commandEnum === GridCommandEnum.Save) {
-    const updates = await gridDataSaveUpdate<T>(request, type, gridDto, allColumns, isProject);
+    const updatesAll = await gridDataSaveUpdate<T>(request, type, gridDto, allColumns, isProject);
+    const updateIds = new Set(await idsAllowed(updatesAll.map((dto) => dto._id?.toHexString() ?? '')));
+    const updates = updatesAll.filter((dto) => updateIds.has(dto._id?.toHexString() ?? ''));
     const inserts = gridDataSaveInsert<T>(gridDto, allColumns);
     if (config.save !== undefined) {
       await config.save(updates, inserts);
