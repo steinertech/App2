@@ -1,4 +1,4 @@
-import { dbDelete, dbInsert, dbLoad, dbLoadByFilter } from '../core/util-db.js';
+import { dbDelete, dbInsert, dbLoad, dbLoadByFilter, dbUpdate } from '../core/util-db.js';
 import { ProjectUserDto } from '../../dto/db/project-user-dto.js';
 
 // Project users are global (sectorKeyDb), like projects: they are looked up without a selected project.
@@ -29,4 +29,13 @@ export async function projectUsersInsert(request: Request, items: { projectName:
 /** Deletes the project users by ids (ObjectId hex strings); invalid ones are ignored. */
 export async function projectUsersDelete(request: Request, ids: string[]): Promise<void> {
   return dbDelete(request, 'ProjectUserDto', ids, false);
+}
+
+/** Writes the Project User grid's modified (updates) and new (inserts) rows, (re)building each name by projectUserName. */
+export async function projectUsersSave(request: Request, updates: ProjectUserDto[], inserts: ProjectUserDto[]): Promise<void> {
+  for (const dto of [...updates, ...inserts]) {
+    dto.name = projectUserName(dto.projectName ?? '', dto.email ?? '');
+  }
+  await dbUpdate<ProjectUserDto>(request, 'ProjectUserDto', updates, false);
+  await dbInsert<ProjectUserDto>(request, 'ProjectUserDto', inserts, false);
 }

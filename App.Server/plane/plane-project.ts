@@ -1,13 +1,15 @@
-import { GridCellDto, GridCellEnum, GridCommandEnum, GridCustomDto, GridCustomEnum, GridDto, GridPlaneDto, GridRowDto } from '../dto/shared/grid-dto.js';
+import { GridCellDto, GridCellEnum, GridCommandEnum, GridCustomDto, GridCustomEnum, GridDto, GridPatchDto, GridPatchEnum, GridPlaneDto, GridRowDto } from '../dto/shared/grid-dto.js';
 import { AlertEnum } from '../dto/shared/alert-dto.js';
 import { alertAdd } from '../util/core/util-main.js';
 import { userSessionAssert } from '../util/core/util-sector-key.js';
 import { projectsLoad, projectsLoadByIds, projectsUpdate, projectsInsert, projectsDelete } from '../util/db/util-project.js';
 import { userProject } from '../util/db/util-user.js';
+import { projectUsersLoad, projectUsersSave } from '../util/db/util-project-user.js';
 import { ProjectDto } from '../dto/db/project-dto.js';
+import { ProjectUserDto } from '../dto/db/project-user-dto.js';
 import { GridConfigColumnDto, GridConfigTypeEnum, GridConfigDto } from '../dto/grid-config-dto.js';
-import { gridBarRow, gridCellText, gridColumns, gridFindRow, gridFsp, gridHeaderCell, gridIsAnySelectedMulti, gridPatchDeleteMulti, gridTables } from '../util/core/util-grid.js';
-import { gridDataDelete, gridDataNew, gridDataSaveInsert, gridDataSaveUpdate } from '../util/core/util-grid-data.js';
+import { gridBarRow, gridCellText, gridColumns, gridFilterMultiLoad, gridFindRow, gridFsp, gridHeaderCell, gridIsAnySelectedMulti, gridPatchDeleteMulti, gridTables } from '../util/core/util-grid.js';
+import { gridDataDelete, gridDataLoad, gridDataNew, gridDataSaveInsert, gridDataSaveUpdate } from '../util/core/util-grid-data.js';
 
 const PROJECT_CONFIG: GridConfigDto = {
   title: 'Project Data',
@@ -17,16 +19,49 @@ const PROJECT_CONFIG: GridConfigDto = {
   setting: { isSelectMultiPatch: true },
 };
 
-/** Loads the "project" plane: the project grid (GridPlaneDto.grids[0]). Requires sign-in: its data is global (isProject false), so no sectorKey asserts it. */
+const PROJECT_USER_CONFIG: GridConfigDto = {
+  title: 'Project User',
+  columns: (['projectName', 'email'] as const satisfies readonly (keyof ProjectUserDto)[]).map(
+    (columnName): GridConfigColumnDto => ({ columnName, typeEnum: GridConfigTypeEnum.Text }),
+  ),
+};
+
+/**
+ * Loads the "project" plane: the project grid (GridPlaneDto.grids[0]) and the Project User grid (grids[1]).
+ * Requires sign-in: its data is global (isProject false), so no sectorKey asserts it.
+ */
 export async function planeProjectLoad(request: Request, gridPlaneDto: GridPlaneDto): Promise<GridPlaneDto> {
   await userSessionAssert(request);
-  return { ...gridPlaneDto, grids: [await gridProjectLoadGrid(request, gridPlaneDto.grids?.[0] ?? {})] };
+  const grids = [await gridProjectLoadGrid(request, gridPlaneDto.grids?.[0] ?? {}), await gridProjectUserLoad(request, gridPlaneDto.grids?.[1] ?? {})];
+  return { ...gridPlaneDto, grids };
 }
 
-/** Patches the "project" plane: enables/disables the DeleteMulti button of the project grid (GridPlaneDto.grids[0]). */
+/**
+ * Patches the "project" plane: GridCommandEnum.FilterMulti of the Project User grid (GridPlaneDto.grids[1]) opens its Filter Multi lookup; any other command
+ * (MultiClick) enables/disables the DeleteMulti button of the grid that sent it.
+ */
 export async function planeProjectPatch(request: Request, gridPlaneDto: GridPlaneDto): Promise<GridPlaneDto> {
   await userSessionAssert(request);
-  return { ...gridPlaneDto, grids: [await gridPatchDeleteMulti(request, gridPlaneDto.grids?.[0] ?? {})] };
+  const projectUserGridDto = gridPlaneDto.grids?.[1] ?? {};
+  if (projectUserGridDto.command?.commandEnum === GridCommandEnum.FilterMulti) {
+    const lookupPlane = gridFilterMultiLoad(projectUserGridDto, PROJECT_USER_CONFIG.columns ?? [], await projectUsersLoad(request));
+    return { ...gridPlaneDto, grids: [{}, { patches: [{ patchEnum: GridPatchEnum.Lookup, planeName: lookupPlane?.planeName, lookup: lookupPlane?.grids?.[0] } satisfies GridPatchDto] }] };
+  }
+  if (projectUserGridDto.command !== undefined) {
+    return { ...gridPlaneDto, grids: [{}, await gridPatchDeleteMulti(request, projectUserGridDto)] };
+  }
+  return { ...gridPlaneDto, grids: [await gridPatchDeleteMulti(request, gridPlaneDto.grids?.[0] ?? {}), {}] };
+}
+
+/** Project User grid: the ProjectUserDto rows (global), name built on Save by projectUsersSave. */
+async function gridProjectUserLoad(request: Request, gridDto: GridDto): Promise<GridDto> {
+  return gridDataLoad<ProjectUserDto>(
+    request,
+    'ProjectUserDto',
+    gridDto,
+    { ...PROJECT_USER_CONFIG, columns: PROJECT_USER_CONFIG.columns ?? [], save: (updates, inserts) => projectUsersSave(request, updates, inserts) },
+    false,
+  );
 }
 
 async function gridProjectLoadGrid(request: Request, gridDto: GridDto): Promise<GridDto> {
