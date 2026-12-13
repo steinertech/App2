@@ -10,6 +10,6 @@ export interface DbDto {
   type?: string;
   /** Unique key of the document within its sectorKey (which includes the type, so it is unique per type; enforced by the unique index { sectorKey: 1, name: 1 } created in util-db.ts, so a duplicate insert or update fails). Every derived DTO redeclares it with a comment on how it is built (and may narrow its type, e.g. DesignBandDto). */
   name?: string;
-  /** Soft delete flag, set by dbDelete (name stays unchanged, so it is still taken under the unique index): documents with isDeleted true are left out by dbLoadByFilter (and so by dbLoad and dbLoadByIds). Missing means not deleted. */
+  /** Soft delete flag, set by dbDelete unless isSoft is false (name stays unchanged, so it is still taken under the unique index): documents with isDeleted true are left out by dbLoadByFilter (and so by dbLoad and dbLoadByIds). Missing means not deleted. */
   isDeleted?: boolean;
 }

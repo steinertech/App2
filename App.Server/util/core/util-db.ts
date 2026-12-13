@@ -67,12 +67,21 @@ export async function dbUpdate<T extends DbDto>(request: Request, type: string, 
   return updates;
 }
 
-/** Soft deletes the documents by ids (ObjectId hex strings, the grid's rowKeys; invalid ones are ignored) in the sector of dbLoad: sets isDeleted, name stays (so it is still taken under the unique index { sectorKey: 1, name: 1 }). */
-export async function dbDelete(request: Request, type: string, ids: string[], isProject = true): Promise<void> {
+/**
+ * Deletes the documents by ids (ObjectId hex strings, the grid's rowKeys; invalid ones are ignored) in the sector of dbLoad.
+ * isSoft (default): soft delete, sets isDeleted, name stays (so it is still taken under the unique index { sectorKey: 1, name: 1 }).
+ * Otherwise removes the documents, freeing their names.
+ */
+export async function dbDelete(request: Request, type: string, ids: string[], isProject = true, isSoft = true): Promise<void> {
   const key = await dbSectorKey(request, type, isProject);
   const collection = client.db(DB_NAME).collection<DbDto>("myCollection");
   const objectIds = ids.filter((id) => ObjectId.isValid(id)).map((id) => new ObjectId(id));
   if (objectIds.length > 0) {
-    await collection.updateMany({ sectorKey: key, type, _id: { $in: objectIds } }, { $set: { isDeleted: true } });
+    const filter = { sectorKey: key, type, _id: { $in: objectIds } };
+    if (isSoft) {
+      await collection.updateMany(filter, { $set: { isDeleted: true } });
+    } else {
+      await collection.deleteMany(filter);
+    }
   }
 }

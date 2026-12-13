@@ -26,9 +26,9 @@ export async function projectUsersInsert(request: Request, items: { projectName:
   return dbInsert<ProjectUserDto>(request, 'ProjectUserDto', dtos, false);
 }
 
-/** Deletes the project users by ids (ObjectId hex strings); invalid ones are ignored. */
+/** Deletes the project users by ids (ObjectId hex strings); invalid ones are ignored. Hard delete, so the same projectName/email can be added again. */
 export async function projectUsersDelete(request: Request, ids: string[]): Promise<void> {
-  return dbDelete(request, 'ProjectUserDto', ids, false);
+  return dbDelete(request, 'ProjectUserDto', ids, false, false);
 }
 
 /** Writes the Project User grid's modified (updates) and new (inserts) rows, (re)building each name by projectUserName. */
