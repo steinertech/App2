@@ -5,6 +5,5 @@ export interface UserDto extends DbDto {
   name?: string;
   email?: string;
   password?: string;
-  projectNames?: string[];
   projectName?: string;
 }
