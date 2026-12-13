@@ -4,7 +4,10 @@ import { SessionDto } from '../../dto/db/session-dto.js';
 
 // Sector keys and the session they require (userSession lives here, not in util-db.ts, so neither file imports the other in a cycle).
 
-/** The signed in SessionDto of the request's sessionId cookie, or null. */
+/** Lifetime of a session in seconds, counted from sign-in: the Max-Age of the sessionId cookie and the server-side expiry checked by userSession. */
+export const SESSION_MAX_AGE_SECONDS = 3600;
+
+/** The signed in, not expired SessionDto of the request's sessionId cookie, or null. A session without signInDate (created before it existed) counts as expired. */
 export async function userSession(request: Request): Promise<SessionDto | null> {
   const cookieHeader = request.headers.get('cookie') ?? '';
   const sessionId = cookieHeader
@@ -19,7 +22,13 @@ export async function userSession(request: Request): Promise<SessionDto | null> 
 
   // Global sector (isProject false): the project sector key itself needs the session.
   const key = await sectorKeyDb(request, 'SessionDto');
-  return client.db(DB_NAME).collection<SessionDto>('myCollection').findOne({ sectorKey: key, type: 'SessionDto', sessionId, isSignIn: true });
+  return client.db(DB_NAME).collection<SessionDto>('myCollection').findOne({
+    sectorKey: key,
+    type: 'SessionDto',
+    sessionId,
+    isSignIn: true,
+    signInDate: { $gt: new Date(Date.now() - SESSION_MAX_AGE_SECONDS * 1000) },
+  });
 }
 
 /** The signed in SessionDto of the request; otherwise redirects to /sign-in and throws 'User not signed in!'. */

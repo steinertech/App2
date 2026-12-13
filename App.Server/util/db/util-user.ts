@@ -26,7 +26,7 @@ export async function signIn(request: Request, email: string, password: string) 
   await dbInsert<SessionDto>(
     request,
     'SessionDto',
-    [{ email, isSignIn: true, sessionId, name: 'SessionId/' + sessionId + '/', projectName: user.projectName }],
+    [{ email, isSignIn: true, signInDate: new Date(), sessionId, name: 'SessionId/' + sessionId + '/', projectName: user.projectName }],
     false,
   );
   sessionChangedSet(request);

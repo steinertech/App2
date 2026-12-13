@@ -1,5 +1,5 @@
 import { signIn, signOut, signUp } from '../db/util-user.js';
-import { userSession } from '../core/util-sector-key.js';
+import { SESSION_MAX_AGE_SECONDS, userSession } from '../core/util-sector-key.js';
 import { alertAdd, domainName, jsonResponse, redirectSet } from '../core/util-main.js';
 import type { ApiResult } from '../core/util-main.js';
 import { UserRequestEnum } from '../../dto/shared/user-request-dto.js';
@@ -28,7 +28,7 @@ export async function userApi(request: Request, userRequestDto: UserRequestDto):
       alertAdd(request, AlertEnum.Success, 'You successfully signed in.');
       redirectSet(request, '/');
       return json({ success: true }, 200, {
-        'set-cookie': `sessionId=${sessionId}; HttpOnly; Path=/; Secure; SameSite=None; Max-Age=3600`,
+        'set-cookie': `sessionId=${sessionId}; HttpOnly; Path=/; Secure; SameSite=None; Max-Age=${SESSION_MAX_AGE_SECONDS}`,
       });
     }
     case UserRequestEnum.SignOut: {
