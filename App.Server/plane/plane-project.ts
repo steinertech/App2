@@ -3,9 +3,8 @@ import { AlertEnum } from '../dto/shared/alert-dto.js';
 import { alertAdd } from '../util/core/util-main.js';
 import { userSessionAssert } from '../util/core/util-sector-key.js';
 import { projectsLoad, projectsLoadByIds, projectsUpdate, projectsInsert, projectsDelete } from '../util/db/util-project.js';
-import { userProject, usersLoad } from '../util/db/util-user.js';
+import { userProject } from '../util/db/util-user.js';
 import { ProjectDto } from '../dto/db/project-dto.js';
-import { UserDto } from '../dto/db/user-dto.js';
 import { GridConfigColumnDto, GridConfigTypeEnum, GridConfigDto } from '../dto/grid-config-dto.js';
 import { gridBarRow, gridCellText, gridColumns, gridFindRow, gridFsp, gridHeaderCell, gridIsAnySelectedMulti, gridPatchDeleteMulti, gridTables } from '../util/core/util-grid.js';
 import { gridDataDelete, gridDataNew, gridDataSaveInsert, gridDataSaveUpdate } from '../util/core/util-grid-data.js';
@@ -18,45 +17,16 @@ const PROJECT_CONFIG: GridConfigDto = {
   setting: { isSelectMultiPatch: true },
 };
 
-const USER_CONFIG: GridConfigDto = {
-  title: 'User Data',
-  columns: (['email', 'sectorKey'] as const satisfies readonly (keyof UserDto)[]).map(
-    (columnName): GridConfigColumnDto => ({ columnName, typeEnum: GridConfigTypeEnum.Text }),
-  ),
-};
-
-/** Loads the "project" plane: the project grid (GridPlaneDto.grids[0]) and the user grid (grids[1]). Requires sign-in: its data is global (isProject false), so no sectorKey asserts it. */
+/** Loads the "project" plane: the project grid (GridPlaneDto.grids[0]). Requires sign-in: its data is global (isProject false), so no sectorKey asserts it. */
 export async function planeProjectLoad(request: Request, gridPlaneDto: GridPlaneDto): Promise<GridPlaneDto> {
   await userSessionAssert(request);
-  const grids = await Promise.all([gridProjectLoadGrid(request, gridPlaneDto.grids?.[0] ?? {}), gridUserLoadGrid(request, gridPlaneDto.grids?.[1] ?? {})]);
-  return { ...gridPlaneDto, grids };
+  return { ...gridPlaneDto, grids: [await gridProjectLoadGrid(request, gridPlaneDto.grids?.[0] ?? {})] };
 }
 
 /** Patches the "project" plane: enables/disables the DeleteMulti button of the project grid (GridPlaneDto.grids[0]). */
 export async function planeProjectPatch(request: Request, gridPlaneDto: GridPlaneDto): Promise<GridPlaneDto> {
   await userSessionAssert(request);
   return { ...gridPlaneDto, grids: [await gridPatchDeleteMulti(request, gridPlaneDto.grids?.[0] ?? {})] };
-}
-
-async function gridUserLoadGrid(request: Request, gridDto: GridDto): Promise<GridDto> {
-  const users = await usersLoad(request);
-
-  const headerRow: GridRowDto = {
-    cells: gridColumns(USER_CONFIG.columns ?? []).map((column) => gridHeaderCell(column.columnName, gridDto.state?.sort)),
-  };
-  const rows: GridRowDto[] = users.map((user, rowIndex) => ({
-    cells: gridColumns(USER_CONFIG.columns ?? []).map(
-      (column): GridCellDto => ({
-        cellEnum: GridCellEnum.Edit,
-        text: gridCellText(user[column.columnName as keyof UserDto], column),
-        rowIndex,
-        columnName: column.columnName,
-      }),
-    ),
-  }));
-  const findRow = gridFindRow([...gridColumns(USER_CONFIG.columns ?? []).map((column) => column.columnName)]);
-
-  return { ...gridDto, title: USER_CONFIG.title, tables: gridTables([], [headerRow, findRow, ...rows]) };
 }
 
 async function gridProjectLoadGrid(request: Request, gridDto: GridDto): Promise<GridDto> {

@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import client, { DB_NAME } from '../core/util-db-client.js';
-import { dbInsert, dbLoad, dbLoadByFilter, dbUpdate } from '../core/util-db.js';
+import { dbInsert, dbLoadByFilter, dbUpdate } from '../core/util-db.js';
 import { UserDto } from '../../dto/db/user-dto.js';
 import { SessionDto } from '../../dto/db/session-dto.js';
 import { domainName, sessionChangedSet } from '../core/util-main.js';
@@ -32,10 +32,6 @@ export async function signIn(request: Request, email: string, password: string) 
   sessionChangedSet(request);
 
   return sessionId;
-}
-
-export async function usersLoad(request: Request): Promise<UserDto[]> {
-  return dbLoad<UserDto>(request, 'UserDto', false);
 }
 
 export async function signOut(request: Request) {

@@ -18,7 +18,6 @@ export default function Project() {
     <div className={container}>
       <h1>Project</h1>
       <Grid path={[0]} />
-      <Grid path={[1]} />
       {isModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-gray-900/50 p-4" role="dialog" aria-modal="true">
           <div className="w-full max-w-md rounded-lg bg-white p-6 shadow-xl">
