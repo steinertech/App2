@@ -5,6 +5,7 @@ import { UserDto } from '../../dto/db/user-dto.js';
 import { SessionDto } from '../../dto/db/session-dto.js';
 import { domainName, sessionChangedSet } from '../core/util-main.js';
 import { sectorKeyDb, userSession } from '../core/util-sector-key.js';
+import { projectsLoadByEmail } from './util-project.js';
 
 /** Returns UserDto.name: "Domain/<domainName>/Email/<email>/". */
 function userName(request: Request, email: string): string {
@@ -21,12 +22,20 @@ export async function signIn(request: Request, email: string, password: string) 
     return null;
   }
 
+  // Membership check: keep the last selected project only if the user is still a project user of it (and it is not deleted); otherwise clear it on the user too.
+  let projectName = user.projectName;
+  if (projectName !== undefined && !(await projectsLoadByEmail(request, email)).some((dto) => dto.name === projectName)) {
+    projectName = undefined;
+    const userCollection = client.db(DB_NAME).collection<UserDto>('myCollection');
+    await userCollection.updateOne({ _id: user._id, sectorKey: await sectorKeyDb(request, 'UserDto'), type: 'UserDto' }, { $unset: { projectName: '' } });
+  }
+
   const sessionId = randomUUID();
 
   await dbInsert<SessionDto>(
     request,
     'SessionDto',
-    [{ email, isSignIn: true, signInDate: new Date(), sessionId, name: 'SessionId/' + sessionId + '/', projectName: user.projectName }],
+    [{ email, isSignIn: true, signInDate: new Date(), sessionId, name: 'SessionId/' + sessionId + '/', projectName }],
     false,
   );
   sessionChangedSet(request);

@@ -2,7 +2,7 @@ import { GridCommandEnum, GridDto, GridPatchDto, GridPatchEnum, GridPlaneDto } f
 import { AlertEnum } from '../dto/shared/alert-dto.js';
 import { alertAdd } from '../util/core/util-main.js';
 import { userSessionAssert } from '../util/core/util-sector-key.js';
-import { projectsLoad, projectsLoadByIds, projectsUpdate, projectsInsert, projectsDelete } from '../util/db/util-project.js';
+import { projectsLoad, projectsUpdate, projectsInsert, projectsDelete } from '../util/db/util-project.js';
 import { userProject } from '../util/db/util-user.js';
 import { projectUsersDelete, projectUsersLoadByProjectName, projectUsersSave } from '../util/db/util-project-user.js';
 import { ProjectDto } from '../dto/db/project-dto.js';
@@ -111,18 +111,22 @@ async function gridProjectLoad(request: Request, gridDto: GridDto): Promise<Grid
   );
 }
 
-/** Row Switch button (GridCommandEnum.CustomButtonClick 'Switch'): switches the user to the project of the row (by its rowKey). */
+/** Row Switch button (GridCommandEnum.CustomButtonClick 'Switch'): switches the user to the project of the row (by its rowKey). Membership check: only a project of the user's own projectsLoad (rowKeys come from App.Web, so may be tampered with); throws otherwise. */
 async function projectSwitch(request: Request, gridDto: GridDto): Promise<void> {
   if (gridDto.command?.commandEnum !== GridCommandEnum.CustomButtonClick || gridDto.command.customName !== 'Switch') {
     return;
   }
   const rowIndex = gridDto.command.rowIndex;
   const rowKey = rowIndex !== undefined ? gridDto.state?.rowKeys?.[rowIndex] : undefined;
-  const projectName = rowKey !== undefined ? (await projectsLoadByIds(request, [rowKey]))[0]?.name : undefined;
-  if (projectName !== undefined) {
-    await userProject(request, projectName);
-    alertAdd(request, AlertEnum.Success, `You switched to project ${projectName}!`);
+  if (rowKey === undefined) {
+    return;
   }
+  const projectName = (await projectsLoad(request)).find((dto) => dto._id?.toString() === rowKey)?.name;
+  if (projectName === undefined) {
+    throw new Error('User has no access to project!');
+  }
+  await userProject(request, projectName);
+  alertAdd(request, AlertEnum.Success, `You switched to project ${projectName}!`);
 }
 
 /** The project users of projectName (the Project grid's selected project); none if undefined. */

@@ -8,7 +8,12 @@ import { projectUsersInsert, projectUsersLoadByEmail } from './util-project-user
 /** The projects the signed-in user is a project user of (ProjectUserDto.email); requires sign-in. */
 export async function projectsLoad(request: Request): Promise<ProjectDto[]> {
   const { email } = await userSessionAssert(request);
-  const projectNames = (await projectUsersLoadByEmail(request, email ?? '')).map((dto) => dto.projectName);
+  return projectsLoadByEmail(request, email ?? '');
+}
+
+/** The (not deleted) projects email is a project user of (ProjectUserDto.email); no sign-in required (used by signIn before the session exists). */
+export async function projectsLoadByEmail(request: Request, email: string): Promise<ProjectDto[]> {
+  const projectNames = (await projectUsersLoadByEmail(request, email)).map((dto) => dto.projectName);
   return dbLoadByFilter<ProjectDto>(request, 'ProjectDto', { name: { $in: projectNames } }, false);
 }
 
