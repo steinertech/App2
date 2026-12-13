@@ -4,6 +4,7 @@ export interface SessionDto extends DbDto {
   /** "SessionId/<sessionId>/" (sessionId being a random UUID), set by the backend on sign-in (see signIn). */
   name?: string;
   email?: string;
+  /** Selected project, copied from UserDto.projectName on sign-in and kept in sync by userProject. sectorKeyProjectDb/sectorKeyProjectStorage build "Domain/<domainName>/Project/<projectName>/" from it. */
   projectName?: string;
   isSignIn?: boolean;
   sessionId?: string;
