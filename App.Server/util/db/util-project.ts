@@ -1,10 +1,15 @@
-import { dbDelete, dbInsert, dbLoad, dbLoadByIds, dbUpdate } from '../core/util-db.js';
+import { dbDelete, dbInsert, dbLoadByFilter, dbLoadByIds, dbUpdate } from '../core/util-db.js';
+import { userSessionAssert } from '../core/util-sector-key.js';
 import { ProjectDto } from '../../dto/db/project-dto.js';
+import { projectUsersInsert, projectUsersLoadByEmail } from './util-project-user.js';
 
 // Projects are global (sectorKeyDb): they are looked up by domain, without a selected project.
 
+/** The projects the signed-in user is a project user of (ProjectUserDto.email); requires sign-in. */
 export async function projectsLoad(request: Request): Promise<ProjectDto[]> {
-  return dbLoad<ProjectDto>(request, 'ProjectDto', false);
+  const { email } = await userSessionAssert(request);
+  const projectNames = (await projectUsersLoadByEmail(request, email ?? '')).map((dto) => dto.projectName);
+  return dbLoadByFilter<ProjectDto>(request, 'ProjectDto', { name: { $in: projectNames } }, false);
 }
 
 /** ids are ObjectId hex strings (the grid's rowKeys); invalid ones are ignored. */
@@ -17,8 +22,12 @@ export async function projectsDelete(request: Request, ids: string[]): Promise<v
   return dbDelete(request, 'ProjectDto', ids, false);
 }
 
+/** Inserts the projects and adds the signed-in user as a project user of each (so projectsLoad returns them); requires sign-in. */
 export async function projectsInsert(request: Request, projectDtos: ProjectDto[]): Promise<ProjectDto[]> {
-  return dbInsert<ProjectDto>(request, 'ProjectDto', projectDtos, false);
+  const { email } = await userSessionAssert(request);
+  const result = await dbInsert<ProjectDto>(request, 'ProjectDto', projectDtos, false);
+  await projectUsersInsert(request, result.map((dto) => ({ projectName: dto.name ?? '', email: email ?? '' })));
+  return result;
 }
 
 /** Updates projectDtos by _id. Throws if a project's name is changed. */

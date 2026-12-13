@@ -17,6 +17,8 @@ export interface GridDataConfig<T extends DbDto> extends GridConfigDto {
   columns: GridConfigColumnDto[];
   /** Writes Save's modified rows (gridDataSaveUpdate) and new rows (gridDataSaveInsert); default dbUpdate and dbInsert. */
   save?: (updates: T[], inserts: T[]) => Promise<void>;
+  /** Loads all documents of the grid (before filter, sort and page); default dbLoad. */
+  load?: () => Promise<T[]>;
   /** Deletes the confirmed rows by ids (ObjectId hex); default dbDelete. */
   delete?: (ids: string[]) => Promise<void>;
 }
@@ -50,7 +52,7 @@ export async function gridDataLoad<T extends DbDto>(request: Request, type: stri
     }
   }
 
-  const allDtos = await dbLoad<T>(request, type, isProject);
+  const allDtos = config.load !== undefined ? await config.load() : await dbLoad<T>(request, type, isProject);
 
   // Filter Multi Ok: apply the chosen texts (GridStateDto.filterMultis) before the rows are built.
   gridFilterMultiOk(gridDto, allColumns, allDtos);

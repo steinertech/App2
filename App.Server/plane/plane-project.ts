@@ -56,7 +56,7 @@ export async function planeProjectPatch(request: Request, gridPlaneDto: GridPlan
   return { ...gridPlaneDto, grids: [await gridPatches(gridPlaneDto.grids?.[0] ?? {}, PROJECT_CONFIG.columns ?? [], () => projectsLoad(request)), {}] };
 }
 
-/** Project grid: the ProjectDto rows (global) built by gridDataLoad, with a row Switch button (projectSwitch). */
+/** Project grid: the ProjectDto rows (global) of the user's project users (projectsLoad) built by gridDataLoad, with a row Switch button (projectSwitch). */
 async function gridProjectLoad(request: Request, gridDto: GridDto): Promise<GridDto> {
   await projectSwitch(request, gridDto);
   return gridDataLoad<ProjectDto>(
@@ -66,6 +66,7 @@ async function gridProjectLoad(request: Request, gridDto: GridDto): Promise<Grid
     {
       ...PROJECT_CONFIG,
       columns: PROJECT_CONFIG.columns ?? [],
+      load: () => projectsLoad(request),
       save: async (updates, inserts) => {
         await projectsUpdate(request, updates);
         await projectsInsert(request, inserts);
