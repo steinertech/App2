@@ -28,8 +28,9 @@ export async function projectsDelete(request: Request, ids: string[]): Promise<v
 }
 
 /**
- * Throws if name is not a valid project name: empty or containing "/". The name is a segment of the project's sector key ("Domain/<domainName>/Project/<projectName>/"),
- * and blobs are scoped by key prefix, so a "/" would put a project's blobs below another project's (e.g. "A/Storage/x" inside the storage of "A").
+ * Throws if name is not a valid project name: empty, containing "/", or "." or ".." (also as %2e, like the storage path segments of util-storage.ts). The name is a segment of the project's sector key ("Domain/<domainName>/Project/<projectName>/"),
+ * and blobs are scoped by key prefix, so a "/" would put a project's blobs below another project's (e.g. "A/Storage/x" inside the storage of "A"),
+ * and a "." or ".." segment would resolve to another sector wherever the blob key is normalized as a URL path (".." to "Domain/<domainName>/Storage/").
  */
 export function projectNameAssert(name: string | undefined): void {
   if (name === undefined || name.trim() === '') {
@@ -37,6 +38,10 @@ export function projectNameAssert(name: string | undefined): void {
   }
   if (name.includes('/')) {
     throw new Error('Project name can not contain "/"!');
+  }
+  const nameDecoded = name.replace(/%2e/gi, '.');
+  if (nameDecoded === '.' || nameDecoded === '..') {
+    throw new Error('Project name can not be "." or ".."!');
   }
 }
 
