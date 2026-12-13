@@ -3,16 +3,16 @@ import client, { DB_NAME } from "./util-db-client.js";
 import { DbDto } from "../../dto/db/db-dto.js";
 import { sectorKeyDb, sectorKeyProjectDb } from "./util-sector-key.js";
 
-/** Loads all documents of type (the DTO interface name, e.g. 'PropertyDto') in its project (sectorKeyProjectDb, default) or, if not isProject, global (sectorKeyDb) sector. */
+/** Loads all documents (except isDeleted ones) of type (the DTO interface name, e.g. 'PropertyDto') in its project (sectorKeyProjectDb, default) or, if not isProject, global (sectorKeyDb) sector. */
 export async function dbLoad<T extends DbDto>(request: Request, type: string, isProject = true): Promise<T[]> {
   return dbLoadByFilter<T>(request, type, {}, isProject);
 }
 
-/** Like dbLoad, only the documents matching filter (its sectorKey and type are always overwritten by the ones of dbLoad), sorted by sort if set. */
+/** Like dbLoad, only the documents matching filter (its sectorKey, type and isDeleted are always overwritten by the ones of dbLoad), sorted by sort if set. Documents with isDeleted true are never returned. */
 export async function dbLoadByFilter<T extends DbDto>(request: Request, type: string, filter: Filter<T>, isProject = true, sort?: Sort): Promise<T[]> {
   const key = await dbSectorKey(request, type, isProject);
   const collection = client.db(DB_NAME).collection<T>("myCollection");
-  const cursor = collection.find({ ...filter, sectorKey: key, type } as Filter<T>);
+  const cursor = collection.find({ ...filter, sectorKey: key, type, isDeleted: { $ne: true } } as Filter<T>);
   return (await (sort === undefined ? cursor : cursor.sort(sort)).toArray()) as T[];
 }
 
@@ -67,12 +67,12 @@ export async function dbUpdate<T extends DbDto>(request: Request, type: string, 
   return updates;
 }
 
-/** Deletes the documents by ids (ObjectId hex strings, the grid's rowKeys; invalid ones are ignored) in the sector of dbLoad. */
+/** Soft deletes the documents by ids (ObjectId hex strings, the grid's rowKeys; invalid ones are ignored) in the sector of dbLoad: sets isDeleted, name stays (so it is still taken under the unique index { sectorKey: 1, name: 1 }). */
 export async function dbDelete(request: Request, type: string, ids: string[], isProject = true): Promise<void> {
   const key = await dbSectorKey(request, type, isProject);
   const collection = client.db(DB_NAME).collection<DbDto>("myCollection");
   const objectIds = ids.filter((id) => ObjectId.isValid(id)).map((id) => new ObjectId(id));
   if (objectIds.length > 0) {
-    await collection.deleteMany({ sectorKey: key, type, _id: { $in: objectIds } });
+    await collection.updateMany({ sectorKey: key, type, _id: { $in: objectIds } }, { $set: { isDeleted: true } });
   }
 }
