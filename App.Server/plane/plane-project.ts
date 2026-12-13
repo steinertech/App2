@@ -7,8 +7,8 @@ import { userProject, usersLoad } from '../util/db/util-user.js';
 import { ProjectDto } from '../dto/db/project-dto.js';
 import { UserDto } from '../dto/db/user-dto.js';
 import { GridConfigColumnDto, GridConfigTypeEnum, GridConfigDto } from '../dto/grid-config-dto.js';
-import { gridBarRow, gridCellText, gridColumns, gridFindRow, gridFsp, gridHeaderCell, gridIsAnySelectedMulti, gridPatchDeleteMulti, gridSelectedMultiRowKeys, gridTables } from '../util/core/util-grid.js';
-import { gridDataNew, gridDataSaveInsert, gridDataSaveUpdate } from '../util/core/util-grid-data.js';
+import { gridBarRow, gridCellText, gridColumns, gridFindRow, gridFsp, gridHeaderCell, gridIsAnySelectedMulti, gridPatchDeleteMulti, gridTables } from '../util/core/util-grid.js';
+import { gridDataDelete, gridDataNew, gridDataSaveInsert, gridDataSaveUpdate } from '../util/core/util-grid-data.js';
 
 const PROJECT_CONFIG: GridConfigDto = {
   title: 'Project Data',
@@ -77,26 +77,12 @@ async function gridProjectLoadGrid(request: Request, gridDto: GridDto): Promise<
     }
   }
 
-  if (gridDto.command?.commandEnum === GridCommandEnum.CustomButtonClick && gridDto.command.customName === 'Delete') {
-    const rowIndex = gridDto.command.rowIndex;
-    if (rowIndex !== undefined) {
-      const rowKey = gridDto.state?.rowKeys?.[rowIndex];
-      if (rowKey !== undefined) {
-        await projectsDelete(request, [rowKey]);
-        // Selection is by rowIndex, which no longer matches the remaining rows.
-        gridDto.state = { ...gridDto.state, isSelectedMulti: [] };
-      }
-    }
-  }
-
-  if (gridDto.command?.commandEnum === GridCommandEnum.CustomButtonClick && gridDto.command.customName === 'DeleteMulti') {
-    const rowKeys = gridSelectedMultiRowKeys(gridDto);
-    if (rowKeys.length > 0) {
-      await projectsDelete(request, rowKeys);
-    }
+  // Delete confirmation (gridDataDeleteConfirm, opened by a row's Delete button or the toolbar's DeleteMulti button), like the Debug Data grid.
+  await gridDataDelete(gridDto, async (ids) => {
+    await projectsDelete(request, ids);
     // Selection is by rowIndex, which no longer matches the remaining rows.
     gridDto.state = { ...gridDto.state, isSelectedMulti: [] };
-  }
+  });
 
   // Filter-Sort-Page: projects holds only the rows of the current page.
   const { rows: projects, state: fspState } = gridFsp(await projectsLoad(request), PROJECT_CONFIG.columns ?? [], gridDto.state);
