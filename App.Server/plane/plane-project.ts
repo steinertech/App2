@@ -7,7 +7,7 @@ import { userProject, usersLoad } from '../util/db/util-user.js';
 import { ProjectDto } from '../dto/db/project-dto.js';
 import { UserDto } from '../dto/db/user-dto.js';
 import { GridConfigColumnDto, GridConfigTypeEnum, GridConfigDto } from '../dto/grid-config-dto.js';
-import { gridBarRow, gridCellText, gridColumns, gridFindCommand, gridFindRow, gridFsp, gridHeaderCell, gridIsAnySelectedMulti, gridPatchDeleteMulti, gridRemoveCommand, gridSelectedMultiRowKeys, gridTables } from '../util/core/util-grid.js';
+import { gridBarRow, gridCellText, gridColumns, gridFindRow, gridFsp, gridHeaderCell, gridIsAnySelectedMulti, gridPatchDeleteMulti, gridSelectedMultiRowKeys, gridTables } from '../util/core/util-grid.js';
 import { gridDataNew, gridDataSaveInsert, gridDataSaveUpdate } from '../util/core/util-grid-data.js';
 
 const PROJECT_CONFIG: GridConfigDto = {
@@ -24,25 +24,6 @@ const USER_CONFIG: GridConfigDto = {
     (columnName): GridConfigColumnDto => ({ columnName, typeEnum: GridConfigTypeEnum.Text }),
   ),
 };
-
-function gridConfirm(text: string): GridDto {
-  const textRow: GridRowDto = {
-    cells: [{ cellEnum: GridCellEnum.Custom, customs: [{ customEnum: GridCustomEnum.Label, text }] }],
-  };
-  const buttonRow: GridRowDto = {
-    cells: [
-      {
-        cellEnum: GridCellEnum.Custom,
-        customs: [
-          { customEnum: GridCustomEnum.Button, text: 'Ok', name: 'Ok' },
-          { customEnum: GridCustomEnum.Button, text: 'Cancel', name: 'Cancel' },
-          { customEnum: GridCustomEnum.Button, text: 'ConfirmTwo', name: 'ConfirmTwo' },
-        ],
-      },
-    ],
-  };
-  return { tables: gridTables([], [textRow, buttonRow]) };
-}
 
 /** Loads the "project" plane: the project grid (GridPlaneDto.grids[0]) and the user grid (grids[1]). Requires sign-in: its data is global (isProject false), so no sectorKey asserts it. */
 export async function planeProjectLoad(request: Request, gridPlaneDto: GridPlaneDto): Promise<GridPlaneDto> {
@@ -142,7 +123,6 @@ async function gridProjectLoadGrid(request: Request, gridDto: GridDto): Promise<
         customs: [
           { text: 'Switch', name: 'Switch', customEnum: GridCustomEnum.Button, rowIndex } satisfies GridCustomDto,
           { text: 'Delete', name: 'Delete', customEnum: GridCustomEnum.Button, rowIndex } satisfies GridCustomDto,
-          { text: 'Confirm', name: 'Confirm', customEnum: GridCustomEnum.Button, rowIndex } satisfies GridCustomDto,
         ],
         rowIndex,
       },
@@ -183,21 +163,7 @@ async function gridProjectLoadGrid(request: Request, gridDto: GridDto): Promise<
     gridDataNew(result, gridColumns(PROJECT_CONFIG.columns ?? []));
   }
 
-  if (gridDto.command?.commandEnum === GridCommandEnum.CustomButtonClick && gridDto.command.customName === 'Confirm') {
-    result.planes = [null, { grids: [gridConfirm('Are you sure?')] }];
-  }
-
-  if (gridRemoveCommand(gridDto, 'Cancel')) {
-    result.title = 'Hello World (Cancel)';
-  }
-
-  const confirmTwoGridDto = gridFindCommand(gridDto, 'ConfirmTwo');
-  if (confirmTwoGridDto !== undefined) {
-    confirmTwoGridDto.planes = [null, { grids: [gridConfirm('Are you sure?')] }];
-    confirmTwoGridDto.command = undefined;
-  }
-
-  // Command is transient: clear it so it isn't re-processed on a later request that only carries a nested dialog override.
+  // Command is transient: clear it so it isn't re-processed on a later request.
   result.command = undefined;
 
   return result;
