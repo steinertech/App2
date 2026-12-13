@@ -7,8 +7,28 @@ import { SessionDto } from '../../dto/db/session-dto.js';
 /** Lifetime of a session in seconds, counted from sign-in: the Max-Age of the sessionId cookie and the server-side expiry checked by userSession. */
 export const SESSION_MAX_AGE_SECONDS = 3600;
 
-/** The signed in, not expired SessionDto of the request's sessionId cookie, or null. A session without signInDate (created before it existed) counts as expired. */
-export async function userSession(request: Request): Promise<SessionDto | null> {
+/** userSession's result per request: every sectorKeyProjectDb/sectorKeyProjectStorage call needs the session, so it is queried once per request (the promise, so parallel callers share it). */
+const userSessionByRequest = new WeakMap<Request, Promise<SessionDto | null>>();
+
+/**
+ * The signed in, not expired SessionDto of the request's sessionId cookie, or null. A session without signInDate (created before it existed) counts as expired.
+ * Cached per request: whatever changes the session during the request (sign in, sign out, project switch) calls userSessionCacheClear.
+ */
+export function userSession(request: Request): Promise<SessionDto | null> {
+  let result = userSessionByRequest.get(request);
+  if (result === undefined) {
+    result = userSessionLoad(request);
+    userSessionByRequest.set(request, result);
+  }
+  return result;
+}
+
+/** Drops the request's cached userSession, so the next call reads the session from the database again. */
+export function userSessionCacheClear(request: Request): void {
+  userSessionByRequest.delete(request);
+}
+
+async function userSessionLoad(request: Request): Promise<SessionDto | null> {
   const cookieHeader = request.headers.get('cookie') ?? '';
   const sessionId = cookieHeader
     .split(';')
