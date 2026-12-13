@@ -4,7 +4,7 @@ import type { ApiResponseDto } from '../../dto/shared/api-response-dto.js';
 import type { ApiRequestDto, Language } from '../../dto/shared/api-request-dto.js';
 import { languageFromRequest } from './util-i18n.js';
 
-export const VERSION_SERVER = '1.22';
+export const VERSION_SERVER = '1.23';
 
 /**
  * Hostname of the request's Origin header, else of its Referer header (an opaque Origin "null", e.g. of a sandboxed iframe, or an unparsable one counts as missing); throws if neither gives one, so no request lands in a shared fallback domain.
