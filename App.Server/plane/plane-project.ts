@@ -4,7 +4,7 @@ import { alertAdd } from '../util/core/util-main.js';
 import { userSessionAssert } from '../util/core/util-sector-key.js';
 import { projectsLoad, projectsLoadByIds, projectsUpdate, projectsInsert, projectsDelete } from '../util/db/util-project.js';
 import { userProject } from '../util/db/util-user.js';
-import { projectUsersDelete, projectUsersLoad, projectUsersSave } from '../util/db/util-project-user.js';
+import { projectUsersDelete, projectUsersLoadByProjectName, projectUsersSave } from '../util/db/util-project-user.js';
 import { ProjectDto } from '../dto/db/project-dto.js';
 import { ProjectUserDto } from '../dto/db/project-user-dto.js';
 import { GridConfigColumnDto, GridConfigTypeEnum, GridConfigDto } from '../dto/grid-config-dto.js';
@@ -17,28 +17,44 @@ const PROJECT_CONFIG: GridConfigDto = {
     (columnName): GridConfigColumnDto => ({ columnName, typeEnum: GridConfigTypeEnum.Text }),
   ),
   rowButtons: [{ name: 'Switch', text: 'Switch' }],
+  setting: { isSelectPatch: true },
 };
 
+// Detail grid of the Project grid: its projectName is the selected project's, so it is not a column.
 const PROJECT_USER_CONFIG: GridConfigDto = {
   title: 'Project User',
-  columns: (['projectName', 'email'] as const satisfies readonly (keyof ProjectUserDto)[]).map(
+  columns: (['email'] as const satisfies readonly (keyof ProjectUserDto)[]).map(
     (columnName): GridConfigColumnDto => ({ columnName, typeEnum: GridConfigTypeEnum.Text }),
   ),
 };
 
 /**
- * Loads the "project" plane: the Project grid (GridPlaneDto.grids[0]) and the Project User grid (grids[1]).
+ * Loads the "project" plane: the Project grid (GridPlaneDto.grids[0]) and its detail Project User grid (grids[1], the project users of the selected project).
  * Requires sign-in: its data is global (isProject false), so no sectorKey asserts it.
  */
 export async function planeProjectLoad(request: Request, gridPlaneDto: GridPlaneDto): Promise<GridPlaneDto> {
   await userSessionAssert(request);
-  const grids = [await gridProjectLoad(request, gridPlaneDto.grids?.[0] ?? {}), await gridProjectUserLoad(request, gridPlaneDto.grids?.[1] ?? {})];
-  return { ...gridPlaneDto, grids };
+  // The Project User grid depends on the reloaded Project grid's selected row, so it is built afterwards.
+  const projectGridDto = await gridProjectLoad(request, gridPlaneDto.grids?.[0] ?? {});
+  const projectUserGridDto = await gridProjectUserLoad(request, gridPlaneDto.grids?.[1] ?? {}, await projectSelectedName(request, projectGridDto));
+  return { ...gridPlaneDto, grids: [projectGridDto, projectUserGridDto] };
+}
+
+/** The name of the Project grid's selected project (its rowKey is the _id), or undefined if none is selected or the user is not one of its project users. */
+async function projectSelectedName(request: Request, gridDto: GridDto): Promise<string | undefined> {
+  const selected = gridDto.state?.selectedRowIndex;
+  const rowKey = selected !== undefined ? gridDto.state?.rowKeys?.[selected] : undefined;
+  if (rowKey === undefined) {
+    return undefined;
+  }
+  // projectsLoad, not projectsLoadByIds: the rowKey comes from App.Web, so only the user's own projects count.
+  return (await projectsLoad(request)).find((dto) => dto._id?.toHexString() === rowKey)?.name;
 }
 
 /**
- * Patches the "project" plane: GridCommandEnum.FilterMulti of the Project grid (GridPlaneDto.grids[0]) or the Project User grid (grids[1]) opens its Filter
- * Multi lookup; any other command (MultiClick) enables/disables the DeleteMulti button of the grid that sent it.
+ * Patches the "project" plane: GridCommandEnum.Select of the Project grid (GridPlaneDto.grids[0], isSelectPatch) replaces the Project User grid (grids[1]) with
+ * the project users of the newly selected project; GridCommandEnum.FilterMulti of either grid opens its Filter Multi lookup; any other command (MultiClick)
+ * enables/disables the DeleteMulti button of the grid that sent it.
  */
 export async function planeProjectPatch(request: Request, gridPlaneDto: GridPlaneDto): Promise<GridPlaneDto> {
   await userSessionAssert(request);
@@ -49,9 +65,27 @@ export async function planeProjectPatch(request: Request, gridPlaneDto: GridPlan
     }
     return gridPatchDeleteMulti(request, gridDto);
   };
+  const projectGridDto = gridPlaneDto.grids?.[0] ?? {};
   const projectUserGridDto = gridPlaneDto.grids?.[1] ?? {};
+  // The incoming state of the Project grid carries its selected row and the rowKeys of the loaded rows.
+  const projectName = await projectSelectedName(request, projectGridDto);
   if (projectUserGridDto.command !== undefined) {
-    return { ...gridPlaneDto, grids: [{}, await gridPatches(projectUserGridDto, PROJECT_USER_CONFIG.columns ?? [], () => projectUsersLoad(request))] };
+    return {
+      ...gridPlaneDto,
+      grids: [{}, await gridPatches(projectUserGridDto, PROJECT_USER_CONFIG.columns ?? [], () => projectUsersLoadBySelected(request, projectName))],
+    };
+  }
+  if (projectGridDto.command?.commandEnum === GridCommandEnum.Select) {
+    // Other rows are shown in the Project User grid: start on the first page with no selection, sort or filter, and drop the pending command, unsaved modifies and an open lookup.
+    const projectUserGridDtoSelect: GridDto = {
+      ...projectUserGridDto,
+      command: undefined,
+      modifies: undefined,
+      planes: undefined,
+      state: { ...projectUserGridDto.state, selectedRowIndex: undefined, selectedColumnName: undefined, isSelectedMulti: undefined, pageIndex: 0, sort: undefined, filters: undefined, filterMultis: undefined },
+    };
+    const grid = await gridProjectUserLoad(request, projectUserGridDtoSelect, projectName);
+    return { ...gridPlaneDto, grids: [{}, { patches: [{ patchEnum: GridPatchEnum.Grid, grid } satisfies GridPatchDto] }] };
   }
   return { ...gridPlaneDto, grids: [await gridPatches(gridPlaneDto.grids?.[0] ?? {}, PROJECT_CONFIG.columns ?? [], () => projectsLoad(request)), {}] };
 }
@@ -91,8 +125,16 @@ async function projectSwitch(request: Request, gridDto: GridDto): Promise<void> 
   }
 }
 
-/** Project User grid: the ProjectUserDto rows (global), name built on Save by projectUsersSave, deleted by projectUsersDelete. */
-async function gridProjectUserLoad(request: Request, gridDto: GridDto): Promise<GridDto> {
+/** The project users of projectName (the Project grid's selected project); none if undefined. */
+async function projectUsersLoadBySelected(request: Request, projectName: string | undefined): Promise<ProjectUserDto[]> {
+  return projectName !== undefined ? projectUsersLoadByProjectName(request, projectName) : [];
+}
+
+/**
+ * Project User grid, detail of the Project grid: the ProjectUserDto rows (global) of projectName (the selected project; no rows if undefined), new rows saved
+ * with it as projectName, name built on Save by projectUsersSave, deleted by projectUsersDelete.
+ */
+async function gridProjectUserLoad(request: Request, gridDto: GridDto, projectName: string | undefined): Promise<GridDto> {
   return gridDataLoad<ProjectUserDto>(
     request,
     'ProjectUserDto',
@@ -100,7 +142,13 @@ async function gridProjectUserLoad(request: Request, gridDto: GridDto): Promise<
     {
       ...PROJECT_USER_CONFIG,
       columns: PROJECT_USER_CONFIG.columns ?? [],
-      save: (updates, inserts) => projectUsersSave(request, updates, inserts),
+      load: () => projectUsersLoadBySelected(request, projectName),
+      save: async (updates, inserts) => {
+        if (inserts.length > 0 && projectName === undefined) {
+          throw new Error('Select a project to add project users to!');
+        }
+        await projectUsersSave(request, updates, inserts.map((dto) => ({ ...dto, projectName })));
+      },
       delete: (ids) => projectUsersDelete(request, ids),
     },
     false,
