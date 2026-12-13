@@ -4,7 +4,7 @@ import { alertAdd } from '../util/core/util-main.js';
 import { userSessionAssert } from '../util/core/util-sector-key.js';
 import { projectsLoad, projectsLoadByIds, projectsUpdate, projectsInsert, projectsDelete } from '../util/db/util-project.js';
 import { userProject } from '../util/db/util-user.js';
-import { projectUsersLoad, projectUsersSave } from '../util/db/util-project-user.js';
+import { projectUsersDelete, projectUsersLoad, projectUsersSave } from '../util/db/util-project-user.js';
 import { ProjectDto } from '../dto/db/project-dto.js';
 import { ProjectUserDto } from '../dto/db/project-user-dto.js';
 import { GridConfigColumnDto, GridConfigTypeEnum, GridConfigDto } from '../dto/grid-config-dto.js';
@@ -53,13 +53,18 @@ export async function planeProjectPatch(request: Request, gridPlaneDto: GridPlan
   return { ...gridPlaneDto, grids: [await gridPatchDeleteMulti(request, gridPlaneDto.grids?.[0] ?? {}), {}] };
 }
 
-/** Project User grid: the ProjectUserDto rows (global), name built on Save by projectUsersSave. */
+/** Project User grid: the ProjectUserDto rows (global), name built on Save by projectUsersSave, deleted by projectUsersDelete. */
 async function gridProjectUserLoad(request: Request, gridDto: GridDto): Promise<GridDto> {
   return gridDataLoad<ProjectUserDto>(
     request,
     'ProjectUserDto',
     gridDto,
-    { ...PROJECT_USER_CONFIG, columns: PROJECT_USER_CONFIG.columns ?? [], save: (updates, inserts) => projectUsersSave(request, updates, inserts) },
+    {
+      ...PROJECT_USER_CONFIG,
+      columns: PROJECT_USER_CONFIG.columns ?? [],
+      save: (updates, inserts) => projectUsersSave(request, updates, inserts),
+      delete: (ids) => projectUsersDelete(request, ids),
+    },
     false,
   );
 }
