@@ -42,4 +42,13 @@ export interface GridConfigDto {
   layoutEnum?: GridLayoutEnum;
   /** Grid setting (GridDto.setting). */
   setting?: GridSettingDto;
+  /** Extra row buttons (GridCustomEnum.Button, sending GridCommandEnum.CustomButtonClick with customName name and the row's rowIndex), rendered before the row's Delete button. */
+  rowButtons?: GridConfigRowButtonDto[];
+}
+
+/** A row button of GridConfigDto.rowButtons. */
+export interface GridConfigRowButtonDto {
+  /** customName of the GridCommandEnum.CustomButtonClick it sends. */
+  name: string;
+  text: string;
 }

@@ -46,7 +46,7 @@ export function gridRender<T extends DbDto>(
 }
 
 /**
- * Table layout of gridRender: toolbar (gridRenderToolbarRow), header, find row, one row per document (every column editable, a Delete button) and the
+ * Table layout of gridRender: toolbar (gridRenderToolbarRow), header, find row, one row per document (every column editable, config.rowButtons and a Delete button) and the
  * bar (New, Save, Reload, pager).
  */
 export function gridRenderLayoutTable<T extends DbDto>(
@@ -76,7 +76,7 @@ export function gridRenderLayoutTable<T extends DbDto>(
       ),
       {
         cellEnum: GridCellEnum.Custom,
-        customs: [{ text: 'Delete', name: 'Delete', customEnum: GridCustomEnum.Button, rowIndex } satisfies GridCustomDto],
+        customs: gridRenderRowButtons(config, rowIndex),
         rowIndex,
       },
     ],
@@ -88,7 +88,7 @@ export function gridRenderLayoutTable<T extends DbDto>(
 /**
  * Stack layout of gridRender: toolbar (gridRenderToolbarRow), then per column one row with its header cell (gridHeaderCell, sort and Filter Multi like in
  * the table layout) left and its Search cell right, then per document one row per column with a label cell (the column's text) and its editable value cell
- * (the first label with the multi select checkbox), followed by a row with its Delete button, and the bar (New, Save, Reload, pager).
+ * (the first label with the multi select checkbox), followed by a row with its row buttons (config.rowButtons, Delete), and the bar (New, Save, Reload, pager).
  * Every document cell carries the document's rowIndex (and its columnName), so a click selects the row and column like in the table layout.
  */
 export function gridRenderLayoutStack<T extends DbDto>(
@@ -130,7 +130,7 @@ export function gridRenderLayoutStack<T extends DbDto>(
         { cellEnum: GridCellEnum.Label, text: 'Command', rowIndex },
         {
           cellEnum: GridCellEnum.Custom,
-          customs: [{ text: 'Delete', name: 'Delete', customEnum: GridCustomEnum.Button, rowIndex } satisfies GridCustomDto],
+          customs: gridRenderRowButtons(config, rowIndex),
           rowIndex,
         },
       ],
@@ -148,6 +148,14 @@ export function gridRenderLayoutForm<T extends DbDto>(
   config: GridConfigDto,
 ): GridDto {
   return gridRenderResult(gridDto, dtos, state, selectedMultiRowKeys, config, [], []);
+}
+
+/** Row buttons of a document: config.rowButtons, then Delete. */
+function gridRenderRowButtons(config: GridConfigDto, rowIndex: number): GridCustomDto[] {
+  return [
+    ...(config.rowButtons ?? []).map((button): GridCustomDto => ({ text: button.text, name: button.name, customEnum: GridCustomEnum.Button, rowIndex })),
+    { text: 'Delete', name: 'Delete', customEnum: GridCustomEnum.Button, rowIndex },
+  ];
 }
 
 /** Toolbar text of the Layout button per GridLayoutEnum. */
