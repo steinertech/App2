@@ -6,22 +6,38 @@ import { languageFromRequest } from './util-i18n.js';
 
 export const VERSION_SERVER = '1.23';
 
+/** Origins (scheme, host and port) App.Web is deployed at: the only ones domainName accepts and corsHeaders reflects. */
+const ORIGIN_LIST = ['https://app2-9a9d-three.vercel.app', 'https://app3-web.vercel.app'];
+
+/** Origins of local development (App.Web's vite dev server), allowed only when running locally: vercel dev sets VERCEL_ENV 'development', deployments 'preview' or 'production'. */
+const ORIGIN_LIST_LOCAL = ['http://localhost:5173'];
+
+/** ORIGIN_LIST, ORIGIN_LIST_LOCAL when running locally, and the comma separated origins of the ORIGIN_ALLOWLIST env var (to add one, e.g. of a preview deployment, without a code change; an entry that is not a URL is ignored). */
+const originAllowSet = new Set<string>([
+  ...ORIGIN_LIST,
+  ...(process.env.VERCEL_ENV === 'production' || process.env.VERCEL_ENV === 'preview' ? [] : ORIGIN_LIST_LOCAL),
+  ...(process.env.ORIGIN_ALLOWLIST ?? '').split(',').map((value) => headerOrigin(value.trim())).filter((value) => value !== undefined),
+]);
+
 /**
- * Hostname of the request's Origin header, else of its Referer header (an opaque Origin "null", e.g. of a sandboxed iframe, or an unparsable one counts as missing); throws if neither gives one, so no request lands in a shared fallback domain.
- * Security: it is the root of every sector key, including the one SessionDto is looked up in. corsHeaders reflects any Origin with credentials and the sessionId cookie is SameSite=None, so a cross-site request does carry the cookie;
- * it is harmless only because such a request has the attacker's Origin, so its session is looked up in the attacker's domain and not found. Keep deriving the domain from Origin (never from Host or X-Forwarded-Host),
- * or restrict corsHeaders to known origins before changing this.
+ * Hostname of the request's Origin header, else of its Referer header (an opaque Origin "null", e.g. of a sandboxed iframe, or an unparsable one counts as missing); throws if neither gives one, so no request lands in a shared fallback domain,
+ * and throws if that origin is not in the allowlist (originAllowSet), so no request lands in the domain of an unknown origin.
+ * Security: it is the root of every sector key, including the one SessionDto is looked up in. The sessionId cookie is SameSite=None, so a cross-site request does carry the cookie; corsHeaders reflects only allowed origins,
+ * and a request from any other origin is rejected here (or, if it claims an allowed one, it is not a browser, so it has no victim's cookie). Keep deriving the domain from Origin (never from Host or X-Forwarded-Host).
+ * The allowlist does not authenticate: a non-browser client can still send an allowed Origin; it only keeps unknown origins from creating domains.
  */
 export function domainName(request: Request): string {
-  const result = headerHostname(request.headers.get('origin')) ?? headerHostname(request.headers.get('referer'));
-  if (result === undefined) throw new Error('Request has no valid Origin or Referer header!');
-  return result;
+  const origin = headerOrigin(request.headers.get('origin')) ?? headerOrigin(request.headers.get('referer'));
+  if (origin === undefined) throw new Error('Request has no valid Origin or Referer header!');
+  if (!originAllowSet.has(origin)) throw new Error('Request origin is not allowed!');
+  return new URL(origin).hostname;
 }
 
-/** Hostname of an Origin or Referer header value; undefined if missing, opaque ("null") or not a URL with a hostname. */
-function headerHostname(value: string | null): string | undefined {
+/** Origin (e.g. "https://example.com" or "http://localhost:5173") of an Origin or Referer header value; undefined if missing, opaque ("null") or not a URL with a hostname. */
+function headerOrigin(value: string | null): string | undefined {
   if (!value || value === 'null' || !URL.canParse(value)) return undefined;
-  return new URL(value).hostname || undefined;
+  const url = new URL(value);
+  return url.hostname && url.origin !== 'null' ? url.origin : undefined;
 }
 
 export function titleCase(text?: string): string | undefined {
@@ -55,13 +71,14 @@ export function indexFromColumnNameExcel(value: string): number {
 
 export type ApiMethod = 'GET' | 'POST';
 
-/** Reflects any Origin with credentials: safe only because domainName scopes the session by that same Origin (see domainName). */
+/** Reflects the request's Origin with credentials only if it is in the allowlist (see domainName); otherwise sends no Access-Control-Allow-Origin, so the browser blocks a cross-origin response. */
 export function corsHeaders(request: Request, method: ApiMethod): Record<string, string> {
+  const origin = request.headers.get('origin');
   return {
-    'Access-Control-Allow-Origin': request.headers.get('origin') ?? '*',
-    'Access-Control-Allow-Credentials': 'true',
+    ...(origin !== null && originAllowSet.has(origin) ? { 'Access-Control-Allow-Origin': origin, 'Access-Control-Allow-Credentials': 'true' } : {}),
     'Access-Control-Allow-Methods': `OPTIONS, ${method}`,
     'Access-Control-Allow-Headers': 'Content-Type, Authorization',
+    Vary: 'Origin',
   };
 }
 
