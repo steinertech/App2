@@ -81,11 +81,6 @@ export async function sectorKeyProjectDb(request: Request, type: string): Promis
   return (await sectorKey(request, true)) + 'Type' + '/' + type + '/';
 }
 
-/** sectorKey(request, false) plus "Storage/", the path prefix of global blobs. */
-export async function sectorKeyStorage(request: Request): Promise<string> {
-  return (await sectorKey(request, false)) + 'Storage' + '/';
-}
-
 /** sectorKey(request, true) plus "Storage/", the path prefix of project blobs. Requires sign-in and a selected project like sectorKey. */
 export async function sectorKeyProjectStorage(request: Request): Promise<string> {
   return (await sectorKey(request, true)) + 'Storage' + '/';

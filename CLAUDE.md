@@ -25,7 +25,7 @@ They are glued together only by `vercel.json` rewrites: `App.Web/vercel.json` re
 - Backend-built names are paths of description/value pairs, each followed by `/` (e.g. `ContentName/A/BandName/Header/`); a name built on another name appends further pairs, so it must end with `/`; a user-entered name embedded in a path gets its own segment (`Name/<name>/`).
 - `DynamicDto` keeps user-defined column values in `values`, apart from its static fields; grids read/write them through `GridConfigColumnDto.rowToValue`/`rowValueSet`.
 - Always `client.db(DB_NAME)`, never `client.db()` (that would use the `MONGODB_URI` path or `test`). Go through the `db*` helpers of `util/core/util-db.ts`.
-- **Never build sector keys by hand**: use `sectorKeyDb`/`sectorKeyProjectDb` (MongoDB) or `sectorKeyStorage`/`sectorKeyProjectStorage` (blobs). The project variants enforce sign-in and a selected project.
+- **Never build sector keys by hand**: use `sectorKeyDb`/`sectorKeyProjectDb` (MongoDB) or `sectorKeyProjectStorage` (blobs). The project variants enforce sign-in and a selected project.
 - **DTO placement**: `App.Server/dto/shared/` only for DTOs App.Web imports (no `ObjectId` or Node-only fields; App.Web imports them by relative path, e.g. `../../../App.Server/dto/shared/grid-dto.ts`); `dto/db/` for `DbDto` types; otherwise `dto/` top level. App.Web never imports from `dto/db/` or `dto/`.
 
 ## Frontend conventions

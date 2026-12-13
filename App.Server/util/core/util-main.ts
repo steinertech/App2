@@ -6,12 +6,22 @@ import { languageFromRequest } from './util-i18n.js';
 
 export const VERSION_SERVER = '1.22';
 
+/**
+ * Hostname of the request's Origin header, else of its Referer header (an opaque Origin "null", e.g. of a sandboxed iframe, or an unparsable one counts as missing); throws if neither gives one, so no request lands in a shared fallback domain.
+ * Security: it is the root of every sector key, including the one SessionDto is looked up in. corsHeaders reflects any Origin with credentials and the sessionId cookie is SameSite=None, so a cross-site request does carry the cookie;
+ * it is harmless only because such a request has the attacker's Origin, so its session is looked up in the attacker's domain and not found. Keep deriving the domain from Origin (never from Host or X-Forwarded-Host),
+ * or restrict corsHeaders to known origins before changing this.
+ */
 export function domainName(request: Request): string {
-  const originHeader = request.headers.get('origin');
-  if (originHeader) return new URL(originHeader).hostname;
-  const refererHeader = request.headers.get('referer');
-  if (refererHeader) return new URL(refererHeader).hostname;
-  return 'unknown';
+  const result = headerHostname(request.headers.get('origin')) ?? headerHostname(request.headers.get('referer'));
+  if (result === undefined) throw new Error('Request has no valid Origin or Referer header!');
+  return result;
+}
+
+/** Hostname of an Origin or Referer header value; undefined if missing, opaque ("null") or not a URL with a hostname. */
+function headerHostname(value: string | null): string | undefined {
+  if (!value || value === 'null' || !URL.canParse(value)) return undefined;
+  return new URL(value).hostname || undefined;
 }
 
 export function titleCase(text?: string): string | undefined {
@@ -45,6 +55,7 @@ export function indexFromColumnNameExcel(value: string): number {
 
 export type ApiMethod = 'GET' | 'POST';
 
+/** Reflects any Origin with credentials: safe only because domainName scopes the session by that same Origin (see domainName). */
 export function corsHeaders(request: Request, method: ApiMethod): Record<string, string> {
   return {
     'Access-Control-Allow-Origin': request.headers.get('origin') ?? '*',
