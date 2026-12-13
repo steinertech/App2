@@ -21,7 +21,14 @@ export async function projectsInsert(request: Request, projectDtos: ProjectDto[]
   return dbInsert<ProjectDto>(request, 'ProjectDto', projectDtos, false);
 }
 
-/** Updates projectDtos by _id (not by name, since name is editable). */
+/** Updates projectDtos by _id. Throws if a project's name is changed. */
 export async function projectsUpdate(request: Request, projectDtos: ProjectDto[]): Promise<ProjectDto[]> {
+  const ids = projectDtos.filter((dto) => dto._id !== undefined && dto.name !== undefined).map((dto) => dto._id!.toString());
+  const nameById = new Map((await projectsLoadByIds(request, ids)).map((dto) => [dto._id!.toString(), dto.name]));
+  for (const dto of projectDtos) {
+    if (dto._id !== undefined && dto.name !== undefined && nameById.has(dto._id.toString()) && nameById.get(dto._id.toString()) !== dto.name) {
+      throw new Error('Project name can not be changed!');
+    }
+  }
   return dbUpdate<ProjectDto>(request, 'ProjectDto', projectDtos, false);
 }
