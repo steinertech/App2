@@ -120,6 +120,8 @@ export function GridStoreProvider({ children }: { children: ReactNode }) {
   const gridPlaneDtoRef = useRef<GridPlaneDto>(gridPlaneDto);
   const planeNameRef = useRef<string | undefined>(undefined);
   const overridesRef = useRef<Map<string, GridOverrideEntry>>(new Map());
+  /** Increased by every load; a response requested under an older loadId (e.g. the previous page) is dropped. */
+  const loadIdRef = useRef(0);
 
   const fetchPlane = useCallback(async (): Promise<GridPlaneDto | undefined> => {
     const entries = [...overridesRef.current.values()];
@@ -134,7 +136,12 @@ export function GridStoreProvider({ children }: { children: ReactNode }) {
       body.planeName = planeNameRef.current;
     }
 
+    const loadId = loadIdRef.current;
     const data = await apiFetch<GridPlaneDto>('grid-load', body);
+    // Stale response (another plane was loaded meanwhile): drop it.
+    if (loadId !== loadIdRef.current) {
+      return undefined;
+    }
     // Error (e.g. not signed in): apiFetch already shows the alert; keep the store as is.
     if (data === undefined) {
       return undefined;
@@ -147,8 +154,11 @@ export function GridStoreProvider({ children }: { children: ReactNode }) {
 
   const load = useCallback(
     (planeName: string, grids?: GridDto[]): Promise<GridPlaneDto | undefined> => {
+      loadIdRef.current += 1;
       planeNameRef.current = planeName;
       gridPlaneDtoRef.current = grids !== undefined ? { grids } : {};
+      // Clear the rendered grids right away, so the previous page's data isn't shown until the server responds.
+      setGridPlaneDto(gridPlaneDtoRef.current);
       overridesRef.current.clear();
       return fetchPlane();
     },
@@ -189,8 +199,9 @@ export function GridStoreProvider({ children }: { children: ReactNode }) {
       body.planeName = planeNameRef.current;
     }
 
+    const loadId = loadIdRef.current;
     const data = await apiFetch<GridPlaneDto>('grid-patch', body);
-    if (data === undefined) {
+    if (data === undefined || loadId !== loadIdRef.current) {
       return gridPlaneDtoRef.current;
     }
 
