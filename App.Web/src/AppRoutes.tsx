@@ -7,6 +7,7 @@ import Debug from './page/Debug.tsx';
 import DebugLayout from './page/DebugLayout.tsx';
 import DebugProperty from './page/DebugProperty.tsx';
 import DebugDynamic from './page/DebugDynamic.tsx';
+import Debug2 from './page/Debug2.tsx';
 import SignUp from './page/SignUp.tsx';
 import SignIn from './page/SignIn.tsx';
 import SignOut from './page/SignOut.tsx';
@@ -18,7 +19,7 @@ import Dynamic from './page/Dynamic.tsx';
 import Design from './page/Design.tsx';
 import ContentPage from './page/Content.tsx';
 
-export const routePaths = ['', 'about', 'debug', 'debug/debug-property', 'debug/debug-dynamic', 'sign-up', 'sign-in', 'sign-out', 'project', 'storage', 'schema', 'dynamic', 'design', 'content'];
+export const routePaths = ['', 'about', 'debug', 'debug/debug-property', 'debug/debug-dynamic', 'debug/debug2', 'sign-up', 'sign-in', 'sign-out', 'project', 'storage', 'schema', 'dynamic', 'design', 'content'];
 
 function pageRoutes() {
   return (
@@ -29,6 +30,7 @@ function pageRoutes() {
         <Route index element={<Debug />} />
         <Route path="debug-property" element={<DebugProperty />} />
         <Route path="debug-dynamic" element={<DebugDynamic />} />
+        <Route path="debug2" element={<Debug2 />} />
       </Route>
       <Route path="sign-up" element={<SignUp />} />
       <Route path="sign-in" element={<SignIn />} />

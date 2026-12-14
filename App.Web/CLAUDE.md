@@ -3,7 +3,7 @@
 ## Routing and pages
 `src/main.tsx` defines all routes with `react-router-dom`, wrapped in a shared `<Layout>` (`Nav` + `NavState` bar + `<Outlet>`). Any component mounted at a route `path` lives in `src/page/`; shared/non-routed components (`Layout.tsx`, `Content.tsx`, `Nav.tsx`, `Grid.tsx`, `NavState.tsx`, `AppState.tsx`) stay directly in `src/`. `apiUrl` is exported from `src/page/App.tsx`.
 
-Second level navigation uses a layout route rendering `Sidebar.tsx` next to an `<Outlet>`: `page/DebugLayout.tsx` (Debug, Debug Property, Debug Dynamic under `/debug/...`) and `page/SchemaLayout.tsx` (Schema, Dynamic, Design, Content — a pathless layout route keeping their own paths). Only the first page of a group is in the `Nav` bar; its link is also active on the group's other pages (`subPaths` in `Nav.tsx`). Pages inside such a layout don't wrap themselves in `container` (the layout does).
+Second level navigation uses a layout route rendering `Sidebar.tsx` next to an `<Outlet>`: `page/DebugLayout.tsx` (Debug, Debug Property, Debug Dynamic, Debug2 under `/debug/...`) and `page/SchemaLayout.tsx` (Schema, Dynamic, Design, Content — a pathless layout route keeping their own paths). Only the first page of a group is in the `Nav` bar; its link is also active on the group's other pages (`subPaths` in `Nav.tsx`). Pages inside such a layout don't wrap themselves in `container` (the layout does).
 
 `main.tsx` renders in `<StrictMode>`, which runs every effect twice in dev. A page that calls the backend on mount (e.g. `load('storage')`, sign-out) uses `useEffectOnce(effect, deps)` (`src/util/util-main.ts`) instead of `useEffect`.
 

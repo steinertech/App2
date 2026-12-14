@@ -6,6 +6,7 @@ const linkList: SidebarLink[] = [
   { to: '/debug', label: 'Debug' },
   { to: '/debug/debug-property', label: 'Debug Property' },
   { to: '/debug/debug-dynamic', label: 'Debug Dynamic' },
+  { to: '/debug/debug2', label: 'Debug2' },
 ];
 
 // Debug page and its subpages, with a Sidebar for the second level navigation.
