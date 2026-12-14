@@ -7,9 +7,13 @@ import { gridDataLoad } from '../util/core/util-grid-data.js';
 
 const DEBUG2_CONFIG: GridConfigDto = {
   title: 'Debug2 Data',
-  columns: (['name', 'text'] as const satisfies readonly (keyof Debug2Dto)[]).map(
-    (columnName): GridConfigColumnDto => ({ columnName, typeEnum: GridConfigTypeEnum.Text }),
-  ),
+  columns: [
+    ...(['name', 'text'] as const satisfies readonly (keyof Debug2Dto)[]).map(
+      (columnName): GridConfigColumnDto => ({ columnName, typeEnum: GridConfigTypeEnum.Text }),
+    ),
+    // Dynamic column: not declared in Debug2Dto, read and written directly as row.TextDynamic.
+    { columnName: 'TextDynamic', typeEnum: GridConfigTypeEnum.Text },
+  ],
   isColumnChooser: true,
 };
 
