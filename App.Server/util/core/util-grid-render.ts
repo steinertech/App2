@@ -1,7 +1,7 @@
 import { GridCellDto, GridCellEnum, GridCommandEnum, GridCustomDto, GridCustomEnum, GridDto, GridLayoutEnum, GridRowDto, GridStateDto } from '../../dto/shared/grid-dto.js';
 import { GridConfigColumnDto, GridConfigDto } from '../../dto/grid-config-dto.js';
 import { DbDto } from '../../dto/db/db-dto.js';
-import { gridBarRow, gridCellText, gridFindRow, gridHeaderCell, gridRowValue, gridTables } from './util-grid.js';
+import { gridBarRow, gridCellText, gridColumnChooserCustom, gridFindRow, gridHeaderCell, gridRowValue, gridTables } from './util-grid.js';
 import { titleCase } from './util-main.js';
 
 // Render of the generic data grid (gridDataLoad of util-grid-data.ts): turns the already loaded, filtered and paged documents into the GridDto tables.
@@ -176,7 +176,7 @@ function gridRenderToolbarRow(config: GridConfigDto, isSelectedMulti: boolean[],
       {
         cellEnum: GridCellEnum.Custom,
         customs: [
-          ...(config.isColumnChooser ? [{ text: 'Column Chooser', name: 'ColumnChooser', customEnum: GridCustomEnum.ColumnChooser } satisfies GridCustomDto] : []),
+          ...(config.isColumnChooser ? [gridColumnChooserCustom()] : []),
           {
             text: 'Delete',
             name: 'DeleteMulti',
