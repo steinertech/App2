@@ -1,8 +1,8 @@
-import { GridCellDto, GridCellEnum, GridCommandEnum, GridCustomEnum, GridDto, GridPatchDto, GridPatchEnum, GridPlaneDto, GridRowDto } from '../dto/shared/grid-dto.js';
+import { GridCellDto, GridCellEnum, GridCommandEnum, GridDto, GridPatchDto, GridPatchEnum, GridPlaneDto, GridRowDto } from '../dto/shared/grid-dto.js';
 import { dynamicColumnNameLoad, dynamicInsert, dynamicLoad, dynamicTableLoad, dynamicUpdate } from '../util/db/util-dynamic.js';
 import { DynamicDto, DynamicTableNameDto } from '../dto/db/dynamic-dto.js';
 import { GridConfigColumnDto, GridConfigTypeEnum, GridConfigDto } from '../dto/grid-config-dto.js';
-import { gridBarRow, gridCellText, gridCellValue, gridColumnChooserLoad, gridColumnChooserOk, gridColumns, gridFilterMultiLoad, gridFilterMultiOk, gridFindRow, gridFsp, gridHeaderCell, gridLookupSet, gridRowValue, gridTables } from '../util/core/util-grid.js';
+import { gridBarRow, gridCellText, gridCellValue, gridColumnChooserCustom, gridColumnChooserLoad, gridColumnChooserOk, gridColumns, gridFilterMultiLoad, gridFilterMultiOk, gridFindRow, gridFsp, gridHeaderCell, gridLookupSet, gridRowValue, gridTables } from '../util/core/util-grid.js';
 import { gridDataNew, gridDataSaveInsert, gridDataSaveUpdate } from '../util/core/util-grid-data.js';
 
 const DYNAMIC_TABLE_NAME_CONFIG: GridConfigDto = {
@@ -162,7 +162,7 @@ export async function gridDynamicDataLoad(
   const findRow = gridFindRow(columns.map((column) => column.columnName));
 
   const toolbarRows: GridRowDto[] = isColumnChooser
-    ? [{ cells: [{ cellEnum: GridCellEnum.Custom, customs: [{ text: 'Column Chooser', name: 'ColumnChooser', customEnum: GridCustomEnum.ColumnChooser }] }] }]
+    ? [{ cells: [{ cellEnum: GridCellEnum.Custom, customs: [gridColumnChooserCustom()] }] }]
     : [];
 
   const result: GridDto = {
