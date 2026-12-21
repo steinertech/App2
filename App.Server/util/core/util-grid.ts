@@ -1,4 +1,4 @@
-import { GRID_PAGE_ROW_COUNT_DEFAULT, GRID_PAGE_ROW_COUNT_MAX, GridCellDto, GridCellEnum, GridCommandEnum, GridCustomEnum, GridDto, GridPatchDto, GridPatchEnum, GridPlaneDto, gridPlaneGrids, GridRowDto, GridSortDto, GridStateDto, GridTableDto } from '../../dto/shared/grid-dto.js';
+import { GRID_COLUMN_NAME, GRID_COLUMN_VALUE, GRID_PAGE_ROW_COUNT_DEFAULT, GRID_PAGE_ROW_COUNT_MAX, GridCellDto, GridCellEnum, GridCommandEnum, GridCustomEnum, GridDto, GridPatchDto, GridPatchEnum, GridPlaneDto, gridPlaneGrids, GridRowDto, GridSortDto, GridStateDto, GridTableDto } from '../../dto/shared/grid-dto.js';
 import { titleCase } from './util-main.js';
 import { GridConfigColumnDto, GridConfigTypeEnum } from '../../dto/grid-config-dto.js';
 
@@ -137,7 +137,7 @@ function gridFspFilterNumber(text: string, column: GridConfigColumnDto): number 
  * Number: ">10", ">=10", "<10", "<=10", "=10" compare, "10..20" is an inclusive range (operands are parsed by the column's valueFromText
  * if set, e.g. ">5.6kg"); anything else (e.g. "15") is a partial match on the cell text like a Text column.
  */
-function gridFspFilterMatch(value: unknown, filter: string, column: GridConfigColumnDto): boolean {
+export function gridFspFilterMatch(value: unknown, filter: string, column: GridConfigColumnDto): boolean {
   if (value === undefined || value === null) {
     return false;
   }
@@ -164,7 +164,7 @@ function gridFspFilterMatch(value: unknown, filter: string, column: GridConfigCo
 }
 
 /** Compares a and b for sorting in direction (1 asc, -1 desc). Values are compared as numbers for a Number column, otherwise as text (case-insensitive, digits by numeric value). Missing values come last in both directions. */
-function gridFspCompare(a: unknown, b: unknown, typeEnum: GridConfigTypeEnum | undefined, direction: number): number {
+export function gridFspCompare(a: unknown, b: unknown, typeEnum: GridConfigTypeEnum | undefined, direction: number): number {
   const isMissingA = a === undefined || a === null;
   const isMissingB = b === undefined || b === null;
   if (isMissingA || isMissingB) {
@@ -380,6 +380,14 @@ export function gridCommandSortClick(gridDto: GridDto): void {
 
   const columnName = gridDto.command.columnName;
   if (columnName === undefined) {
+    return;
+  }
+
+  // Stack layout's "Column Name" or "Value" header: sorts the column rows only, so the data sort, page and selection stay. The same header toggles, the other starts ascending.
+  if (columnName === GRID_COLUMN_NAME || columnName === GRID_COLUMN_VALUE) {
+    const stackSort = gridDto.state?.stackSort;
+    const isSortAsc = stackSort?.columnName === columnName ? !(stackSort.isSortAsc ?? false) : true;
+    gridDto.state = { ...gridDto.state, stackSort: { columnName, isSortAsc } };
     return;
   }
 
