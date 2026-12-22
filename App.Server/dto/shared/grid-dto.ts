@@ -102,21 +102,7 @@ export interface GridCellDto {
   isNew?: boolean;
   /** If true, show checkbox */
   isSelectMulti?: boolean;
-  /** If true, a GridCellEnum.Header has no Filter Multi (triangle down) button. */
-  isFilterMultiHide?: boolean;
 }
-
-/**
- * GridCellDto.columnName of the Stack layout's "Column Name" header and Search cell: its SortClick sorts the column rows by column text (GridStateDto.stackSort),
- * its GridStateDto.filters entry filters them by column text. Not a data column, so it never filters or sorts the rows.
- */
-export const GRID_COLUMN_NAME = '$ColumnName';
-
-/**
- * GridCellDto.columnName of the Stack layout's "Value" header and Search cell: its SortClick sorts each document's column rows by their value
- * (GridStateDto.stackSort), its GridStateDto.filters entry keeps only the column rows whose value matches. Not a data column, so it never filters or sorts the rows.
- */
-export const GRID_COLUMN_VALUE = '$Value';
 
 export interface GridRowDto {
   cells?: GridCellDto[];
@@ -210,11 +196,6 @@ export interface GridStateDto {
   custom?: Record<string, unknown>;
   /** Layout of the grid; set by gridRender to GridConfigDto.layoutEnum (default Table) if not yet set, switched to the next layout by GridCommandEnum.ButtonLayoutClick. */
   layoutEnum?: GridLayoutEnum;
-  /**
-   * Stack layout: order of the column rows, by column text (columnName GRID_COLUMN_NAME) or by value (GRID_COLUMN_VALUE), set by SortClick on its header;
-   * undefined the configured order. Independent of sort.
-   */
-  stackSort?: GridSortDto;
 }
 
 /** Default and max GridStateDto.pageRowCount, and the page sizes offered by the GridCustomEnum.Bar page size picker. */

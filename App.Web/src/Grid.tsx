@@ -268,7 +268,7 @@ function gridCellContent(
     content = (
       <span className="flex items-center justify-between gap-2">
         <span>{`${gridCell.text ?? ''}${arrow}`}</span>
-        {gridCell.columnName !== undefined && gridCell.isFilterMultiHide !== true && (
+        {gridCell.columnName !== undefined && (
           <button
             type="button"
             aria-label="Filter"
