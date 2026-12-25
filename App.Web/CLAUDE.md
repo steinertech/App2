@@ -15,9 +15,7 @@ App wide state (progress counter, alert list, session with `isSignIn`) is a Reac
 ## Styles and grid Bar
 Shared Tailwind class strings live as constants in `src/style.ts`; reuse them instead of repeating class lists inline.
 
-`Grid.tsx` renders one `<table>` per `GridDto.tables` entry. `GridCustomEnum.Bar` (`gridCustomContent`) is a `gridBarClassName` strip with two groups:
-- **Left — actions:** `New` (the main action, `buttonBarPrimaryClassName`; hidden if `GridSettingDto.isNewHide`), then `Save` and `Reload` (`buttonBarClassName`), then Previous/Next row icon buttons (`buttonBarIconClassName`): they move `selectedRowIndex` like a click (keeping the selected column, so `isSelectPatch` grids still send `Select`); Next without a selection selects the first row; disabled on the first/last row.
-- **Right — paging:** "Rows per page:" select, "Page X of Y", Previous/Next icon buttons (inline SVG chevrons with `aria-label`/`title`), disabled on the first/last page.
+`Grid.tsx` renders one `<table>` per `GridDto.tables` entry. `GridCustomEnum.Bar` (`gridCustomContent`) is a `gridBarClassName` strip (actions left, paging right).
 
 New toolbar buttons use the `buttonBar*` classes (not `buttonPrimaryClassName`): only the main action is primary, everything else secondary.
 
