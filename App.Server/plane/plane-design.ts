@@ -405,7 +405,7 @@ async function gridDesignBandFormPropertyLoad(request: Request, gridDto: GridDto
  * GridCommandEnum.FilterMulti opens the Filter Multi lookup (distinct texts of its column);
  * GridCommandEnum.Select of a design band grid row replaces the Properties grid with the properties of the selected band and the Form grid with its preview (no cell selected);
  * GridCommandEnum.Select of a Form grid cell (GridSettingDto.isSelectPatch, isSelectColumnPatch) replaces the Properties grid with the properties of that cell;
- * any other command (MultiClick) enables/disables the DeleteMulti button of the design band grid or the Design Master Detail grid.
+ * any other command (SelectMulti) enables/disables the DeleteMulti button of the design band grid or the Design Master Detail grid.
  */
 export async function planeDesignPatch(request: Request, gridPlaneDto: GridPlaneDto): Promise<GridPlaneDto> {
   const gridDto = gridPlaneDto.grids?.[0] ?? {};

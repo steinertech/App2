@@ -53,7 +53,7 @@ async function projectSelectedName(request: Request, gridDto: GridDto): Promise<
 
 /**
  * Patches the "project" plane: GridCommandEnum.Select of the Project grid (GridPlaneDto.grids[0], isSelectPatch) replaces the Project User grid (grids[1]) with
- * the project users of the newly selected project; GridCommandEnum.FilterMulti of either grid opens its Filter Multi lookup; any other command (MultiClick)
+ * the project users of the newly selected project; GridCommandEnum.FilterMulti of either grid opens its Filter Multi lookup; any other command (SelectMulti)
  * enables/disables the DeleteMulti button of the grid that sent it.
  */
 export async function planeProjectPatch(request: Request, gridPlaneDto: GridPlaneDto): Promise<GridPlaneDto> {

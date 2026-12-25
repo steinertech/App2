@@ -199,7 +199,7 @@ export async function planeStorageLoad(request: Request, gridPlaneDto: GridPlane
 /**
  * Patches the "storage" plane's storage grid (GridPlaneDto.grids[0]): GridCommandEnum.ColumnChooser opens the Column Chooser lookup (no storage call), GridCommandEnum.FilterMulti the Filter Multi lookup
  * (distinct texts of its column in the current folder), GridCommandEnum.Select replaces the Image Preview grid (grids[1]) with the one of the selected row (no storage listing);
- * any other command (MultiClick) enables/disables the DeleteMulti button.
+ * any other command (SelectMulti) enables/disables the DeleteMulti button.
  */
 export async function planeStoragePatch(request: Request, gridPlaneDto: GridPlaneDto): Promise<GridPlaneDto> {
   const gridDto = gridPlaneDto.grids?.[0] ?? {};

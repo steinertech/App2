@@ -338,7 +338,7 @@ function GridContent({ path }: GridProps) {
       setState(path, state);
       return;
     }
-    const gridCommand: GridCommandDto = { commandEnum: GridCommandEnum.MultiClick, rowIndex };
+    const gridCommand: GridCommandDto = { commandEnum: GridCommandEnum.SelectMulti, rowIndex };
     await sendPatch(path, { command: gridCommand, state });
   };
 

@@ -202,7 +202,7 @@ async function gridDebugPropertySaveInsert(request: Request, gridDto: GridDto): 
  * GridCommandEnum.FilterMulti the Filter Multi lookup (distinct texts of its column), GridCommandEnum.Select of a debug content grid cell (GridSettingDto.isSelectPatch, isSelectColumnPatch)
  * replaces the debug property grid with the properties of the selected row and cell and the debug table grid with the table sized by them;
  * GridCommandEnum.Select of a debug table grid cell replaces the debug property grid with the properties of that cell (ownerType "CellTable");
- * any other command of the debug content grid (MultiClick) enables/disables the DeleteMulti button.
+ * any other command of the debug content grid (SelectMulti) enables/disables the DeleteMulti button.
  */
 export async function planeDebugPropertyPatch(request: Request, gridPlaneDto: GridPlaneDto): Promise<GridPlaneDto> {
   await userSessionAssert(request);
