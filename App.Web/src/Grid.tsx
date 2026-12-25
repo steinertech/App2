@@ -19,6 +19,7 @@ import {
   gridStatePath,
   GRID_PAGE_ROW_COUNT_DEFAULT,
   GRID_PAGE_ROW_COUNTS,
+  GRID_PLANE_INDEX_LOOKUP,
 } from '../../App.Server/dto/shared/grid-dto.ts';
 import type { StorageUploadCollectionDto } from '../../App.Server/dto/shared/storage-upload-dto.ts';
 
@@ -688,15 +689,15 @@ function GridContent({ path }: GridProps) {
         </table>
       ))}
       {/* Lookup grid (e.g. Column Chooser) at planes[0] as overlay; clicking outside it closes it without a server call (like its Cancel button). */}
-      {grid?.planes?.[0]?.grids?.[0] !== undefined && (
+      {grid?.planes?.[GRID_PLANE_INDEX_LOOKUP]?.grids?.[0] !== undefined && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-gray-900/50 p-4"
           role="dialog"
           aria-modal="true"
-          onClick={() => closePlane([...path, 0, 0])}
+          onClick={() => closePlane([...path, GRID_PLANE_INDEX_LOOKUP, 0])}
         >
           <div className="w-full max-w-md rounded-lg bg-white p-6 shadow-xl" onClick={(event) => event.stopPropagation()}>
-            <Grid path={[...path, 0, 0]} />
+            <Grid path={[...path, GRID_PLANE_INDEX_LOOKUP, 0]} />
           </div>
         </div>
       )}

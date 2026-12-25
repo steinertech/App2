@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useRef, useState, type ReactNode } from 'react';
 import { apiFetch } from './util/util-main.ts';
-import { GridCommandEnum, GridPatchEnum, type GridDto, type GridPlaneDto, type GridStateDto } from '../../App.Server/dto/shared/grid-dto.ts';
+import { GRID_PLANE_INDEX_LOOKUP, GridCommandEnum, GridPatchEnum, type GridDto, type GridPlaneDto, type GridStateDto } from '../../App.Server/dto/shared/grid-dto.ts';
 
 export type { GridPlaneDto };
 
@@ -80,7 +80,7 @@ function applyPatches(grid: GridDto, responseGrid: GridDto): void {
   for (const patch of responseGrid.patches ?? []) {
     if (patch.patchEnum === GridPatchEnum.Lookup) {
       const planes = [...(grid.planes ?? [])];
-      planes[0] = patch.lookup !== undefined ? { ...(patch.planeName !== undefined && { planeName: patch.planeName }), grids: [patch.lookup] } : null;
+      planes[GRID_PLANE_INDEX_LOOKUP] = patch.lookup !== undefined ? { ...(patch.planeName !== undefined && { planeName: patch.planeName }), grids: [patch.lookup] } : null;
       grid.planes = planes;
       continue;
     }

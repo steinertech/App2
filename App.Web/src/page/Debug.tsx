@@ -5,6 +5,7 @@ import { UserRequestEnum } from '../../../App.Server/dto/shared/user-request-dto
 import { AlertEnum } from '../../../App.Server/dto/shared/alert-dto.ts';
 import Grid from '../Grid.tsx';
 import { resolveGrid, useGridStore } from '../GridStore.tsx';
+import { GRID_PLANE_INDEX_DIALOG } from '../../../App.Server/dto/shared/grid-dto.ts';
 import { buttonPrimaryClassName } from '../style.ts';
 
 export default function Debug() {
@@ -17,7 +18,7 @@ export default function Debug() {
   }, [load]);
 
   // Delete confirmation, opened by the server at GridPlaneDto.grids[0].planes[1].grids[0].
-  const modalPath = [0, 1, 0];
+  const modalPath = [0, GRID_PLANE_INDEX_DIALOG, 0];
   const isModal = resolveGrid(gridPlaneDto.grids, modalPath) !== undefined;
 
   const handleSessionClick = async () => {

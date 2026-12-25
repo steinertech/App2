@@ -1,4 +1,4 @@
-import { GridCellDto, GridCellEnum, GridCommandEnum, GridCustomDto, GridCustomEnum, GridDto, GridPatchDto, GridPatchEnum, GridPlaneDto, GridRowDto, gridStatePath } from '../dto/shared/grid-dto.js';
+import { GRID_PLANE_INDEX_DIALOG, GridCellDto, GridCellEnum, GridCommandEnum, GridCustomDto, GridCustomEnum, GridDto, GridPatchDto, GridPatchEnum, GridPlaneDto, GridRowDto, gridStatePath } from '../dto/shared/grid-dto.js';
 import { storageDelete, storageDownloadUrls, storageFiles, storageNew, storageRename } from '../util/core/util-storage.js';
 import { StorageFileDto } from '../dto/storage-file-dto.js';
 import { GridConfigTypeEnum, GridConfigDto } from '../dto/grid-config-dto.js';
@@ -50,7 +50,7 @@ export async function planeStorageLoad(request: Request, gridPlaneDto: GridPlane
 
   // Dialogs (Delete confirmation or New Folder, opened by the buttons below) live at gridDto.planes[1].grids[0] (planes[0] is null).
   // A New Folder dialog carries GridStateDto.custom.path, a Delete confirmation GridStateDto.custom.rowKeys.
-  const confirmGridDto = gridDto.planes?.[1]?.grids?.[0];
+  const confirmGridDto = gridDto.planes?.[GRID_PLANE_INDEX_DIALOG]?.grids?.[0];
   const newFolderPath = confirmGridDto?.state?.custom?.path;
   if (confirmGridDto !== undefined && typeof newFolderPath === 'string') {
     const folderName = (confirmGridDto.customModifies ?? [])

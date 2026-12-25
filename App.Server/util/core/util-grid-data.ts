@@ -1,4 +1,4 @@
-import { GridCellDto, GridCellEnum, GridCommandEnum, GridCustomEnum, GridDto, GridRowDto } from '../../dto/shared/grid-dto.js';
+import { GRID_PLANE_INDEX_DIALOG, GridCellDto, GridCellEnum, GridCommandEnum, GridCustomEnum, GridDto, GridRowDto } from '../../dto/shared/grid-dto.js';
 import { GridConfigColumnDto, GridConfigDto } from '../../dto/grid-config-dto.js';
 import { DbDto } from '../../dto/db/db-dto.js';
 import { dbDelete, dbInsert, dbLoad, dbLoadByIds, dbUpdate } from './util-db.js';
@@ -99,7 +99,7 @@ export async function gridDataLoad<T extends DbDto>(request: Request, type: stri
 export async function gridDataDelete(gridDto: GridDto, deleteIds: (ids: string[]) => Promise<void>): Promise<void> {
   const selectedMultiRowKeys = gridSelectedMultiRowKeys(gridDto);
 
-  const confirmGridDto = gridDto.planes?.[1]?.grids?.[0];
+  const confirmGridDto = gridDto.planes?.[GRID_PLANE_INDEX_DIALOG]?.grids?.[0];
   if (confirmGridDto !== undefined) {
     // Its Cancel button (GridCustomEnum.Cancel) closes the dialog in App.Web without a server call.
     if (gridIsCommand(confirmGridDto, 'Yes')) {

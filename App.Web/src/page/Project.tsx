@@ -1,6 +1,7 @@
 import { useEffectOnce } from '../util/util-main.ts';
 import Grid from '../Grid.tsx';
 import { resolveGrid, useGridStore } from '../GridStore.tsx';
+import { GRID_PLANE_INDEX_DIALOG } from '../../../App.Server/dto/shared/grid-dto.ts';
 import { container } from '../style.ts';
 
 export default function Project() {
@@ -11,7 +12,7 @@ export default function Project() {
   }, [load]);
 
   // Delete confirmation, opened by the server at GridPlaneDto.grids[i].planes[1].grids[0] (Project grid i = 0, Project User grid i = 1).
-  const modalPath = [[0, 1, 0], [1, 1, 0]].find((path) => resolveGrid(gridPlaneDto.grids, path) !== undefined);
+  const modalPath = [[0, GRID_PLANE_INDEX_DIALOG, 0], [1, GRID_PLANE_INDEX_DIALOG, 0]].find((path) => resolveGrid(gridPlaneDto.grids, path) !== undefined);
 
   return (
     <div className={container}>

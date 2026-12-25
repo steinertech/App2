@@ -1,4 +1,4 @@
-import { GRID_PAGE_ROW_COUNT_DEFAULT, GRID_PAGE_ROW_COUNT_MAX, GridCellDto, GridCellEnum, GridCommandEnum, GridCustomEnum, GridDto, GridPatchDto, GridPatchEnum, GridPlaneDto, gridPlaneGrids, GridRowDto, GridSortDto, GridStateDto, GridTableDto } from '../../dto/shared/grid-dto.js';
+import { GRID_PAGE_ROW_COUNT_DEFAULT, GRID_PAGE_ROW_COUNT_MAX, GRID_PLANE_INDEX_LOOKUP, GridCellDto, GridCellEnum, GridCommandEnum, GridCustomEnum, GridDto, GridPatchDto, GridPatchEnum, GridPlaneDto, gridPlaneGrids, GridRowDto, GridSortDto, GridStateDto, GridTableDto } from '../../dto/shared/grid-dto.js';
 import { titleCase } from './util-main.js';
 import { GridConfigColumnDto, GridConfigTypeEnum } from '../../dto/grid-config-dto.js';
 
@@ -213,7 +213,7 @@ export function gridFindCommand(gridDto: GridDto, customName: string): GridDto |
  */
 export function gridLookupSet(gridDto: GridDto, lookupPlane: GridPlaneDto | undefined): void {
   const planes = [...(gridDto.planes ?? [])];
-  planes[0] = lookupPlane ?? null;
+  planes[GRID_PLANE_INDEX_LOOKUP] = lookupPlane ?? null;
   gridDto.planes = planes.some((gridPlane) => gridPlane !== null) ? planes : undefined;
 }
 
@@ -225,7 +225,7 @@ export const GRID_PLANE_FILTER_MULTI = 'filterMulti';
 
 /** Returns the open lookup grid gridDto.planes[0] if its GridPlaneDto.planeName is planeName, or undefined. */
 export function gridLookup(gridDto: GridDto, planeName: string): GridDto | undefined {
-  const lookupPlane = gridDto.planes?.[0];
+  const lookupPlane = gridDto.planes?.[GRID_PLANE_INDEX_LOOKUP];
   return lookupPlane?.planeName === planeName ? lookupPlane.grids?.[0] : undefined;
 }
 

@@ -1,6 +1,7 @@
 import { useEffectOnce } from '../util/util-main.ts';
 import Grid from '../Grid.tsx';
 import { resolveGrid, useGridStore } from '../GridStore.tsx';
+import { GRID_PLANE_INDEX_DIALOG } from '../../../App.Server/dto/shared/grid-dto.ts';
 import { sidebarRightClassName } from '../style.ts';
 
 export default function Design() {
@@ -12,7 +13,7 @@ export default function Design() {
   }, [load]);
 
   // Delete confirmation, opened by the server at GridPlaneDto.grids[0].planes[1].grids[0] (Design Band) or grids[3].planes[1].grids[0] (Design Master Detail).
-  const modalPath = [[0, 1, 0], [3, 1, 0]].find((path) => resolveGrid(gridPlaneDto.grids, path) !== undefined);
+  const modalPath = [[0, GRID_PLANE_INDEX_DIALOG, 0], [3, GRID_PLANE_INDEX_DIALOG, 0]].find((path) => resolveGrid(gridPlaneDto.grids, path) !== undefined);
 
   return (
     <div>

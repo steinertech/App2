@@ -239,12 +239,19 @@ export interface GridDto {
   command?: GridCommandDto;
   modifies?: GridModifyDto[];
   customModifies?: GridCustomModifyDto[];
-  /** Nested grids (e.g. dialogs). planes[0] is reserved for grid system lookups (e.g. Column Chooser, rendered by Grid.tsx as overlay); app dialogs start at planes[1]. A null entry is a plane closed by App.Web (GridCustomEnum.Cancel). */
+  /** Nested grids (e.g. dialogs). planes[GRID_PLANE_INDEX_LOOKUP] is reserved for grid system lookups (e.g. Column Chooser, rendered by Grid.tsx as overlay); app dialogs start at planes[GRID_PLANE_INDEX_DIALOG]. A null entry is a plane closed by App.Web (GridCustomEnum.Cancel). */
   planes?: (GridPlaneDto | null)[];
   patches?: GridPatchDto[];
 }
 
+/** Index into GridDto.planes of the lookup plane (e.g. Column Chooser, Filter Multi). */
+export const GRID_PLANE_INDEX_LOOKUP = 0;
+/** Index into GridDto.planes of the first app dialog plane (e.g. Delete confirmation). */
+export const GRID_PLANE_INDEX_DIALOG = 1;
+
+/** A group of grids loaded and shown together: a top level plane (one loader in PLANE_LOADERS) or one nested over a grid (GridDto.planes), e.g. a lookup or dialog. */
 export interface GridPlaneDto {
+  /** Top level: key in PLANE_LOADERS (e.g. storage). Nested: identifies the open lookup (e.g. filterMulti); undefined for a dialog that needs no name. */
   planeName?: string;
   grids?: GridDto[];
 }
