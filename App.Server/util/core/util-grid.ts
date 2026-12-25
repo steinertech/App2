@@ -237,11 +237,11 @@ export interface GridLookupMultiRow {
 }
 
 /**
- * Returns the rowKeys selected in the multi select lookupGridDto (see gridLoadLookupMulti): GridStateDto.custom.selectedRowKeys (the selection over all pages)
+ * Returns the rowKeys selected in the multi select lookupGridDto (see gridLoadLookupMulti): GridStateDto.context.selectedRowKeys (the selection over all pages)
  * updated with the checkboxes of the page sent back (GridStateDto.selectedMultis by GridStateDto.rowKeys).
  */
 export function gridLookupMultiSelected(lookupGridDto: GridDto): Set<string> {
-  const selectedRowKeys = lookupGridDto.state?.custom?.selectedRowKeys;
+  const selectedRowKeys = lookupGridDto.state?.context?.selectedRowKeys;
   const result = new Set(Array.isArray(selectedRowKeys) ? selectedRowKeys.filter((rowKey): rowKey is string => typeof rowKey === 'string') : []);
   const selectedMultis = lookupGridDto.state?.selectedMultis;
   if (selectedMultis !== undefined) {
@@ -317,7 +317,7 @@ export function gridFilterMultiOk<T extends object>(gridDto: GridDto, allColumns
   if (lookupGridDto?.command?.commandEnum !== GridCommandEnum.Ok) {
     return;
   }
-  const column = gridFilterMultiColumn(allColumns, gridDto.state, lookupGridDto.state?.custom?.columnName);
+  const column = gridFilterMultiColumn(allColumns, gridDto.state, lookupGridDto.state?.context?.columnName);
   if (column?.columnName === undefined) {
     return;
   }
@@ -341,7 +341,7 @@ export function gridFilterMultiOk<T extends object>(gridDto: GridDto, allColumns
 
 /**
  * Returns the Filter Multi lookup plane (set it with gridLookupSet, or send it as GridPatchEnum.Lookup) if the incoming GridCommandEnum.FilterMulti opened it
- * (for command.columnName), or if it is open (incoming planes[0].planeName is GRID_PLANE_FILTER_MULTI; its column is GridStateDto.custom.columnName) and didn't send Ok.
+ * (for command.columnName), or if it is open (incoming planes[0].planeName is GRID_PLANE_FILTER_MULTI; its column is GridStateDto.context.columnName) and didn't send Ok.
  * Otherwise (or if the column isn't rendered) undefined. Its rows are the distinct cell texts of the column in rows (see gridFilterMultiRows); a text is selected
  * initially if it is in GridStateDto.filterMultis of the column (all texts if there is no entry). Its Ok button is handled by gridFilterMultiOk.
  */
@@ -351,7 +351,7 @@ export function gridFilterMultiLoad<T extends object>(incomingGridDto: GridDto, 
   if (!isOpening && (lookupGridDto === undefined || lookupGridDto.command?.commandEnum === GridCommandEnum.Ok)) {
     return undefined;
   }
-  const columnName = isOpening ? incomingGridDto.command?.columnName : lookupGridDto?.state?.custom?.columnName;
+  const columnName = isOpening ? incomingGridDto.command?.columnName : lookupGridDto?.state?.context?.columnName;
   const column = gridFilterMultiColumn(allColumns, incomingGridDto.state, columnName);
   if (column?.columnName === undefined) {
     return undefined;
@@ -410,7 +410,7 @@ export async function gridPatchDeleteMulti(request: Request, gridDto: GridDto): 
  * Returns a multi select lookup GridDto (title; a single column columnName with header columnText, sorted by GridLookupMultiRow.value as typeEnum) with one row
  * per lookupRows entry, filtered, sorted and paged (gridFsp) by its own state, plus Ok and Cancel buttons. Used by the Column Chooser (see gridColumnChooserLoad)
  * and the Filter Multi (see gridFilterMultiLoad). Without lookupGridDto (just opened) the rows of selectedInitial are selected; otherwise the selection of the
- * open lookupGridDto is kept (see gridLookupMultiSelected) and its Sort is applied. custom is merged into GridStateDto.custom.
+ * open lookupGridDto is kept (see gridLookupMultiSelected) and its Sort is applied. context is merged into GridStateDto.context.
  */
 export function gridLoadLookupMulti(
   title: string,
@@ -420,7 +420,7 @@ export function gridLoadLookupMulti(
   lookupRows: GridLookupMultiRow[],
   selectedInitial: Set<string>,
   lookupGridDto: GridDto | undefined,
-  custom?: Record<string, unknown>,
+  context?: Record<string, unknown>,
 ): GridDto {
   const selected = lookupGridDto !== undefined ? gridLookupMultiSelected(lookupGridDto) : selectedInitial;
 
@@ -462,7 +462,7 @@ export function gridLoadLookupMulti(
       ...fspState,
       rowKeys,
       selectedMultis: rowKeys.map((rowKey) => selected.has(rowKey)),
-      custom: { ...lookupState.state?.custom, ...custom, selectedRowKeys: [...selected] },
+      context: { ...lookupState.state?.context, ...context, selectedRowKeys: [...selected] },
     },
     title,
   };

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { apiFetch, useEffectOnce } from './util/util-main.ts';
 import Grid from './Grid.tsx';
 import { GridStoreProvider, useGridStore } from './GridStore.tsx';
-import { CONTENT_VIEW_CUSTOM_BAND_NAME, CONTENT_VIEW_PLANE_NAME, ContentBandEnum, contentBandPropertyValue } from '../../App.Server/dto/shared/content-dto.ts';
+import { CONTENT_VIEW_CONTEXT_BAND_NAME, CONTENT_VIEW_PLANE_NAME, ContentBandEnum, contentBandPropertyValue } from '../../App.Server/dto/shared/content-dto.ts';
 import type { ContentBandDto, ContentDto, ContentRequestDto } from '../../App.Server/dto/shared/content-dto.ts';
 
 /** Returns true if band is shown as a grid of the CONTENT_VIEW_PLANE_NAME plane (a Table or Form band). */
@@ -12,7 +12,7 @@ function isGridBand(band: ContentBandDto): boolean {
 
 /**
  * Loads the content named contentName from /api/content, then its grids as one CONTENT_VIEW_PLANE_NAME plane (one grid per Table or Form band, in band order,
- * each built by the server from the band named by its GridStateDto.custom), and renders every band: Header as h1 (property Text), Table as Data grid of its TableName,
+ * each built by the server from the band named by its GridStateDto.context), and renders every band: Header as h1 (property Text), Table as Data grid of its TableName,
  * Form as RowCount x ColumnCount form, others as their ContentBandEnum (as number). Must be inside its own GridStoreProvider.
  */
 function ContentView({ contentName }: { contentName: string }) {
@@ -31,7 +31,7 @@ function ContentView({ contentName }: { contentName: string }) {
       setContent(data);
       const gridBands = data.bands.filter(isGridBand);
       if (gridBands.length > 0) {
-        await load(CONTENT_VIEW_PLANE_NAME, gridBands.map((band) => ({ state: { custom: { [CONTENT_VIEW_CUSTOM_BAND_NAME]: band.name } } })));
+        await load(CONTENT_VIEW_PLANE_NAME, gridBands.map((band) => ({ state: { context: { [CONTENT_VIEW_CONTEXT_BAND_NAME]: band.name } } })));
       }
     })().catch(() => {
       // No response; apiFetch already added an Error alert.

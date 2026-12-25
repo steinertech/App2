@@ -283,7 +283,7 @@ const DESIGN_BAND_COLUMNS_PLANE_NAME = 'designBandColumns';
 /**
  * Returns the Columns lookup plane (like the Column Chooser, see gridColumnChooserLoad) if a row's Columns button opened it, or if it is open
  * (incoming planes[0].planeName is DESIGN_BAND_COLUMNS_PLANE_NAME) and didn't send Ok. Otherwise (or if the band isn't found) undefined.
- * Its rows are the DesignBandDto.columns of the band (GridStateDto.custom.rowKey, its _id hex), synced by gridDesignBandColumnSync when opened; a column is selected
+ * Its rows are the DesignBandDto.columns of the band (GridStateDto.context.rowKey, its _id hex), synced by gridDesignBandColumnSync when opened; a column is selected
  * initially if isVisible. Its Ok is handled by gridDesignBandColumnsOk.
  */
 async function gridDesignBandColumnsLoad(request: Request, incomingGridDto: GridDto): Promise<GridPlaneDto | undefined> {
@@ -293,7 +293,7 @@ async function gridDesignBandColumnsLoad(request: Request, incomingGridDto: Grid
     return undefined;
   }
   const rowIndex = incomingGridDto.command?.rowIndex;
-  const rowKey = isOpening ? (rowIndex !== undefined ? incomingGridDto.state?.rowKeys?.[rowIndex] : undefined) : lookupGridDto?.state?.custom?.rowKey;
+  const rowKey = isOpening ? (rowIndex !== undefined ? incomingGridDto.state?.rowKeys?.[rowIndex] : undefined) : lookupGridDto?.state?.context?.rowKey;
   const band = typeof rowKey === 'string' ? (await designBandLoadByIds(request, [rowKey]))[0] : undefined;
   if (band === undefined) {
     return undefined;
@@ -330,7 +330,7 @@ async function gridDesignBandColumnSync(request: Request, band: DesignBandDto): 
 /** If the Columns lookup (gridDto.planes[0]) sent GridCommandEnum.Ok, sets DesignBandColumnDto.isVisible of each column of its band to whether it is selected. */
 async function gridDesignBandColumnsOk(request: Request, gridDto: GridDto): Promise<void> {
   const lookupGridDto = gridLookup(gridDto, DESIGN_BAND_COLUMNS_PLANE_NAME);
-  const rowKey = lookupGridDto?.state?.custom?.rowKey;
+  const rowKey = lookupGridDto?.state?.context?.rowKey;
   if (lookupGridDto?.command?.commandEnum !== GridCommandEnum.Ok || typeof rowKey !== 'string') {
     return;
   }

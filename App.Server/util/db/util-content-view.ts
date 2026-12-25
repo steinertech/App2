@@ -23,7 +23,7 @@ export async function contentBandLoad(request: Request, bands: DesignBandDto[]):
 }
 
 /**
- * Returns the ContentBandDto (with its propertyValues, see contentBandLoad) of each DesignBandDto named by bandNames (DesignBandDto.name, the GridStateDto.custom
+ * Returns the ContentBandDto (with its propertyValues, see contentBandLoad) of each DesignBandDto named by bandNames (DesignBandDto.name, the GridStateDto.context
  * of a CONTENT_VIEW_PLANE_NAME grid); names not found are left out. Read from the database on every request, so a grid never trusts property values sent back by App.Web.
  */
 export async function contentViewBandLoad(request: Request, bandNames: string[]): Promise<ContentBandDto[]> {

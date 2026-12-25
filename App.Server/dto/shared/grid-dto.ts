@@ -194,8 +194,8 @@ export interface GridStateDto {
   pageCount?: number;
   /** Number of rows per page; defaults to GRID_PAGE_ROW_COUNT_DEFAULT, max GRID_PAGE_ROW_COUNT_MAX (enforced by the backend). */
   pageRowCount?: number;
-  /** Custom JSON data (e.g. a pending action), sent back to the server unchanged with every request. Values must be JSON serializable. */
-  custom?: Record<string, unknown>;
+  /** What the grid or dialog refers to (e.g. the rowKeys of a pending delete), sent back to the server unchanged with every request. Can be changed in the browser, so the server must check it. Values must be JSON serializable. */
+  context?: Record<string, unknown>;
   /** Layout of the grid; set by gridRender to GridConfigDto.layoutEnum (default Table) if not yet set, switched to the next layout by GridCommandEnum.Layout. */
   layoutEnum?: GridLayoutEnum;
 }

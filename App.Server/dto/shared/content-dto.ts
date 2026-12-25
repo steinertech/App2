@@ -19,8 +19,8 @@ export const DESIGN_BAND_PROPERTY_NAMES: Record<ContentBandEnum, string[]> = {
  */
 export const CONTENT_VIEW_PLANE_NAME = 'contentView';
 
-/** GridStateDto.custom key holding the band's name (ContentBandDto.name) a CONTENT_VIEW_PLANE_NAME grid is built from; missing, '' or not found is an empty grid. */
-export const CONTENT_VIEW_CUSTOM_BAND_NAME = 'bandName';
+/** GridStateDto.context key holding the band's name (ContentBandDto.name) a CONTENT_VIEW_PLANE_NAME grid is built from; missing, '' or not found is an empty grid. */
+export const CONTENT_VIEW_CONTEXT_BAND_NAME = 'bandName';
 
 export interface ContentBandDto {
   /** DesignBandDto.name ("ContentName/<contentName>/BandName/<bandName>/"); '' if missing. */

@@ -19,7 +19,7 @@ interface GridStoreValue {
   gridReplaceCounts: number[];
   /** Per root grid index: increased whenever a GridCommandEnum.Reload sent by sendPatch (GridSettingDto.isReloadPatch) replaces that grid; like gridVersion, its inputs re-render without a remount. */
   gridReloadCounts: number[];
-  /** Returns the loaded plane, or undefined if the server call failed (the store is kept as is). grids are sent as the initial grids (e.g. with GridStateDto.custom). */
+  /** Returns the loaded plane, or undefined if the server call failed (the store is kept as is). grids are sent as the initial grids (e.g. with GridStateDto.context). */
   load: (planeName: string, grids?: GridDto[]) => Promise<GridPlaneDto | undefined>;
   /** Returns the reloaded plane, or undefined if the server call failed (the store is kept as is). */
   sendCommand: (path: number[], override: GridOverride) => Promise<GridPlaneDto | undefined>;

@@ -1,5 +1,5 @@
 import { GridCellDto, GridCellEnum, GridCommandEnum, GridDto, GridPatchDto, GridPatchEnum, GridPlaneDto, GridRowDto } from '../dto/shared/grid-dto.js';
-import { CONTENT_VIEW_CUSTOM_BAND_NAME, ContentBandDto, ContentBandEnum, contentBandPropertyValue } from '../dto/shared/content-dto.js';
+import { CONTENT_VIEW_CONTEXT_BAND_NAME, ContentBandDto, ContentBandEnum, contentBandPropertyValue } from '../dto/shared/content-dto.js';
 import { DynamicDto } from '../dto/db/dynamic-dto.js';
 import { contentViewBandLoad } from '../util/db/util-content-view.js';
 import { designFormCellPropertyLoadAll, designFormCellPropertyOwner } from '../util/db/util-design.js';
@@ -12,9 +12,9 @@ import { gridDataSaveInsert, gridDataSaveUpdate } from '../util/core/util-grid-d
 import { designFormCount } from './plane-design.js';
 import { gridDynamicDataColumn, gridDynamicDataColumnChooserLoad, gridDynamicDataFilterMultiLoad, gridDynamicDataLoad } from './plane-dynamic.js';
 
-/** Returns the band name (DesignBandDto.name) a CONTENT_VIEW_PLANE_NAME grid is built from (GridStateDto.custom), or undefined if missing or empty. */
+/** Returns the band name (DesignBandDto.name) a CONTENT_VIEW_PLANE_NAME grid is built from (GridStateDto.context), or undefined if missing or empty. */
 function gridContentViewBandName(gridDto: GridDto): string | undefined {
-  const bandName = gridDto.state?.custom?.[CONTENT_VIEW_CUSTOM_BAND_NAME];
+  const bandName = gridDto.state?.context?.[CONTENT_VIEW_CONTEXT_BAND_NAME];
   return typeof bandName === 'string' && bandName !== '' ? bandName : undefined;
 }
 
@@ -56,7 +56,7 @@ function gridContentViewBuildOrder(gridDtos: GridDto[], gridBands: (ContentBandD
 }
 
 /**
- * Loads the CONTENT_VIEW_PLANE_NAME plane (the grids of Content.tsx): every incoming grid is built from the band named by its GridStateDto.custom
+ * Loads the CONTENT_VIEW_PLANE_NAME plane (the grids of Content.tsx): every incoming grid is built from the band named by its GridStateDto.context
  * (see gridContentViewLoad), the bands and their properties read from the database, in the order of gridContentViewBuildOrder.
  */
 export async function planeContentViewLoad(request: Request, gridPlaneDto: GridPlaneDto): Promise<GridPlaneDto> {
@@ -144,8 +144,8 @@ async function gridContentViewLoad(
   if (band?.bandEnum === ContentBandEnum.Form) {
     return { ...await gridContentFormLoad(request, gridDto, band, detail), title: gridContentViewTitle(band), setting };
   }
-  // custom is kept, so the grid is still built from its band on a later request.
-  return { state: { custom: gridDto.state?.custom } };
+  // context is kept, so the grid is still built from its band on a later request.
+  return { state: { context: gridDto.state?.context } };
 }
 
 /**
@@ -311,10 +311,10 @@ async function gridContentFormLoad(request: Request, gridDto: GridDto, band: Con
   // rowKey is the _id (ObjectId hex) of the form repetition's dynamic row, its rowIndex being the index into rowKeys.
   const rowKeys: string[] = pageDynamics.map((dynamic) => dynamic._id?.toHexString() ?? '');
 
-  // Command (e.g. New or Save of the bar) is transient: not sent back, so it isn't re-processed on a later request. custom (the band name) is kept.
+  // Command (e.g. New or Save of the bar) is transient: not sent back, so it isn't re-processed on a later request. context (the band name) is kept.
   const isForm = columnNames.length > 0 && rowCount > 0;
   return {
     tables: gridTables([], isForm ? [headerRow, ...rows] : [], [gridBarRow()]),
-    state: { ...fspState, selectedRowIndex: isForm ? fspState.selectedRowIndex : undefined, rowKeys, custom: gridDto.state?.custom },
+    state: { ...fspState, selectedRowIndex: isForm ? fspState.selectedRowIndex : undefined, rowKeys, context: gridDto.state?.context },
   };
 }

@@ -49,9 +49,9 @@ export async function planeStorageLoad(request: Request, gridPlaneDto: GridPlane
   }
 
   // Dialogs (Delete confirmation or New Folder, opened by the buttons below) live at gridDto.planes[1].grids[0] (planes[0] is null).
-  // A New Folder dialog carries GridStateDto.custom.path, a Delete confirmation GridStateDto.custom.rowKeys.
+  // A New Folder dialog carries GridStateDto.context.path, a Delete confirmation GridStateDto.context.rowKeys.
   const confirmGridDto = gridDto.planes?.[GRID_PLANE_INDEX_DIALOG]?.grids?.[0];
-  const newFolderPath = confirmGridDto?.state?.custom?.path;
+  const newFolderPath = confirmGridDto?.state?.context?.path;
   if (confirmGridDto !== undefined && typeof newFolderPath === 'string') {
     const folderName = (confirmGridDto.controlModifies ?? [])
       .find((controlModify) => controlModify.controlName === 'FolderName')
@@ -291,7 +291,7 @@ async function gridStorageSaveRename(request: Request, gridDto: GridDto): Promis
   }
 }
 
-/** Returns the "New Folder" dialog GridDto (Folder Name label and text box, Save button and client-side GridControlEnum.ButtonCancel button) carrying path (gridStatePath of the storage grid) in GridStateDto.custom. */
+/** Returns the "New Folder" dialog GridDto (Folder Name label and text box, Save button and client-side GridControlEnum.ButtonCancel button) carrying path (gridStatePath of the storage grid) in GridStateDto.context. */
 function gridStorageNewFolder(path: string, folderName?: string): GridDto {
   const nameRow: GridRowDto = {
     cells: [
@@ -315,7 +315,7 @@ function gridStorageNewFolder(path: string, folderName?: string): GridDto {
       },
     ],
   };
-  return { title: 'New Folder', tables: gridTables([], [nameRow, buttonRow]), state: { custom: { path } } };
+  return { title: 'New Folder', tables: gridTables([], [nameRow, buttonRow]), state: { context: { path } } };
 }
 
 /** Deletes rowKeys (paths relative to the sector key; folders end with "/"). rowKeys come back from the client; storageDelete prepends the caller's sector key. */

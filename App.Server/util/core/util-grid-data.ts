@@ -94,7 +94,7 @@ export async function gridDataLoad<T extends DbDto>(request: Request, type: stri
 
 /**
  * Handles the delete commands of a data grid: the confirmation's Yes deletes its rowKeys (deleteIds) and closes it, a row's Delete or the toolbar's DeleteMulti
- * (with selected rows) opens it (gridDataDeleteConfirm). The confirmation lives at gridDto.planes[1].grids[0] (planes[0] is the lookup), carrying GridStateDto.custom.rowKeys.
+ * (with selected rows) opens it (gridDataDeleteConfirm). The confirmation lives at gridDto.planes[1].grids[0] (planes[0] is the lookup), carrying GridStateDto.context.rowKeys.
  */
 export async function gridDataDelete(gridDto: GridDto, deleteIds: (ids: string[]) => Promise<void>): Promise<void> {
   const selectedMultiRowKeys = gridSelectedMultiRowKeys(gridDto);
@@ -103,14 +103,14 @@ export async function gridDataDelete(gridDto: GridDto, deleteIds: (ids: string[]
   if (confirmGridDto !== undefined) {
     // Its Cancel button (GridControlEnum.ButtonCancel) closes the dialog in App.Web without a server call.
     if (gridIsCommand(confirmGridDto, 'Yes')) {
-      const rowKeys = confirmGridDto.state?.custom?.rowKeys;
+      const rowKeys = confirmGridDto.state?.context?.rowKeys;
       if (Array.isArray(rowKeys)) {
         await deleteIds(rowKeys.filter((rowKey): rowKey is string => typeof rowKey === 'string'));
       }
       gridDto.planes = undefined;
     } else {
       // Rows aren't sent back by the client: rebuild them so the dialog stays visible across other commands.
-      gridDto.planes = [null, { grids: [{ ...gridDataDeleteConfirm(confirmGridDto.state?.custom?.rowKeys), command: undefined }] }];
+      gridDto.planes = [null, { grids: [{ ...gridDataDeleteConfirm(confirmGridDto.state?.context?.rowKeys), command: undefined }] }];
     }
   }
 
@@ -185,7 +185,7 @@ export function gridDataSaveInsert<T extends DbDto>(gridDto: GridDto, columns: G
   return [...dtosByRowIndex.values()];
 }
 
-/** Returns the "Delete item?" confirmation GridDto (Yes button and client-side GridControlEnum.ButtonCancel button) carrying rowKeys (ObjectId hex) in GridStateDto.custom. */
+/** Returns the "Delete item?" confirmation GridDto (Yes button and client-side GridControlEnum.ButtonCancel button) carrying rowKeys (ObjectId hex) in GridStateDto.context. */
 export function gridDataDeleteConfirm(rowKeys: unknown): GridDto {
   const count = Array.isArray(rowKeys) ? rowKeys.length : 0;
   const text = count === 1 ? 'Delete item?' : `Delete ${count} items?`;
@@ -203,7 +203,7 @@ export function gridDataDeleteConfirm(rowKeys: unknown): GridDto {
       },
     ],
   };
-  return { title: 'Confirmation', tables: gridTables([], [textRow, buttonRow]), state: { custom: { rowKeys } } };
+  return { title: 'Confirmation', tables: gridTables([], [textRow, buttonRow]), state: { context: { rowKeys } } };
 }
 
 /**
