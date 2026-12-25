@@ -7,7 +7,7 @@ import { titleCase } from './util-main.js';
 // Render of the generic data grid (gridDataLoad of util-grid-data.ts): turns the already loaded, filtered and paged documents into the GridDto tables.
 // Every rowKey is the document's _id (ObjectId hex), since name is editable or not sent to App.Web.
 
-/** Order in which GridCommandEnum.ButtonLayoutClick cycles through the layouts. */
+/** Order in which GridCommandEnum.Layout cycles through the layouts. */
 const GRID_LAYOUTS: GridLayoutEnum[] = [GridLayoutEnum.Table, GridLayoutEnum.Stack, GridLayoutEnum.Form];
 
 /** Returns layoutEnum, or GridLayoutEnum.Table if it is undefined, None or unknown. */
@@ -18,7 +18,7 @@ function gridLayout(layoutEnum: GridLayoutEnum | undefined): GridLayoutEnum {
 /**
  * Returns gridDto rendered with dtos (the rows of the current page) and the rendered columns, by gridRenderLayoutTable, gridRenderLayoutStack or
  * gridRenderLayoutForm according to layoutEnum. layoutEnum is gridDto.state.layoutEnum (initially config.layoutEnum, default Table), switched to the
- * next GRID_LAYOUTS entry on GridCommandEnum.ButtonLayoutClick.
+ * next GRID_LAYOUTS entry on GridCommandEnum.Layout.
  * Its state is gridDto.state merged with state (e.g. the one of gridFsp), the rowKeys, the multi selection and layoutEnum,
  * its setting config.setting merged over { isSelectMultiPatch: true }.
  */
@@ -31,7 +31,7 @@ export function gridRender<T extends DbDto>(
   config: GridConfigDto,
 ): GridDto {
   let layoutEnum = gridLayout(gridDto.state?.layoutEnum ?? config.layoutEnum);
-  if (gridDto.command?.commandEnum === GridCommandEnum.ButtonLayoutClick) {
+  if (gridDto.command?.commandEnum === GridCommandEnum.Layout) {
     layoutEnum = GRID_LAYOUTS[(GRID_LAYOUTS.indexOf(layoutEnum) + 1) % GRID_LAYOUTS.length];
   }
   const gridDtoLayout: GridDto = { ...gridDto, state: { ...gridDto.state, layoutEnum } };
@@ -168,7 +168,7 @@ const GRID_LAYOUT_TEXTS: Record<GridLayoutEnum, string> = {
 
 /**
  * Toolbar of gridRender: Column Chooser if config.isColumnChooser, multi select Delete (enabled if a row of the page is multi selected), and last the
- * Layout button ("Layout Table", "Layout Stack" or "Layout Form" by layoutEnum) sending GridCommandEnum.ButtonLayoutClick.
+ * Layout button ("Layout Table", "Layout Stack" or "Layout Form" by layoutEnum) sending GridCommandEnum.Layout.
  */
 function gridRenderToolbarRow(config: GridConfigDto, selectedMultis: boolean[], layoutEnum: GridLayoutEnum): GridRowDto {
   return {

@@ -1,6 +1,6 @@
 import type { GridPlaneDto } from '../../dto/shared/grid-dto.js';
 import { CONTENT_VIEW_PLANE_NAME } from '../../dto/shared/content-dto.js';
-import { gridCommandSortClick } from '../core/util-grid.js';
+import { gridCommandSort } from '../core/util-grid.js';
 import { planeProjectLoad, planeProjectPatch } from '../../plane/plane-project.js';
 import { planeDebugLoad, planeDebugPatch } from '../../plane/plane-debug.js';
 import { planeDebug2Load, planeDebug2Patch } from '../../plane/plane-debug2.js';
@@ -37,7 +37,7 @@ export async function gridLoadApi(request: Request, gridPlaneDto: GridPlaneDto):
     return { grids: [] };
   }
 
-  (gridPlaneDto.grids ?? []).forEach((gridDto) => gridCommandSortClick(gridDto));
+  (gridPlaneDto.grids ?? []).forEach((gridDto) => gridCommandSort(gridDto));
 
   return { grids: (await loader(request, gridPlaneDto)).grids };
 }

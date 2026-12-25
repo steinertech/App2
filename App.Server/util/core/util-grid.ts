@@ -373,8 +373,8 @@ export function gridIsCommand(gridDto: GridDto, controlName: string): boolean {
   return gridDto.command?.commandEnum === GridCommandEnum.Control && gridDto.command.controlName === controlName;
 }
 
-export function gridCommandSortClick(gridDto: GridDto): void {
-  if (gridDto.command?.commandEnum !== GridCommandEnum.SortClick) {
+export function gridCommandSort(gridDto: GridDto): void {
+  if (gridDto.command?.commandEnum !== GridCommandEnum.Sort) {
     return;
   }
 
@@ -410,7 +410,7 @@ export async function gridPatchDeleteMulti(request: Request, gridDto: GridDto): 
  * Returns a multi select lookup GridDto (title; a single column columnName with header columnText, sorted by GridLookupMultiRow.value as typeEnum) with one row
  * per lookupRows entry, filtered, sorted and paged (gridFsp) by its own state, plus Ok and Cancel buttons. Used by the Column Chooser (see gridColumnChooserLoad)
  * and the Filter Multi (see gridFilterMultiLoad). Without lookupGridDto (just opened) the rows of selectedInitial are selected; otherwise the selection of the
- * open lookupGridDto is kept (see gridLookupMultiSelected) and its SortClick is applied. custom is merged into GridStateDto.custom.
+ * open lookupGridDto is kept (see gridLookupMultiSelected) and its Sort is applied. custom is merged into GridStateDto.custom.
  */
 export function gridLoadLookupMulti(
   title: string,
@@ -425,7 +425,7 @@ export function gridLoadLookupMulti(
   const selected = lookupGridDto !== undefined ? gridLookupMultiSelected(lookupGridDto) : selectedInitial;
 
   const lookupState: GridDto = { state: lookupGridDto?.state, command: lookupGridDto?.command };
-  gridCommandSortClick(lookupState);
+  gridCommandSort(lookupState);
 
   // Filter-Sort-Page: pageRows holds only the rows of the current page.
   const columns: GridConfigColumnDto[] = [

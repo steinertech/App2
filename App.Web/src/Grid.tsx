@@ -275,7 +275,7 @@ function gridCellContent(
             aria-label="Filter"
             title="Filter"
             onClick={(event) => {
-              // Don't also trigger the header's SortClick.
+              // Don't also trigger the header's Sort.
               event.stopPropagation();
               onFilterMultiClick(gridCell);
             }}
@@ -469,7 +469,7 @@ function GridContent({ path }: GridProps) {
       return;
     }
     if (gridControl.controlEnum === GridControlEnum.ButtonLayout) {
-      await sendGridCommand({ command: { commandEnum: GridCommandEnum.ButtonLayoutClick } });
+      await sendGridCommand({ command: { commandEnum: GridCommandEnum.Layout } });
       return;
     }
     if (gridControl.controlEnum === GridControlEnum.ButtonCancel) {
@@ -508,7 +508,7 @@ function GridContent({ path }: GridProps) {
       return;
     }
     resetSelection();
-    const gridCommand: GridCommandDto = { commandEnum: GridCommandEnum.SortClick, columnName: gridCell.columnName };
+    const gridCommand: GridCommandDto = { commandEnum: GridCommandEnum.Sort, columnName: gridCell.columnName };
     await sendGridCommand({ command: gridCommand });
   };
 
