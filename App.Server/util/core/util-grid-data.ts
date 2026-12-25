@@ -1,4 +1,4 @@
-import { GRID_PLANE_INDEX_DIALOG, GridCellDto, GridCellEnum, GridCommandEnum, GridCustomEnum, GridDto, GridRowDto } from '../../dto/shared/grid-dto.js';
+import { GRID_PLANE_INDEX_DIALOG, GridCellDto, GridCellEnum, GridCommandEnum, GridControlEnum, GridDto, GridRowDto } from '../../dto/shared/grid-dto.js';
 import { GridConfigColumnDto, GridConfigDto } from '../../dto/grid-config-dto.js';
 import { DbDto } from '../../dto/db/db-dto.js';
 import { dbDelete, dbInsert, dbLoad, dbLoadByIds, dbUpdate } from './util-db.js';
@@ -101,7 +101,7 @@ export async function gridDataDelete(gridDto: GridDto, deleteIds: (ids: string[]
 
   const confirmGridDto = gridDto.planes?.[GRID_PLANE_INDEX_DIALOG]?.grids?.[0];
   if (confirmGridDto !== undefined) {
-    // Its Cancel button (GridCustomEnum.Cancel) closes the dialog in App.Web without a server call.
+    // Its Cancel button (GridControlEnum.ButtonCancel) closes the dialog in App.Web without a server call.
     if (gridIsCommand(confirmGridDto, 'Yes')) {
       const rowKeys = confirmGridDto.state?.custom?.rowKeys;
       if (Array.isArray(rowKeys)) {
@@ -185,20 +185,20 @@ export function gridDataSaveInsert<T extends DbDto>(gridDto: GridDto, columns: G
   return [...dtosByRowIndex.values()];
 }
 
-/** Returns the "Delete item?" confirmation GridDto (Yes button and client-side GridCustomEnum.Cancel button) carrying rowKeys (ObjectId hex) in GridStateDto.custom. */
+/** Returns the "Delete item?" confirmation GridDto (Yes button and client-side GridControlEnum.ButtonCancel button) carrying rowKeys (ObjectId hex) in GridStateDto.custom. */
 export function gridDataDeleteConfirm(rowKeys: unknown): GridDto {
   const count = Array.isArray(rowKeys) ? rowKeys.length : 0;
   const text = count === 1 ? 'Delete item?' : `Delete ${count} items?`;
   const textRow: GridRowDto = {
-    cells: [{ cellEnum: GridCellEnum.Custom, customs: [{ customEnum: GridCustomEnum.Label, text }] }],
+    cells: [{ cellEnum: GridCellEnum.Control, controls: [{ controlEnum: GridControlEnum.Label, text }] }],
   };
   const buttonRow: GridRowDto = {
     cells: [
       {
-        cellEnum: GridCellEnum.Custom,
-        customs: [
-          { customEnum: GridCustomEnum.Button, text: 'Yes', name: 'Yes' },
-          { customEnum: GridCustomEnum.Cancel, text: 'Cancel' },
+        cellEnum: GridCellEnum.Control,
+        controls: [
+          { controlEnum: GridControlEnum.Button, text: 'Yes', name: 'Yes' },
+          { controlEnum: GridControlEnum.ButtonCancel, text: 'Cancel' },
         ],
       },
     ],

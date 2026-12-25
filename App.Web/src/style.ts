@@ -6,7 +6,7 @@ export const buttonPrimaryClassName =
 export const buttonGridClassName =
   'cursor-pointer rounded bg-blue-600 px-2 text-sm font-medium text-white hover:bg-blue-700 disabled:cursor-default disabled:bg-gray-400 disabled:hover:bg-gray-400';
 
-/** Toolbar of a grid (GridCustomEnum.Bar). */
+/** Toolbar of a grid (GridControlEnum.Bar). */
 export const gridBarClassName =
   'flex flex-wrap items-center justify-between gap-2 rounded-t-md border border-gray-300 bg-gray-50 px-2 py-1.5 text-sm text-gray-700';
 

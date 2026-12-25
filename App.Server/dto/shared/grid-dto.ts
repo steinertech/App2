@@ -3,42 +3,43 @@ export enum GridCellEnum {
   None = 0,
   Edit = 1,
   Header = 2,
-  /** Renders GridCellDto.customs; each GridCustomDto.customEnum (GridCustomEnum) picks its widget. */
-  Custom = 3,
+  /** Renders GridCellDto.controls; each GridControlDto.controlEnum (GridControlEnum) picks its widget. */
+  Control = 3,
   Search = 4,
   Empty = 5,
   /** Renders GridCellDto.text as plain (read-only) text. */
   Label = 6,
 }
 
-/** Custom controls, rendered inside a GridCellEnum.Custom cell. Multiple can be in one table cell (GridCellDto.customs). */
-export enum GridCustomEnum {
+/** Controls, rendered inside a GridCellEnum.Control cell. Multiple can be in one table cell (GridCellDto.controls). */
+export enum GridControlEnum {
   None = 0,
   Button = 1,
   Label = 2,
-  /** Rendered like Button; clicking it sends CustomButtonClick. */
+  /** Rendered like Button; clicking it sends GridCommandEnum.Control. */
   ButtonUpload = 3,
-  /** Breadcrumb of GridStateDto.pathSegments; clicking a segment sends CustomButtonClick with pathIndex. */
+  /** Breadcrumb of GridStateDto.pathSegments; clicking a segment sends GridCommandEnum.Control with pathIndex. */
   Path = 4,
-  /** Text box with initial value GridCustomDto.text; while its value differs from text, it has a GridDto.customModifies entry. */
+  /** Text box with initial value GridControlDto.text; while its value differs from text, it has a GridDto.controlModifies entry. */
   Edit = 5,
-  /** Image with url GridCustomDto.imageUrl; GridCustomDto.text is its alt text. */
+  /** Image with url GridControlDto.imageUrl; GridControlDto.text is its alt text. */
   Image = 6,
   /** Rendered like Button; clicking it sends GridCommandEnum.ColumnChooser. */
-  ColumnChooser = 7,
+  ButtonColumnChooser = 7,
   /** Rendered like Button; clicking it closes the plane containing this grid (sets it to null in the parent's GridDto.planes) without a server command call. */
-  Cancel = 8,
+  ButtonCancel = 8,
   /** Rendered like Button; clicking it calls the server with GridCommandEnum.Ok, then (on success) closes the plane containing this grid (sets it to null in the parent's GridDto.planes). */
-  Ok = 9,
-  /** Data grid control bar: renders Reload, Save and New buttons (sending GridCommandEnum.Reload, Save and New), plus Previous and Next buttons (decreasing/increasing GridStateDto.pageIndex by one, then sending GridCommandEnum.Reload), the text "Page GridStateDto.pageIndex + 1 / GridStateDto.pageCount" and a page size picker (GRID_PAGE_ROW_COUNTS; sets GridStateDto.pageRowCount and pageIndex 0, then sends GridCommandEnum.Reload). Without it, a grid has none of these buttons. */
+  ButtonOk = 9,
+  /** Data grid control bar: renders Reload, Save and New buttons (sending GridCommandEnum.Reload, Save and New), Previous row and Next row buttons (moving the selected row by one), plus Previous page and Next page buttons (decreasing/increasing GridStateDto.pageIndex by one, then sending GridCommandEnum.Reload), the text "Page GridStateDto.pageIndex + 1 of GridStateDto.pageCount" and a page size picker (GRID_PAGE_ROW_COUNTS; sets GridStateDto.pageRowCount and pageIndex 0, then sends GridCommandEnum.Reload). Without it, a grid has none of these buttons. */
   Bar = 10,
-  /** Rendered like Button with GridCustomDto.text ("Layout Table", "Layout Stack" or "Layout Form", by GridStateDto.layoutEnum); clicking it sends GridCommandEnum.ButtonLayoutClick. */
+  /** Rendered like Button with GridControlDto.text ("Layout Table", "Layout Stack" or "Layout Form", by GridStateDto.layoutEnum); clicking it sends GridCommandEnum.ButtonLayoutClick. */
   ButtonLayout = 11,
 }
 
 export enum GridCommandEnum {
   None = 0,
-  CustomButtonClick = 1,
+  /** A control was clicked: a GridControlEnum.Button or ButtonUpload (controlName, rowIndex) or a segment of a Path (also pathIndex). */
+  Control = 1,
   SortClick = 2,
   Reload = 3,
   Save = 4,
@@ -47,7 +48,7 @@ export enum GridCommandEnum {
   MultiClick = 6,
   /** Command to open the column chooser; sent to /api/grid-patch. */
   ColumnChooser = 7,
-  /** A GridCustomEnum.Ok button was clicked; App.Web closes the plane containing the grid afterwards. */
+  /** A GridControlEnum.ButtonOk button was clicked; App.Web closes the plane containing the grid afterwards. */
   Ok = 8,
   /** The filter (triangle down) button of a GridCellEnum.Header was clicked (columnName); sent to /api/grid-patch. */
   FilterMulti = 9,
@@ -56,7 +57,7 @@ export enum GridCommandEnum {
    * (e.g. to load a detail grid for the selected row) or its column changed and GridSettingDto.isSelectColumnPatch.
    */
   Select = 10,
-  /** A GridCustomEnum.ButtonLayout was clicked; the backend switches GridStateDto.layoutEnum to the next GridLayoutEnum (Table, Stack, Form, then Table again). */
+  /** A GridControlEnum.ButtonLayout was clicked; the backend switches GridStateDto.layoutEnum to the next GridLayoutEnum (Table, Stack, Form, then Table again). */
   ButtonLayoutClick = 11,
 }
 
@@ -71,14 +72,14 @@ export enum GridLayoutEnum {
   Form = 3,
 }
 
-export interface GridCustomDto {
-  customEnum?: GridCustomEnum;
+export interface GridControlDto {
+  controlEnum?: GridControlEnum;
   text?: string;
   name?: string;
   rowIndex?: number;
   /** If true, render button as disabled */
   isDisabled?: boolean;
-  /** Url of a GridCustomEnum.Image */
+  /** Url of a GridControlEnum.Image */
   imageUrl?: string;
 }
 
@@ -86,14 +87,14 @@ export interface GridCommandDto {
   commandEnum?: GridCommandEnum;
   columnName?: string;
   rowIndex?: number;
-  customName?: string;
-  /** Index into GridStateDto.pathSegments of the clicked GridCustomEnum.Path segment, or -1 for the Root item. */
+  controlName?: string;
+  /** Index into GridStateDto.pathSegments of the clicked GridControlEnum.Path segment, or -1 for the Root item. */
   pathIndex?: number;
 }
 
 export interface GridCellDto {
   cellEnum?: GridCellEnum;
-  customs?: GridCustomDto[];
+  controls?: GridControlDto[];
   text?: string;
   rowIndex?: number;
   columnName?: string;
@@ -132,11 +133,11 @@ export interface GridModifyDto {
   isNew?: boolean;
 }
 
-/** Text of a GridCustomEnum.Edit changed by the user, identified by customName (GridCustomDto.name) and rowIndex. */
-export interface GridCustomModifyDto {
-  customName?: string;
+/** Text of a GridControlEnum.Edit changed by the user, identified by controlName (GridControlDto.name) and rowIndex. */
+export interface GridControlModifyDto {
+  controlName?: string;
   rowIndex?: number;
-  /** Original GridCustomDto.text */
+  /** Original GridControlDto.text */
   text?: string;
   textModified?: string;
 }
@@ -144,8 +145,8 @@ export interface GridCustomModifyDto {
 /** What a GridPatchDto applies to. */
 export enum GridPatchEnum {
   None = 0,
-  /** Patches the GridCustomDto with GridCustomDto.name = GridPatchDto.name. */
-  Button = 1,
+  /** Patches the GridControlDto with GridControlDto.name = GridPatchDto.name. */
+  Control = 1,
   /** Opens GridPatchDto.lookup as lookup grid (the only grid of GridDto.planes[0]), e.g. for GridCommandEnum.ColumnChooser or FilterMulti. */
   Lookup = 2,
   /** Replaces the patched grid itself (the GridPlaneDto.grids entry it is returned for) with GridPatchDto.grid, or removes it if grid is undefined; e.g. a detail grid of the selected row of another grid. */
@@ -186,9 +187,9 @@ export interface GridStateDto {
   filters?: Record<string, string>;
   /** Multi filter per column (key: columnName), set by the Filter Multi lookup's Ok button; no entry if all texts are selected. */
   filterMultis?: Record<string, GridStateFilterMultiDto>;
-  /** Index of the displayed page (0 = first); changed by the GridCustomEnum.Bar Previous/Next buttons. */
+  /** Index of the displayed page (0 = first); changed by the GridControlEnum.Bar Previous/Next buttons. */
   pageIndex?: number;
-  /** Number of pages; shown in the GridCustomEnum.Bar as "Page pageIndex + 1 / pageCount". */
+  /** Number of pages; shown in the GridControlEnum.Bar as "Page pageIndex + 1 of pageCount". */
   pageCount?: number;
   /** Number of rows per page; defaults to GRID_PAGE_ROW_COUNT_DEFAULT, max GRID_PAGE_ROW_COUNT_MAX (enforced by the backend). */
   pageRowCount?: number;
@@ -198,7 +199,7 @@ export interface GridStateDto {
   layoutEnum?: GridLayoutEnum;
 }
 
-/** Default and max GridStateDto.pageRowCount, and the page sizes offered by the GridCustomEnum.Bar page size picker. */
+/** Default and max GridStateDto.pageRowCount, and the page sizes offered by the GridControlEnum.Bar page size picker. */
 export const GRID_PAGE_ROW_COUNT_DEFAULT = 5;
 export const GRID_PAGE_ROW_COUNT_MAX = 10;
 export const GRID_PAGE_ROW_COUNTS = [5, 10];
@@ -219,7 +220,7 @@ export interface GridSettingDto {
   isSelectColumnPatch?: boolean;
   /** If true, changing a GridCellDto.isSelectMulti checkbox sends GridCommandEnum.MultiClick to /api/grid-patch (e.g. to enable a DeleteMulti button); otherwise the new GridStateDto.isSelectedMulti is only kept on the client and sent with the next command. */
   isSelectMultiPatch?: boolean;
-  /** If true, the GridCustomEnum.Bar has no New button (e.g. a grid whose rows are generated by the backend). */
+  /** If true, the GridControlEnum.Bar has no New button (e.g. a grid whose rows are generated by the backend). */
   isNewHide?: boolean;
   /**
    * If true, GridCommandEnum.Reload (Reload button, paging, search) is sent to /api/grid-patch, answered with a GridPatchEnum.Grid patch of this grid only;
@@ -231,15 +232,15 @@ export interface GridSettingDto {
 export interface GridDto {
   /** Heading shown above the grid. Unlike setting, it is sent back to the server with every request. */
   title?: string;
-  /** Rendered as one html table each: tables[0] toolbar rows, tables[1] data rows (header, find and data rows; or a dialog's content), tables[2] GridCustomEnum.Bar rows, optional tables[3] footer rows (e.g. a dialog's Ok and Cancel buttons). */
+  /** Rendered as one html table each: tables[0] toolbar rows, tables[1] data rows (header, find and data rows; or a dialog's content), tables[2] GridControlEnum.Bar rows, optional tables[3] footer rows (e.g. a dialog's Ok and Cancel buttons). */
   tables?: GridTableDto[];
   state?: GridStateDto;
   /** Not sent back to the server (stripped by App.Web), so the backend must set it on every response. */
   setting?: GridSettingDto;
   command?: GridCommandDto;
   modifies?: GridModifyDto[];
-  customModifies?: GridCustomModifyDto[];
-  /** Nested grids (e.g. dialogs). planes[GRID_PLANE_INDEX_LOOKUP] is reserved for grid system lookups (e.g. Column Chooser, rendered by Grid.tsx as overlay); app dialogs start at planes[GRID_PLANE_INDEX_DIALOG]. A null entry is a plane closed by App.Web (GridCustomEnum.Cancel). */
+  controlModifies?: GridControlModifyDto[];
+  /** Nested grids (e.g. dialogs). planes[GRID_PLANE_INDEX_LOOKUP] is reserved for grid system lookups (e.g. Column Chooser, rendered by Grid.tsx as overlay); app dialogs start at planes[GRID_PLANE_INDEX_DIALOG]. A null entry is a plane closed by App.Web (GridControlEnum.ButtonCancel). */
   planes?: (GridPlaneDto | null)[];
   patches?: GridPatchDto[];
 }

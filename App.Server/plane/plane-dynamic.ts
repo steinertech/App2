@@ -1,4 +1,4 @@
-import { GridCellDto, GridCellEnum, GridCommandEnum, GridCustomEnum, GridDto, GridPatchDto, GridPatchEnum, GridPlaneDto, GridRowDto } from '../dto/shared/grid-dto.js';
+import { GridCellDto, GridCellEnum, GridCommandEnum, GridControlEnum, GridDto, GridPatchDto, GridPatchEnum, GridPlaneDto, GridRowDto } from '../dto/shared/grid-dto.js';
 import { dynamicColumnNameLoad, dynamicInsert, dynamicLoad, dynamicTableLoad, dynamicUpdate } from '../util/db/util-dynamic.js';
 import { DynamicDto, DynamicTableNameDto } from '../dto/db/dynamic-dto.js';
 import { GridConfigColumnDto, GridConfigTypeEnum, GridConfigDto } from '../dto/grid-config-dto.js';
@@ -162,7 +162,7 @@ export async function gridDynamicDataLoad(
   const findRow = gridFindRow(columns.map((column) => column.columnName));
 
   const toolbarRows: GridRowDto[] = isColumnChooser
-    ? [{ cells: [{ cellEnum: GridCellEnum.Custom, customs: [{ text: 'Column Chooser', name: 'ColumnChooser', customEnum: GridCustomEnum.ColumnChooser }] }] }]
+    ? [{ cells: [{ cellEnum: GridCellEnum.Control, controls: [{ text: 'Column Chooser', name: 'ColumnChooser', controlEnum: GridControlEnum.ButtonColumnChooser }] }] }]
     : [];
 
   const result: GridDto = {

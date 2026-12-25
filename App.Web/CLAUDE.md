@@ -15,7 +15,7 @@ App wide state (progress counter, alert list, session with `isSignIn`) is a Reac
 ## Styles and grid Bar
 Shared Tailwind class strings live as constants in `src/style.ts`; reuse them instead of repeating class lists inline.
 
-`Grid.tsx` renders one `<table>` per `GridDto.tables` entry. `GridCustomEnum.Bar` (`gridCustomContent`) is a `gridBarClassName` strip (actions left, paging right).
+`Grid.tsx` renders one `<table>` per `GridDto.tables` entry. `GridControlEnum.Bar` (`gridControlContent`) is a `gridBarClassName` strip (actions left, paging right).
 
 New toolbar buttons use the `buttonBar*` classes (not `buttonPrimaryClassName`): only the main action is primary, everything else secondary.
 

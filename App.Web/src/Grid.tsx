@@ -6,11 +6,11 @@ import { buttonBarClassName, buttonBarIconClassName, buttonBarPrimaryClassName, 
 import {
   GridCellEnum,
   GridCommandEnum,
-  GridCustomEnum,
+  GridControlEnum,
   type GridCellDto,
   type GridCommandDto,
-  type GridCustomDto,
-  type GridCustomModifyDto,
+  type GridControlDto,
+  type GridControlModifyDto,
   type GridDto,
   type GridModifyDto,
   type GridPathSegmentDto,
@@ -33,10 +33,10 @@ interface GridProps {
   path: number[];
 }
 
-/** Paging part of GridStateDto changed by a GridCustomEnum.Bar. */
+/** Paging part of GridStateDto changed by a GridControlEnum.Bar. */
 type GridStatePage = Pick<GridStateDto, 'pageIndex' | 'pageRowCount'>;
 
-/** Previous/Next row buttons of a GridCustomEnum.Bar: move the selected row (GridStateDto.selectedRowIndex) within the rows of the current page. */
+/** Previous/Next row buttons of a GridControlEnum.Bar: move the selected row (GridStateDto.selectedRowIndex) within the rows of the current page. */
 interface GridRowStep {
   isPreviousDisabled: boolean;
   isNextDisabled: boolean;
@@ -59,12 +59,12 @@ function gridCellClassName(gridCell: GridCellDto, rowSelected: boolean, columnSe
   return '';
 }
 
-function gridCustomContent(
-  gridCustom: GridCustomDto,
+function gridControlContent(
+  gridControl: GridControlDto,
   key: number,
   gridVersion: number,
-  onCustomClick: (gridCustom: GridCustomDto, pathIndex?: number) => void,
-  onCustomTextChange: (gridCustom: GridCustomDto, textModified: string) => void,
+  onControlClick: (gridControl: GridControlDto, pathIndex?: number) => void,
+  onControlTextChange: (gridControl: GridControlDto, textModified: string) => void,
   pathSegments: GridPathSegmentDto[],
   onBarClick: (commandEnum: GridCommandEnum) => void,
   onPageChange: (statePage: GridStatePage) => void,
@@ -72,7 +72,7 @@ function gridCustomContent(
   gridSetting: GridSettingDto | undefined,
   rowStep: GridRowStep,
 ): ReactNode {
-  if (gridCustom.customEnum === GridCustomEnum.Bar) {
+  if (gridControl.controlEnum === GridControlEnum.Bar) {
     const pageIndex = gridState?.pageIndex ?? 0;
     const pageCount = gridState?.pageCount ?? 0;
     return (
@@ -160,26 +160,26 @@ function gridCustomContent(
       </div>
     );
   }
-  if (gridCustom.customEnum === GridCustomEnum.Edit) {
+  if (gridControl.controlEnum === GridControlEnum.Edit) {
     return (
       <input
         key={`${key}-${gridVersion}`}
         type="text"
-        defaultValue={gridCustom.text}
-        onChange={(event) => onCustomTextChange(gridCustom, event.target.value)}
+        defaultValue={gridControl.text}
+        onChange={(event) => onControlTextChange(gridControl, event.target.value)}
       />
     );
   }
-  if (gridCustom.customEnum === GridCustomEnum.Path) {
+  if (gridControl.controlEnum === GridControlEnum.Path) {
     return (
       <nav key={key} className="inline-flex items-center gap-1">
-        <button type="button" onClick={() => onCustomClick(gridCustom, -1)} className="text-blue-600 hover:underline">
+        <button type="button" onClick={() => onControlClick(gridControl, -1)} className="text-blue-600 hover:underline">
           Root
         </button>
         {pathSegments.map((pathSegment, pathIndex) => (
           <span key={pathIndex} className="inline-flex items-center gap-1">
             <span>/</span>
-            <button type="button" onClick={() => onCustomClick(gridCustom, pathIndex)} className="text-blue-600 hover:underline">
+            <button type="button" onClick={() => onControlClick(gridControl, pathIndex)} className="text-blue-600 hover:underline">
               {pathSegment.text}
             </button>
           </span>
@@ -188,30 +188,30 @@ function gridCustomContent(
     );
   }
   if (
-    gridCustom.customEnum === GridCustomEnum.Button ||
-    gridCustom.customEnum === GridCustomEnum.ButtonUpload ||
-    gridCustom.customEnum === GridCustomEnum.ColumnChooser ||
-    gridCustom.customEnum === GridCustomEnum.ButtonLayout ||
-    gridCustom.customEnum === GridCustomEnum.Cancel ||
-    gridCustom.customEnum === GridCustomEnum.Ok
+    gridControl.controlEnum === GridControlEnum.Button ||
+    gridControl.controlEnum === GridControlEnum.ButtonUpload ||
+    gridControl.controlEnum === GridControlEnum.ButtonColumnChooser ||
+    gridControl.controlEnum === GridControlEnum.ButtonLayout ||
+    gridControl.controlEnum === GridControlEnum.ButtonCancel ||
+    gridControl.controlEnum === GridControlEnum.ButtonOk
   ) {
     return (
       <button
         key={key}
         type="button"
-        disabled={gridCustom.isDisabled === true}
-        onClick={() => onCustomClick(gridCustom)}
+        disabled={gridControl.isDisabled === true}
+        onClick={() => onControlClick(gridControl)}
         className={buttonGridClassName}
       >
-        {gridCustom.text}
+        {gridControl.text}
       </button>
     );
   }
-  if (gridCustom.customEnum === GridCustomEnum.Label) {
-    return <span key={key}>{gridCustom.text}</span>;
+  if (gridControl.controlEnum === GridControlEnum.Label) {
+    return <span key={key}>{gridControl.text}</span>;
   }
-  if (gridCustom.customEnum === GridCustomEnum.Image) {
-    return <img key={key} src={gridCustom.imageUrl} alt={gridCustom.text ?? ''} className="max-w-full" />;
+  if (gridControl.controlEnum === GridControlEnum.Image) {
+    return <img key={key} src={gridControl.imageUrl} alt={gridControl.text ?? ''} className="max-w-full" />;
   }
   return null;
 }
@@ -219,8 +219,8 @@ function gridCustomContent(
 function gridCellContent(
   gridCell: GridCellDto,
   gridVersion: number,
-  onCustomClick: (gridCustom: GridCustomDto, pathIndex?: number) => void,
-  onCustomTextChange: (gridCustom: GridCustomDto, textModified: string) => void,
+  onControlClick: (gridControl: GridControlDto, pathIndex?: number) => void,
+  onControlTextChange: (gridControl: GridControlDto, textModified: string) => void,
   onTextChange: (gridCell: GridCellDto, textModified: string) => void,
   onSelectMultiChange: (rowIndex: number, checked: boolean) => void,
   isSelectedMulti: boolean[],
@@ -235,9 +235,9 @@ function gridCellContent(
   rowStep: GridRowStep,
 ): ReactNode {
   let content: ReactNode;
-  if (gridCell.cellEnum === GridCellEnum.Custom) {
-    content = (gridCell.customs ?? []).map((gridCustom, index) =>
-      gridCustomContent(gridCustom, index, gridVersion, onCustomClick, onCustomTextChange, pathSegments, onBarClick, onPageChange, gridState, gridSetting, rowStep),
+  if (gridCell.cellEnum === GridCellEnum.Control) {
+    content = (gridCell.controls ?? []).map((gridControl, index) =>
+      gridControlContent(gridControl, index, gridVersion, onControlClick, onControlTextChange, pathSegments, onBarClick, onPageChange, gridState, gridSetting, rowStep),
     );
   } else if (gridCell.cellEnum === GridCellEnum.Empty) {
     content = null;
@@ -323,7 +323,7 @@ function GridContent({ path }: GridProps) {
   const grid = resolveGrid(gridPlaneDto.grids, path);
   const gridTables = grid?.tables ?? [];
   const [modifies, setModifies] = useState<GridModifyDto[]>(grid?.modifies ?? []);
-  const [customModifies, setCustomModifies] = useState<GridCustomModifyDto[]>(grid?.customModifies ?? []);
+  const [controlModifies, setControlModifies] = useState<GridControlModifyDto[]>(grid?.controlModifies ?? []);
   // Read from the store (not local state) so they follow server changes, e.g. cleared after DeleteMulti, or the first row selected by the server.
   const rowIndexSelected = grid?.state?.selectedRowIndex;
   const isSelectedMulti = grid?.state?.isSelectedMulti ?? [];
@@ -374,38 +374,38 @@ function GridContent({ path }: GridProps) {
     });
   };
 
-  const handleCustomTextChange = (gridCustom: GridCustomDto, textModified: string) => {
-    setCustomModifies((prev) => {
+  const handleControlTextChange = (gridControl: GridControlDto, textModified: string) => {
+    setControlModifies((prev) => {
       const filtered = prev.filter(
-        (customModify) => !(customModify.customName === gridCustom.name && customModify.rowIndex === gridCustom.rowIndex),
+        (controlModify) => !(controlModify.controlName === gridControl.name && controlModify.rowIndex === gridControl.rowIndex),
       );
 
-      if ((gridCustom.text ?? '') === textModified) {
+      if ((gridControl.text ?? '') === textModified) {
         return filtered;
       }
 
-      const customModify: GridCustomModifyDto = { textModified };
-      if (gridCustom.name !== undefined) {
-        customModify.customName = gridCustom.name;
+      const controlModify: GridControlModifyDto = { textModified };
+      if (gridControl.name !== undefined) {
+        controlModify.controlName = gridControl.name;
       }
-      if (gridCustom.rowIndex !== undefined) {
-        customModify.rowIndex = gridCustom.rowIndex;
+      if (gridControl.rowIndex !== undefined) {
+        controlModify.rowIndex = gridControl.rowIndex;
       }
-      if (gridCustom.text !== undefined) {
-        customModify.text = gridCustom.text;
+      if (gridControl.text !== undefined) {
+        controlModify.text = gridControl.text;
       }
 
-      return [...filtered, customModify];
+      return [...filtered, controlModify];
     });
   };
 
   /**
-   * Sends a command with the current customModifies. Afterwards the GridCustomEnum.Edit inputs are re-rendered from GridCustomDto.text (gridVersion changes), so customModifies is cleared.
+   * Sends a command with the current controlModifies. Afterwards the GridControlEnum.Edit inputs are re-rendered from GridControlDto.text (gridVersion changes), so controlModifies is cleared.
    * Returns true if the server call succeeded.
    */
   const sendGridCommand = async (override: GridDto): Promise<boolean> => {
-    const result = await sendCommand(path, { ...override, customModifies });
-    setCustomModifies([]);
+    const result = await sendCommand(path, { ...override, controlModifies });
+    setControlModifies([]);
     return result !== undefined;
   };
 
@@ -459,31 +459,31 @@ function GridContent({ path }: GridProps) {
     }
   };
 
-  const handleCustomClick = async (gridCell: GridCellDto, gridCustom: GridCustomDto, pathIndex?: number) => {
-    if (gridCustom.customEnum === GridCustomEnum.ButtonUpload) {
+  const handleControlClick = async (gridCell: GridCellDto, gridControl: GridControlDto, pathIndex?: number) => {
+    if (gridControl.controlEnum === GridControlEnum.ButtonUpload) {
       fileInputRef.current?.click();
       return;
     }
-    if (gridCustom.customEnum === GridCustomEnum.ColumnChooser) {
+    if (gridControl.controlEnum === GridControlEnum.ButtonColumnChooser) {
       await handleColumnChooserClick();
       return;
     }
-    if (gridCustom.customEnum === GridCustomEnum.ButtonLayout) {
+    if (gridControl.controlEnum === GridControlEnum.ButtonLayout) {
       await sendGridCommand({ command: { commandEnum: GridCommandEnum.ButtonLayoutClick } });
       return;
     }
-    if (gridCustom.customEnum === GridCustomEnum.Cancel) {
+    if (gridControl.controlEnum === GridControlEnum.ButtonCancel) {
       closePlane(path);
       return;
     }
-    if (gridCustom.customEnum === GridCustomEnum.Ok) {
+    if (gridControl.controlEnum === GridControlEnum.ButtonOk) {
       await handleOkClick();
       return;
     }
 
-    const gridCommand: GridCommandDto = { commandEnum: GridCommandEnum.CustomButtonClick };
-    if (gridCustom.rowIndex !== undefined) {
-      gridCommand.rowIndex = gridCustom.rowIndex;
+    const gridCommand: GridCommandDto = { commandEnum: GridCommandEnum.Control };
+    if (gridControl.rowIndex !== undefined) {
+      gridCommand.rowIndex = gridControl.rowIndex;
     }
     if (pathIndex !== undefined) {
       gridCommand.pathIndex = pathIndex;
@@ -491,8 +491,8 @@ function GridContent({ path }: GridProps) {
     if (gridCell.columnName !== undefined) {
       gridCommand.columnName = gridCell.columnName;
     }
-    if (gridCustom.name !== undefined) {
-      gridCommand.customName = gridCustom.name;
+    if (gridControl.name !== undefined) {
+      gridCommand.controlName = gridControl.name;
     }
 
     await sendGridCommand({ command: gridCommand });
@@ -524,8 +524,8 @@ function GridContent({ path }: GridProps) {
   /** GridSettingDto.isReloadPatch: reloads only this grid via /api/grid-patch; otherwise the whole plane. */
   const handleReloadClick = async () => {
     if (grid?.setting?.isReloadPatch === true) {
-      await sendPatch(path, { command: { commandEnum: GridCommandEnum.Reload }, customModifies });
-      setCustomModifies([]);
+      await sendPatch(path, { command: { commandEnum: GridCommandEnum.Reload }, controlModifies });
+      setControlModifies([]);
       return;
     }
     await sendGridCommand({ command: { commandEnum: GridCommandEnum.Reload } });
@@ -559,7 +559,7 @@ function GridContent({ path }: GridProps) {
   ];
   const rowIndexesPosition = rowIndexSelected === undefined ? -1 : rowIndexes.indexOf(rowIndexSelected);
 
-  /** Previous/Next row button of a GridCustomEnum.Bar: selects the row before/after the selected one like a click on it (keeps the selected column); Next without a selected row selects the first row. */
+  /** Previous/Next row button of a GridControlEnum.Bar: selects the row before/after the selected one like a click on it (keeps the selected column); Next without a selected row selects the first row. */
   const handleRowStep = async (step: -1 | 1) => {
     const rowIndex = rowIndexes[rowIndexesPosition === -1 ? 0 : rowIndexesPosition + step];
     if (rowIndex !== undefined) {
@@ -590,7 +590,7 @@ function GridContent({ path }: GridProps) {
     }
   };
 
-  /** Click on a button of a GridCustomEnum.Bar. */
+  /** Click on a button of a GridControlEnum.Bar. */
   const handleBarClick = async (commandEnum: GridCommandEnum) => {
     if (commandEnum === GridCommandEnum.Reload) {
       await handleReloadClick();
@@ -601,7 +601,7 @@ function GridContent({ path }: GridProps) {
     }
   };
 
-  /** Previous/Next button or page size picker of a GridCustomEnum.Bar: changes GridStateDto.pageIndex (and pageRowCount) and sends GridCommandEnum.Reload. */
+  /** Previous/Next button or page size picker of a GridControlEnum.Bar: changes GridStateDto.pageIndex (and pageRowCount) and sends GridCommandEnum.Reload. */
   const handlePageChange = async (statePage: GridStatePage) => {
     resetSelection();
     setState(path, statePage);
@@ -666,8 +666,8 @@ function GridContent({ path }: GridProps) {
                     {gridCellContent(
                       gridCell,
                       gridVersion,
-                      (gridCustom, pathIndex) => handleCustomClick(gridCell, gridCustom, pathIndex),
-                      handleCustomTextChange,
+                      (gridControl, pathIndex) => handleControlClick(gridCell, gridControl, pathIndex),
+                      handleControlTextChange,
                       handleTextChange,
                       handleSelectMultiChange,
                       isSelectedMulti,

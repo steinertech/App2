@@ -1,4 +1,4 @@
-import { GridCellDto, GridCellEnum, GridCommandEnum, GridCustomDto, GridCustomEnum, GridDto, GridPatchDto, GridPatchEnum, GridPlaneDto, GridRowDto } from '../dto/shared/grid-dto.js';
+import { GridCellDto, GridCellEnum, GridCommandEnum, GridControlDto, GridControlEnum, GridDto, GridPatchDto, GridPatchEnum, GridPlaneDto, GridRowDto } from '../dto/shared/grid-dto.js';
 import { designBandDelete, designBandInsert, designBandLoad, designBandLoadByIds, designBandUpdate, designFormCellPropertyLoad, designFormCellPropertySync, designBandPropertyLoad, designBandFormPropertyLoadByIds, designBandPropertySync, designBandFormPropertyUpdate } from '../util/db/util-design.js';
 import { DesignBandColumnDto, DesignBandDto } from '../dto/db/design-band-dto.js';
 import { PropertyDto } from '../dto/db/property-dto.js';
@@ -223,11 +223,11 @@ async function gridDesignBandLoad(request: Request, gridDto: GridDto): Promise<G
         }),
       ),
       {
-        cellEnum: GridCellEnum.Custom,
-        customs: [
+        cellEnum: GridCellEnum.Control,
+        controls: [
           // Columns opens the Columns lookup (gridDesignBandColumnsLoad) of a Table band.
-          ...(band.bandEnum === ContentBandEnum.Table ? [{ text: 'Columns', name: 'Columns', customEnum: GridCustomEnum.Button, rowIndex } satisfies GridCustomDto] : []),
-          { text: 'Delete', name: 'Delete', customEnum: GridCustomEnum.Button, rowIndex } satisfies GridCustomDto,
+          ...(band.bandEnum === ContentBandEnum.Table ? [{ text: 'Columns', name: 'Columns', controlEnum: GridControlEnum.Button, rowIndex } satisfies GridControlDto] : []),
+          { text: 'Delete', name: 'Delete', controlEnum: GridControlEnum.Button, rowIndex } satisfies GridControlDto,
         ],
         rowIndex,
       },
@@ -242,12 +242,12 @@ async function gridDesignBandLoad(request: Request, gridDto: GridDto): Promise<G
   const toolbarRow: GridRowDto = {
     cells: [
       {
-        cellEnum: GridCellEnum.Custom,
-        customs: [
+        cellEnum: GridCellEnum.Control,
+        controls: [
           {
             text: 'Delete',
             name: 'DeleteMulti',
-            customEnum: GridCustomEnum.Button,
+            controlEnum: GridControlEnum.Button,
             isDisabled: !isSelectedMulti.some((isSelected) => isSelected),
           },
         ],

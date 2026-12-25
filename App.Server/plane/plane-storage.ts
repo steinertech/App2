@@ -1,4 +1,4 @@
-import { GRID_PLANE_INDEX_DIALOG, GridCellDto, GridCellEnum, GridCommandEnum, GridCustomDto, GridCustomEnum, GridDto, GridPatchDto, GridPatchEnum, GridPlaneDto, GridRowDto, gridStatePath } from '../dto/shared/grid-dto.js';
+import { GRID_PLANE_INDEX_DIALOG, GridCellDto, GridCellEnum, GridCommandEnum, GridControlDto, GridControlEnum, GridDto, GridPatchDto, GridPatchEnum, GridPlaneDto, GridRowDto, gridStatePath } from '../dto/shared/grid-dto.js';
 import { storageDelete, storageDownloadUrls, storageFiles, storageNew, storageRename } from '../util/core/util-storage.js';
 import { StorageFileDto } from '../dto/storage-file-dto.js';
 import { GridConfigTypeEnum, GridConfigDto } from '../dto/grid-config-dto.js';
@@ -30,7 +30,7 @@ export async function planeStorageLoad(request: Request, gridPlaneDto: GridPlane
   // Selection is by rowIndex: remember it by rowKey so it can be mapped onto the reloaded rows (deleted files or another folder drop out).
   const selectedMultiRowKeys = new Set(gridSelectedMultiRowKeys(gridDto));
 
-  if (gridDto.command?.commandEnum === GridCommandEnum.CustomButtonClick && gridDto.command.customName === 'Select') {
+  if (gridDto.command?.commandEnum === GridCommandEnum.Control && gridDto.command.controlName === 'Select') {
     const rowIndex = gridDto.command.rowIndex;
     if (rowIndex !== undefined) {
       const fileName = gridDto.state?.rowKeys?.[rowIndex];
@@ -53,10 +53,10 @@ export async function planeStorageLoad(request: Request, gridPlaneDto: GridPlane
   const confirmGridDto = gridDto.planes?.[GRID_PLANE_INDEX_DIALOG]?.grids?.[0];
   const newFolderPath = confirmGridDto?.state?.custom?.path;
   if (confirmGridDto !== undefined && typeof newFolderPath === 'string') {
-    const folderName = (confirmGridDto.customModifies ?? [])
-      .find((customModify) => customModify.customName === 'FolderName')
+    const folderName = (confirmGridDto.controlModifies ?? [])
+      .find((controlModify) => controlModify.controlName === 'FolderName')
       ?.textModified?.trim();
-    // Its Cancel button (GridCustomEnum.Cancel) closes the dialog in App.Web without a server call.
+    // Its Cancel button (GridControlEnum.ButtonCancel) closes the dialog in App.Web without a server call.
     if (gridIsCommand(confirmGridDto, 'Save')) {
       if (folderName !== undefined && folderName !== '') {
         await storageNew(request, newFolderPath, `${folderName}/`);
@@ -72,16 +72,16 @@ export async function planeStorageLoad(request: Request, gridPlaneDto: GridPlane
     await gridDataDelete(gridDto, (rowKeys) => gridStorageDelete(request, rowKeys));
   }
 
-  if (gridDto.command?.commandEnum === GridCommandEnum.CustomButtonClick && gridDto.command.customName === 'NewFolder') {
+  if (gridDto.command?.commandEnum === GridCommandEnum.Control && gridDto.command.controlName === 'NewFolder') {
     gridDto.planes = [null, { grids: [gridStorageNewFolder(gridStatePath(gridDto.state))] }];
   }
 
-  if (gridDto.command?.commandEnum === GridCommandEnum.CustomButtonClick && gridDto.command.customName === 'Up') {
+  if (gridDto.command?.commandEnum === GridCommandEnum.Control && gridDto.command.controlName === 'Up') {
     const pathSegments = (gridDto.state?.pathSegments ?? []).slice(0, -1);
     gridDto.state = { ...gridDto.state, pathSegments };
   }
 
-  if (gridDto.command?.commandEnum === GridCommandEnum.CustomButtonClick && gridDto.command.customName === 'Path') {
+  if (gridDto.command?.commandEnum === GridCommandEnum.Control && gridDto.command.controlName === 'Path') {
     const pathIndex = gridDto.command.pathIndex;
     if (pathIndex !== undefined) {
       // Navigate to the clicked breadcrumb segment by keeping it and every segment before it (pathIndex -1 is Root: keeps none).
@@ -123,10 +123,10 @@ export async function planeStorageLoad(request: Request, gridPlaneDto: GridPlane
         }),
       ),
       {
-        cellEnum: GridCellEnum.Custom,
-        customs: [
-          { text: 'Select', name: 'Select', customEnum: GridCustomEnum.Button, rowIndex } satisfies GridCustomDto,
-          { text: 'Delete', name: 'Delete', customEnum: GridCustomEnum.Button, rowIndex } satisfies GridCustomDto,
+        cellEnum: GridCellEnum.Control,
+        controls: [
+          { text: 'Select', name: 'Select', controlEnum: GridControlEnum.Button, rowIndex } satisfies GridControlDto,
+          { text: 'Delete', name: 'Delete', controlEnum: GridControlEnum.Button, rowIndex } satisfies GridControlDto,
         ],
         rowIndex,
       },
@@ -138,25 +138,25 @@ export async function planeStorageLoad(request: Request, gridPlaneDto: GridPlane
   const findRow = gridFindRow([...columns.map((column) => column.columnName), undefined]);
 
   // Path breadcrumb and Up button are only shown below the root folder; Upload button is always shown.
-  const pathCustoms: GridCustomDto[] =
+  const pathControls: GridControlDto[] =
     (gridDto.state?.pathSegments ?? []).length > 0
       ? [
-          { name: 'Path', customEnum: GridCustomEnum.Path },
-          { text: 'Up', name: 'Up', customEnum: GridCustomEnum.Button },
+          { name: 'Path', controlEnum: GridControlEnum.Path },
+          { text: 'Up', name: 'Up', controlEnum: GridControlEnum.Button },
         ]
       : [];
   const toolbarRow: GridRowDto = {
     cells: [
       {
-        cellEnum: GridCellEnum.Custom,
-        customs: [
-          ...pathCustoms,
-          { text: 'New Folder', name: 'NewFolder', customEnum: GridCustomEnum.Button },
-          { text: 'Upload', name: 'Upload', customEnum: GridCustomEnum.ButtonUpload },
+        cellEnum: GridCellEnum.Control,
+        controls: [
+          ...pathControls,
+          { text: 'New Folder', name: 'NewFolder', controlEnum: GridControlEnum.Button },
+          { text: 'Upload', name: 'Upload', controlEnum: GridControlEnum.ButtonUpload },
           {
             text: 'Delete',
             name: 'DeleteMulti',
-            customEnum: GridCustomEnum.Button,
+            controlEnum: GridControlEnum.Button,
             isDisabled: !isSelectedMulti.some((isSelected) => isSelected),
           },
         ],
@@ -166,8 +166,8 @@ export async function planeStorageLoad(request: Request, gridPlaneDto: GridPlane
   const toolbarRow2: GridRowDto = {
     cells: [
       {
-        cellEnum: GridCellEnum.Custom,
-        customs: [{ text: 'Column Chooser', name: 'ColumnChooser', customEnum: GridCustomEnum.ColumnChooser }],
+        cellEnum: GridCellEnum.Control,
+        controls: [{ text: 'Column Chooser', name: 'ColumnChooser', controlEnum: GridControlEnum.ButtonColumnChooser }],
       },
     ],
   };
@@ -291,15 +291,15 @@ async function gridStorageSaveRename(request: Request, gridDto: GridDto): Promis
   }
 }
 
-/** Returns the "New Folder" dialog GridDto (Folder Name label and text box, Save button and client-side GridCustomEnum.Cancel button) carrying path (gridStatePath of the storage grid) in GridStateDto.custom. */
+/** Returns the "New Folder" dialog GridDto (Folder Name label and text box, Save button and client-side GridControlEnum.ButtonCancel button) carrying path (gridStatePath of the storage grid) in GridStateDto.custom. */
 function gridStorageNewFolder(path: string, folderName?: string): GridDto {
   const nameRow: GridRowDto = {
     cells: [
       {
-        cellEnum: GridCellEnum.Custom,
-        customs: [
-          { customEnum: GridCustomEnum.Label, text: 'Folder Name' },
-          { customEnum: GridCustomEnum.Edit, name: 'FolderName', text: folderName ?? '' },
+        cellEnum: GridCellEnum.Control,
+        controls: [
+          { controlEnum: GridControlEnum.Label, text: 'Folder Name' },
+          { controlEnum: GridControlEnum.Edit, name: 'FolderName', text: folderName ?? '' },
         ],
       },
     ],
@@ -307,10 +307,10 @@ function gridStorageNewFolder(path: string, folderName?: string): GridDto {
   const buttonRow: GridRowDto = {
     cells: [
       {
-        cellEnum: GridCellEnum.Custom,
-        customs: [
-          { customEnum: GridCustomEnum.Button, text: 'Save', name: 'Save' },
-          { customEnum: GridCustomEnum.Cancel, text: 'Cancel' },
+        cellEnum: GridCellEnum.Control,
+        controls: [
+          { controlEnum: GridControlEnum.Button, text: 'Save', name: 'Save' },
+          { controlEnum: GridControlEnum.ButtonCancel, text: 'Cancel' },
         ],
       },
     ],
@@ -340,6 +340,6 @@ async function gridStoragePreview(request: Request, storageGridDto: GridDto): Pr
   const [imageUrl] = await storageDownloadUrls(request, [rowKey]);
   return {
     title: IMAGE_PREVIEW_CONFIG.title,
-    tables: gridTables([], [{ cells: [{ cellEnum: GridCellEnum.Custom, customs: [{ customEnum: GridCustomEnum.Image, imageUrl, text: rowKey.split('/').pop() }] }] }]),
+    tables: gridTables([], [{ cells: [{ cellEnum: GridCellEnum.Control, controls: [{ controlEnum: GridControlEnum.Image, imageUrl, text: rowKey.split('/').pop() }] }] }]),
   };
 }

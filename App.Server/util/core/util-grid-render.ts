@@ -1,4 +1,4 @@
-import { GridCellDto, GridCellEnum, GridCommandEnum, GridCustomDto, GridCustomEnum, GridDto, GridLayoutEnum, GridRowDto, GridStateDto } from '../../dto/shared/grid-dto.js';
+import { GridCellDto, GridCellEnum, GridCommandEnum, GridControlDto, GridControlEnum, GridDto, GridLayoutEnum, GridRowDto, GridStateDto } from '../../dto/shared/grid-dto.js';
 import { GridConfigColumnDto, GridConfigDto } from '../../dto/grid-config-dto.js';
 import { DbDto } from '../../dto/db/db-dto.js';
 import { gridBarRow, gridCellText, gridFindRow, gridHeaderCell, gridRowValue, gridTables } from './util-grid.js';
@@ -75,8 +75,8 @@ export function gridRenderLayoutTable<T extends DbDto>(
         }),
       ),
       {
-        cellEnum: GridCellEnum.Custom,
-        customs: gridRenderRowButtons(config, rowIndex),
+        cellEnum: GridCellEnum.Control,
+        controls: gridRenderRowButtons(config, rowIndex),
         rowIndex,
       },
     ],
@@ -129,8 +129,8 @@ export function gridRenderLayoutStack<T extends DbDto>(
       cells: [
         { cellEnum: GridCellEnum.Label, text: 'Command', rowIndex },
         {
-          cellEnum: GridCellEnum.Custom,
-          customs: gridRenderRowButtons(config, rowIndex),
+          cellEnum: GridCellEnum.Control,
+          controls: gridRenderRowButtons(config, rowIndex),
           rowIndex,
         },
       ],
@@ -151,10 +151,10 @@ export function gridRenderLayoutForm<T extends DbDto>(
 }
 
 /** Row buttons of a document: config.rowButtons, then Delete. */
-function gridRenderRowButtons(config: GridConfigDto, rowIndex: number): GridCustomDto[] {
+function gridRenderRowButtons(config: GridConfigDto, rowIndex: number): GridControlDto[] {
   return [
-    ...(config.rowButtons ?? []).map((button): GridCustomDto => ({ text: button.text, name: button.name, customEnum: GridCustomEnum.Button, rowIndex })),
-    { text: 'Delete', name: 'Delete', customEnum: GridCustomEnum.Button, rowIndex },
+    ...(config.rowButtons ?? []).map((button): GridControlDto => ({ text: button.text, name: button.name, controlEnum: GridControlEnum.Button, rowIndex })),
+    { text: 'Delete', name: 'Delete', controlEnum: GridControlEnum.Button, rowIndex },
   ];
 }
 
@@ -174,16 +174,16 @@ function gridRenderToolbarRow(config: GridConfigDto, isSelectedMulti: boolean[],
   return {
     cells: [
       {
-        cellEnum: GridCellEnum.Custom,
-        customs: [
-          ...(config.isColumnChooser ? [{ text: 'Column Chooser', name: 'ColumnChooser', customEnum: GridCustomEnum.ColumnChooser } satisfies GridCustomDto] : []),
+        cellEnum: GridCellEnum.Control,
+        controls: [
+          ...(config.isColumnChooser ? [{ text: 'Column Chooser', name: 'ColumnChooser', controlEnum: GridControlEnum.ButtonColumnChooser } satisfies GridControlDto] : []),
           {
             text: 'Delete',
             name: 'DeleteMulti',
-            customEnum: GridCustomEnum.Button,
+            controlEnum: GridControlEnum.Button,
             isDisabled: !isSelectedMulti.some((isSelected) => isSelected),
           },
-          { text: GRID_LAYOUT_TEXTS[layoutEnum], name: 'ButtonLayout', customEnum: GridCustomEnum.ButtonLayout } satisfies GridCustomDto,
+          { text: GRID_LAYOUT_TEXTS[layoutEnum], name: 'ButtonLayout', controlEnum: GridControlEnum.ButtonLayout } satisfies GridControlDto,
         ],
       },
     ],

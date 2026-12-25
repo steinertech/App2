@@ -4,7 +4,7 @@ import type { ApiResponseDto } from '../../dto/shared/api-response-dto.js';
 import type { ApiRequestDto, Language } from '../../dto/shared/api-request-dto.js';
 import { languageFromRequest } from './util-i18n.js';
 
-export const VERSION_SERVER = '1.24';
+export const VERSION_SERVER = '1.25';
 
 /** Origins (scheme, host and port) App.Web is deployed at: the only ones domainName accepts and corsHeaders reflects. */
 const ORIGIN_LIST = ['https://app2-9a9d-three.vercel.app', 'https://app3-web.vercel.app'];

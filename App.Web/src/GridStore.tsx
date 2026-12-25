@@ -74,7 +74,7 @@ function buildOutgoingGrid(existingGrid: GridDto, path: number[], entries: GridO
 
 /**
  * Applies responseGrid.patches to grid, then recurses into planes (the response mirrors the request's structure):
- * GridPatchEnum.Button copies isDisabled onto each GridCustomDto whose name matches; GridPatchEnum.Lookup sets GridPatchDto.lookup as the only grid of grid.planes[0] (with GridPatchDto.planeName).
+ * GridPatchEnum.Control copies isDisabled onto each GridControlDto whose name matches; GridPatchEnum.Lookup sets GridPatchDto.lookup as the only grid of grid.planes[0] (with GridPatchDto.planeName).
  */
 function applyPatches(grid: GridDto, responseGrid: GridDto): void {
   for (const patch of responseGrid.patches ?? []) {
@@ -84,17 +84,17 @@ function applyPatches(grid: GridDto, responseGrid: GridDto): void {
       grid.planes = planes;
       continue;
     }
-    if (patch.patchEnum !== GridPatchEnum.Button) {
+    if (patch.patchEnum !== GridPatchEnum.Control) {
       continue;
     }
     for (const row of (grid.tables ?? []).flatMap((table) => table.rows ?? [])) {
       for (const cell of row.cells ?? []) {
-        for (const custom of cell.customs ?? []) {
-          if (custom.name === patch.name) {
+        for (const control of cell.controls ?? []) {
+          if (control.name === patch.name) {
             if (patch.isDisabled !== undefined) {
-              custom.isDisabled = patch.isDisabled;
+              control.isDisabled = patch.isDisabled;
             } else {
-              delete custom.isDisabled;
+              delete control.isDisabled;
             }
           }
         }

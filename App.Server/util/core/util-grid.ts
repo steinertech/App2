@@ -1,4 +1,4 @@
-import { GRID_PAGE_ROW_COUNT_DEFAULT, GRID_PAGE_ROW_COUNT_MAX, GRID_PLANE_INDEX_LOOKUP, GridCellDto, GridCellEnum, GridCommandEnum, GridCustomEnum, GridDto, GridPatchDto, GridPatchEnum, GridPlaneDto, gridPlaneGrids, GridRowDto, GridSortDto, GridStateDto, GridTableDto } from '../../dto/shared/grid-dto.js';
+import { GRID_PAGE_ROW_COUNT_DEFAULT, GRID_PAGE_ROW_COUNT_MAX, GRID_PLANE_INDEX_LOOKUP, GridCellDto, GridCellEnum, GridCommandEnum, GridControlEnum, GridDto, GridPatchDto, GridPatchEnum, GridPlaneDto, gridPlaneGrids, GridRowDto, GridSortDto, GridStateDto, GridTableDto } from '../../dto/shared/grid-dto.js';
 import { titleCase } from './util-main.js';
 import { GridConfigColumnDto, GridConfigTypeEnum } from '../../dto/grid-config-dto.js';
 
@@ -11,9 +11,9 @@ export function gridTables(toolbarRows: GridRowDto[], dataRows: GridRowDto[], ba
   return result;
 }
 
-/** Row with a GridCustomEnum.Bar (Reload, Save and New buttons). Goes into GridDto.tables[2] (see gridTables). */
+/** Row with a GridControlEnum.Bar (Reload, Save and New buttons). Goes into GridDto.tables[2] (see gridTables). */
 export function gridBarRow(): GridRowDto {
-  return { cells: [{ cellEnum: GridCellEnum.Custom, customs: [{ name: 'Bar', customEnum: GridCustomEnum.Bar }] }] };
+  return { cells: [{ cellEnum: GridCellEnum.Control, controls: [{ name: 'Bar', controlEnum: GridControlEnum.Bar }] }] };
 }
 
 export function gridFindRow(columnNames: (string | undefined)[]): GridRowDto {
@@ -186,13 +186,13 @@ export function gridHeaderCell(column: string | undefined, sort?: GridSortDto, t
 
 /**
  * Walks gridDto and every GridDto nested under it (via gridPlaneGrids) for the GridPlaneDto whose grids contain a GridDto
- * with the given customName command, and sets that GridPlaneDto to null in its immediate parent's planes list (other planes keep their index).
+ * with the given controlName command, and sets that GridPlaneDto to null in its immediate parent's planes list (other planes keep their index).
  * Returns true if found and removed.
  */
-export function gridRemoveCommand(gridDto: GridDto, customName: string): boolean {
+export function gridRemoveCommand(gridDto: GridDto, controlName: string): boolean {
   for (const parentGridDto of gridPlaneGrids({ grids: [gridDto] })) {
     const planes = parentGridDto.planes ?? [];
-    const planesIndex = planes.findIndex((gridPlane) => (gridPlane?.grids ?? []).some((nestedGridDto) => gridIsCommand(nestedGridDto, customName)));
+    const planesIndex = planes.findIndex((gridPlane) => (gridPlane?.grids ?? []).some((nestedGridDto) => gridIsCommand(nestedGridDto, controlName)));
     if (planesIndex !== -1) {
       planes[planesIndex] = null;
       return true;
@@ -202,9 +202,9 @@ export function gridRemoveCommand(gridDto: GridDto, customName: string): boolean
   return false;
 }
 
-/** Walks gridDto and every GridDto nested under it (via gridPlaneGrids) for the first one whose own command matches customName. */
-export function gridFindCommand(gridDto: GridDto, customName: string): GridDto | undefined {
-  return gridPlaneGrids({ grids: [gridDto] }).find((nestedGridDto) => gridIsCommand(nestedGridDto, customName));
+/** Walks gridDto and every GridDto nested under it (via gridPlaneGrids) for the first one whose own command matches controlName. */
+export function gridFindCommand(gridDto: GridDto, controlName: string): GridDto | undefined {
+  return gridPlaneGrids({ grids: [gridDto] }).find((nestedGridDto) => gridIsCommand(nestedGridDto, controlName));
 }
 
 /**
@@ -369,8 +369,8 @@ export function gridFilterMultiLoad<T extends object>(incomingGridDto: GridDto, 
   };
 }
 
-export function gridIsCommand(gridDto: GridDto, customName: string): boolean {
-  return gridDto.command?.commandEnum === GridCommandEnum.CustomButtonClick && gridDto.command.customName === customName;
+export function gridIsCommand(gridDto: GridDto, controlName: string): boolean {
+  return gridDto.command?.commandEnum === GridCommandEnum.Control && gridDto.command.controlName === controlName;
 }
 
 export function gridCommandSortClick(gridDto: GridDto): void {
@@ -403,7 +403,7 @@ export function gridSelectedMultiRowKeys(gridDto: GridDto): string[] {
 
 /** Enables the DeleteMulti button if one or more rows are selected. */
 export async function gridPatchDeleteMulti(request: Request, gridDto: GridDto): Promise<GridDto> {
-  return { patches: [{ patchEnum: GridPatchEnum.Button, name: 'DeleteMulti', isDisabled: !gridIsAnySelectedMulti(gridDto) } satisfies GridPatchDto] };
+  return { patches: [{ patchEnum: GridPatchEnum.Control, name: 'DeleteMulti', isDisabled: !gridIsAnySelectedMulti(gridDto) } satisfies GridPatchDto] };
 }
 
 /**
@@ -446,10 +446,10 @@ export function gridLoadLookupMulti(
   const buttonRow: GridRowDto = {
     cells: [
       {
-        cellEnum: GridCellEnum.Custom,
-        customs: [
-          { text: 'Ok', customEnum: GridCustomEnum.Ok },
-          { text: 'Cancel', customEnum: GridCustomEnum.Cancel },
+        cellEnum: GridCellEnum.Control,
+        controls: [
+          { text: 'Ok', controlEnum: GridControlEnum.ButtonOk },
+          { text: 'Cancel', controlEnum: GridControlEnum.ButtonCancel },
         ],
       },
     ],

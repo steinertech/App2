@@ -111,9 +111,9 @@ async function gridProjectLoad(request: Request, gridDto: GridDto): Promise<Grid
   );
 }
 
-/** Row Switch button (GridCommandEnum.CustomButtonClick 'Switch'): switches the user to the project of the row (by its rowKey). Membership check: only a project of the user's own projectsLoad (rowKeys come from App.Web, so may be tampered with); throws otherwise. */
+/** Row Switch button (GridCommandEnum.Control 'Switch'): switches the user to the project of the row (by its rowKey). Membership check: only a project of the user's own projectsLoad (rowKeys come from App.Web, so may be tampered with); throws otherwise. */
 async function projectSwitch(request: Request, gridDto: GridDto): Promise<void> {
-  if (gridDto.command?.commandEnum !== GridCommandEnum.CustomButtonClick || gridDto.command.customName !== 'Switch') {
+  if (gridDto.command?.commandEnum !== GridCommandEnum.Control || gridDto.command.controlName !== 'Switch') {
     return;
   }
   const rowIndex = gridDto.command.rowIndex;

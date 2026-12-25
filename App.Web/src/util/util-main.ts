@@ -4,7 +4,7 @@ import type { ApiResponseDto } from '../../../App.Server/dto/shared/api-response
 import type { ApiRequestDto } from '../../../App.Server/dto/shared/api-request-dto.ts';
 import { languageFromPathname } from './util-i18n.ts';
 
-export const VERSION_CLIENT = '1.24';
+export const VERSION_CLIENT = '1.25';
 
 /** Base path of every apiFetch call; App.Web/vercel.json rewrites /api/* to the deployed App.Server. */
 const apiUrl = '/api/';
