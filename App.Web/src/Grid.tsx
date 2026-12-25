@@ -223,7 +223,7 @@ function gridCellContent(
   onControlTextChange: (gridControl: GridControlDto, textModified: string) => void,
   onTextChange: (gridCell: GridCellDto, textModified: string) => void,
   onSelectMultiChange: (rowIndex: number, checked: boolean) => void,
-  isSelectedMulti: boolean[],
+  selectedMultis: boolean[],
   pathSegments: GridPathSegmentDto[],
   onBarClick: (commandEnum: GridCommandEnum) => void,
   onPageChange: (statePage: GridStatePage) => void,
@@ -246,7 +246,7 @@ function gridCellContent(
       <input
         key={gridVersion}
         type="text"
-        placeholder={gridCell.placeHolder}
+        placeholder={gridCell.placeholder}
         defaultValue={gridCell.text}
         onChange={(event) => onTextChange(gridCell, event.target.value)}
         className="w-full"
@@ -258,7 +258,7 @@ function gridCellContent(
       <input
         key={`search-${gridCell.columnName ?? ''}`}
         type="text"
-        placeholder={gridCell.placeHolder}
+        placeholder={gridCell.placeholder}
         defaultValue={(gridCell.columnName !== undefined ? filters[gridCell.columnName] : undefined) ?? gridCell.text}
         onChange={(event) => onSearchChange(gridCell, event.target.value)}
         className="w-full"
@@ -298,7 +298,7 @@ function gridCellContent(
       <span className="flex items-center gap-2">
         <input
           type="checkbox"
-          checked={isSelectedMulti[rowIndex] ?? false}
+          checked={selectedMultis[rowIndex] ?? false}
           onChange={(event) => onSelectMultiChange(rowIndex, event.target.checked)}
         />
         <span className="flex-1">{content}</span>
@@ -326,14 +326,14 @@ function GridContent({ path }: GridProps) {
   const [controlModifies, setControlModifies] = useState<GridControlModifyDto[]>(grid?.controlModifies ?? []);
   // Read from the store (not local state) so they follow server changes, e.g. cleared after DeleteMulti, or the first row selected by the server.
   const rowIndexSelected = grid?.state?.selectedRowIndex;
-  const isSelectedMulti = grid?.state?.isSelectedMulti ?? [];
+  const selectedMultis = grid?.state?.selectedMultis ?? [];
   const selectedColumnName = grid?.state?.selectedColumnName;
 
   const handleSelectMultiChange = async (rowIndex: number, checked: boolean) => {
-    const next = [...isSelectedMulti];
+    const next = [...selectedMultis];
     next[rowIndex] = checked;
 
-    const state = { ...grid?.state, isSelectedMulti: next };
+    const state = { ...grid?.state, selectedMultis: next };
     if (grid?.setting?.isSelectMultiPatch !== true) {
       setState(path, state);
       return;
@@ -500,7 +500,7 @@ function GridContent({ path }: GridProps) {
 
   /** Filter, sort or paging changed, so the rows shown change: clears the selected row (and column) and the multi select checkboxes. */
   const resetSelection = () => {
-    setState(path, { selectedRowIndex: undefined, selectedColumnName: undefined, isSelectedMulti: undefined });
+    setState(path, { selectedRowIndex: undefined, selectedColumnName: undefined, selectedMultis: undefined });
   };
 
   const handleHeaderClick = async (gridCell: GridCellDto) => {
@@ -670,7 +670,7 @@ function GridContent({ path }: GridProps) {
                       handleControlTextChange,
                       handleTextChange,
                       handleSelectMultiChange,
-                      isSelectedMulti,
+                      selectedMultis,
                       grid?.state?.pathSegments ?? [],
                       (commandEnum) => void handleBarClick(commandEnum),
                       (statePage) => void handlePageChange(statePage),

@@ -102,7 +102,7 @@ export function gridRenderLayoutStack<T extends DbDto>(
   const headerRows: GridRowDto[] = columns.map((column) => ({
     cells: [
       gridHeaderCell(column.columnName, gridDto.state?.sort, column.text),
-      { cellEnum: GridCellEnum.Search, columnName: column.columnName, placeHolder: 'Search' },
+      { cellEnum: GridCellEnum.Search, columnName: column.columnName, placeholder: 'Search' },
     ],
   }));
   const rows: GridRowDto[] = dtos.flatMap((dto, rowIndex) => [
@@ -170,7 +170,7 @@ const GRID_LAYOUT_TEXTS: Record<GridLayoutEnum, string> = {
  * Toolbar of gridRender: Column Chooser if config.isColumnChooser, multi select Delete (enabled if a row of the page is multi selected), and last the
  * Layout button ("Layout Table", "Layout Stack" or "Layout Form" by layoutEnum) sending GridCommandEnum.ButtonLayoutClick.
  */
-function gridRenderToolbarRow(config: GridConfigDto, isSelectedMulti: boolean[], layoutEnum: GridLayoutEnum): GridRowDto {
+function gridRenderToolbarRow(config: GridConfigDto, selectedMultis: boolean[], layoutEnum: GridLayoutEnum): GridRowDto {
   return {
     cells: [
       {
@@ -181,7 +181,7 @@ function gridRenderToolbarRow(config: GridConfigDto, isSelectedMulti: boolean[],
             text: 'Delete',
             name: 'DeleteMulti',
             controlEnum: GridControlEnum.Button,
-            isDisabled: !isSelectedMulti.some((isSelected) => isSelected),
+            isDisabled: !selectedMultis.some((isSelected) => isSelected),
           },
           { text: GRID_LAYOUT_TEXTS[layoutEnum], name: 'ButtonLayout', controlEnum: GridControlEnum.ButtonLayout } satisfies GridControlDto,
         ],
@@ -205,12 +205,12 @@ function gridRenderResult<T extends DbDto>(
 ): GridDto {
   const layoutEnum = gridLayout(gridDto.state?.layoutEnum);
   const rowKeys: string[] = dtos.map((dto) => dto._id?.toHexString() ?? '');
-  const isSelectedMulti = rowKeys.map((rowKey) => selectedMultiRowKeys.has(rowKey));
+  const selectedMultis = rowKeys.map((rowKey) => selectedMultiRowKeys.has(rowKey));
   return {
     ...gridDto,
     title: `${config.title} (Render ${new Date().toTimeString().slice(0, 8)})`,
-    tables: gridTables([gridRenderToolbarRow(config, isSelectedMulti, layoutEnum)], dataRows, barRows),
-    state: { ...gridDto.state, ...state, rowKeys, isSelectedMulti, layoutEnum },
+    tables: gridTables([gridRenderToolbarRow(config, selectedMultis, layoutEnum)], dataRows, barRows),
+    state: { ...gridDto.state, ...state, rowKeys, selectedMultis, layoutEnum },
     setting: { isSelectMultiPatch: true, ...config.setting },
   };
 }

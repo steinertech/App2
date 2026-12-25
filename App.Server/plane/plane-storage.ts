@@ -134,7 +134,7 @@ export async function planeStorageLoad(request: Request, gridPlaneDto: GridPlane
   }));
 
   const rowKeys: string[] = files.map((file) => file.fileName ?? '');
-  const isSelectedMulti = rowKeys.map((rowKey) => selectedMultiRowKeys.has(rowKey));
+  const selectedMultis = rowKeys.map((rowKey) => selectedMultiRowKeys.has(rowKey));
   const findRow = gridFindRow([...columns.map((column) => column.columnName), undefined]);
 
   // Path breadcrumb and Up button are only shown below the root folder; Upload button is always shown.
@@ -157,7 +157,7 @@ export async function planeStorageLoad(request: Request, gridPlaneDto: GridPlane
             text: 'Delete',
             name: 'DeleteMulti',
             controlEnum: GridControlEnum.Button,
-            isDisabled: !isSelectedMulti.some((isSelected) => isSelected),
+            isDisabled: !selectedMultis.some((isSelected) => isSelected),
           },
         ],
       },
@@ -175,7 +175,7 @@ export async function planeStorageLoad(request: Request, gridPlaneDto: GridPlane
   const result: GridDto = {
     ...gridDto,
     tables: gridTables([toolbarRow, toolbarRow2], [headerRow, findRow, ...fileRows], [gridBarRow()]),
-    state: { ...gridDto.state, ...fspState, rowKeys, isSelectedMulti },
+    state: { ...gridDto.state, ...fspState, rowKeys, selectedMultis },
     title: STORAGE_FILE_CONFIG.title,
     setting: STORAGE_FILE_CONFIG.setting,
   };

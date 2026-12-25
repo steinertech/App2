@@ -235,7 +235,7 @@ export async function planeDebugPropertyPatch(request: Request, gridPlaneDto: Gr
     command: undefined,
     modifies: undefined,
     planes: undefined,
-    state: { ...propertyGridDto.state, selectedRowIndex: undefined, selectedColumnName: undefined, isSelectedMulti: undefined, pageIndex: 0, sort: undefined, filters: undefined, filterMultis: undefined },
+    state: { ...propertyGridDto.state, selectedRowIndex: undefined, selectedColumnName: undefined, selectedMultis: undefined, pageIndex: 0, sort: undefined, filters: undefined, filterMultis: undefined },
   };
   if (tableGridDto.command?.commandEnum === GridCommandEnum.Select) {
     // The debug table grid keeps its selection (App.Web keeps the sent state), only the debug property grid is replaced.

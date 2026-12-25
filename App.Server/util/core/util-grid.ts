@@ -20,7 +20,7 @@ export function gridFindRow(columnNames: (string | undefined)[]): GridRowDto {
   return {
     cells: columnNames.map((columnName): GridCellDto =>
       columnName !== undefined
-        ? { cellEnum: GridCellEnum.Search, columnName, placeHolder: 'Search' }
+        ? { cellEnum: GridCellEnum.Search, columnName, placeholder: 'Search' }
         : { cellEnum: GridCellEnum.Empty },
     ),
   };
@@ -238,14 +238,14 @@ export interface GridLookupMultiRow {
 
 /**
  * Returns the rowKeys selected in the multi select lookupGridDto (see gridLoadLookupMulti): GridStateDto.custom.selectedRowKeys (the selection over all pages)
- * updated with the checkboxes of the page sent back (GridStateDto.isSelectedMulti by GridStateDto.rowKeys).
+ * updated with the checkboxes of the page sent back (GridStateDto.selectedMultis by GridStateDto.rowKeys).
  */
 export function gridLookupMultiSelected(lookupGridDto: GridDto): Set<string> {
   const selectedRowKeys = lookupGridDto.state?.custom?.selectedRowKeys;
   const result = new Set(Array.isArray(selectedRowKeys) ? selectedRowKeys.filter((rowKey): rowKey is string => typeof rowKey === 'string') : []);
-  const isSelectedMulti = lookupGridDto.state?.isSelectedMulti;
-  if (isSelectedMulti !== undefined) {
-    (lookupGridDto.state?.rowKeys ?? []).forEach((rowKey, rowIndex) => (isSelectedMulti[rowIndex] === true ? result.add(rowKey) : result.delete(rowKey)));
+  const selectedMultis = lookupGridDto.state?.selectedMultis;
+  if (selectedMultis !== undefined) {
+    (lookupGridDto.state?.rowKeys ?? []).forEach((rowKey, rowIndex) => (selectedMultis[rowIndex] === true ? result.add(rowKey) : result.delete(rowKey)));
   }
   return result;
 }
@@ -335,7 +335,7 @@ export function gridFilterMultiOk<T extends object>(gridDto: GridDto, allColumns
     pageIndex: 0,
     selectedRowIndex: undefined,
     selectedColumnName: undefined,
-    isSelectedMulti: undefined,
+    selectedMultis: undefined,
   };
 }
 
@@ -385,18 +385,18 @@ export function gridCommandSortClick(gridDto: GridDto): void {
 
   const isSortAsc = !(gridDto.state?.sort?.isSortAsc ?? false);
   // Sort changed: back to the first page, with no row selected.
-  gridDto.state = { ...gridDto.state, sort: { columnName, isSortAsc }, pageIndex: 0, selectedRowIndex: undefined, selectedColumnName: undefined, isSelectedMulti: undefined };
+  gridDto.state = { ...gridDto.state, sort: { columnName, isSortAsc }, pageIndex: 0, selectedRowIndex: undefined, selectedColumnName: undefined, selectedMultis: undefined };
 }
 
-/** Returns true if one or more GridStateDto.isSelectedMulti entries are true. */
+/** Returns true if one or more GridStateDto.selectedMultis entries are true. */
 export function gridIsAnySelectedMulti(gridDto: GridDto): boolean {
-  return (gridDto.state?.isSelectedMulti ?? []).some((isSelected) => isSelected === true);
+  return (gridDto.state?.selectedMultis ?? []).some((isSelected) => isSelected === true);
 }
 
-/** Returns the GridStateDto.rowKeys of the rows whose GridStateDto.isSelectedMulti entry is true. */
+/** Returns the GridStateDto.rowKeys of the rows whose GridStateDto.selectedMultis entry is true. */
 export function gridSelectedMultiRowKeys(gridDto: GridDto): string[] {
   const rowKeys = gridDto.state?.rowKeys ?? [];
-  return (gridDto.state?.isSelectedMulti ?? [])
+  return (gridDto.state?.selectedMultis ?? [])
     .map((isSelected, rowIndex) => (isSelected ? rowKeys[rowIndex] : undefined))
     .filter((rowKey): rowKey is string => rowKey !== undefined);
 }
@@ -461,7 +461,7 @@ export function gridLoadLookupMulti(
       ...lookupState.state,
       ...fspState,
       rowKeys,
-      isSelectedMulti: rowKeys.map((rowKey) => selected.has(rowKey)),
+      selectedMultis: rowKeys.map((rowKey) => selected.has(rowKey)),
       custom: { ...lookupState.state?.custom, ...custom, selectedRowKeys: [...selected] },
     },
     title,

@@ -184,7 +184,7 @@ export function GridStoreProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const sendPatch = useCallback(async (path: number[], override: GridOverride): Promise<GridPlaneDto> => {
-    // Keep the new state (e.g. isSelectedMulti) on the loaded grid so later commands like Reload or Save send it too.
+    // Keep the new state (e.g. selectedMultis) on the loaded grid so later commands like Reload or Save send it too.
     if (override.state !== undefined) {
       setState(path, override.state);
     }

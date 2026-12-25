@@ -208,7 +208,7 @@ async function gridContentViewSelectPatch(request: Request, gridDtos: GridDto[],
         command: undefined,
         modifies: undefined,
         planes: undefined,
-        state: { ...gridDto.state, selectedRowIndex: undefined, selectedColumnName: undefined, isSelectedMulti: undefined, pageIndex: 0, sort: undefined, filters: undefined, filterMultis: undefined },
+        state: { ...gridDto.state, selectedRowIndex: undefined, selectedColumnName: undefined, selectedMultis: undefined, pageIndex: 0, sort: undefined, filters: undefined, filterMultis: undefined },
       };
       const detail = await gridContentViewDetail(request, masterDetails, band, gridDtosCurrent, gridBands);
       const grid = await gridContentViewLoad(request, gridDtoSelect, band, masterBandNames.has(band.name), detail);
@@ -275,7 +275,7 @@ async function gridContentFormLoad(request: Request, gridDto: GridDto, band: Con
     }
     return dynamic !== undefined
       ? { cellEnum: GridCellEnum.Edit, text: gridCellText(dynamic.values?.[name], {}), rowIndex, columnName: name }
-      : { cellEnum: GridCellEnum.Edit, placeHolder: 'New', rowIndex, columnName: name, isNew: true };
+      : { cellEnum: GridCellEnum.Edit, placeholder: 'New', rowIndex, columnName: name, isNew: true };
   };
 
   const tableName = gridContentViewTableName(band);

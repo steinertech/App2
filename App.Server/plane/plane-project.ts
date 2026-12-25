@@ -82,7 +82,7 @@ export async function planeProjectPatch(request: Request, gridPlaneDto: GridPlan
       command: undefined,
       modifies: undefined,
       planes: undefined,
-      state: { ...projectUserGridDto.state, selectedRowIndex: undefined, selectedColumnName: undefined, isSelectedMulti: undefined, pageIndex: 0, sort: undefined, filters: undefined, filterMultis: undefined },
+      state: { ...projectUserGridDto.state, selectedRowIndex: undefined, selectedColumnName: undefined, selectedMultis: undefined, pageIndex: 0, sort: undefined, filters: undefined, filterMultis: undefined },
     };
     const grid = await gridProjectUserLoad(request, projectUserGridDtoSelect, projectName);
     return { ...gridPlaneDto, grids: [{}, { patches: [{ patchEnum: GridPatchEnum.Grid, grid } satisfies GridPatchDto] }] };

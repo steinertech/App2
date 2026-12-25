@@ -236,7 +236,7 @@ async function gridDesignBandLoad(request: Request, gridDto: GridDto): Promise<G
 
   // rowKey is the _id (ObjectId hex), since name is not sent to App.Web.
   const rowKeys: string[] = bands.map((band) => band._id?.toHexString() ?? '');
-  const isSelectedMulti = rowKeys.map((rowKey) => selectedMultiRowKeys.has(rowKey));
+  const selectedMultis = rowKeys.map((rowKey) => selectedMultiRowKeys.has(rowKey));
   const findRow = gridFindRow([...columns.map((column) => column.columnName), undefined]);
 
   const toolbarRow: GridRowDto = {
@@ -248,7 +248,7 @@ async function gridDesignBandLoad(request: Request, gridDto: GridDto): Promise<G
             text: 'Delete',
             name: 'DeleteMulti',
             controlEnum: GridControlEnum.Button,
-            isDisabled: !isSelectedMulti.some((isSelected) => isSelected),
+            isDisabled: !selectedMultis.some((isSelected) => isSelected),
           },
         ],
       },
@@ -259,7 +259,7 @@ async function gridDesignBandLoad(request: Request, gridDto: GridDto): Promise<G
     ...gridDto,
     title: DESIGN_BAND_CONFIG.title,
     tables: gridTables([toolbarRow], [headerRow, findRow, ...rows], [gridBarRow()]),
-    state: { ...gridDto.state, ...fspState, rowKeys, isSelectedMulti },
+    state: { ...gridDto.state, ...fspState, rowKeys, selectedMultis },
     setting: DESIGN_BAND_CONFIG.setting,
   };
 
@@ -418,7 +418,7 @@ export async function planeDesignPatch(request: Request, gridPlaneDto: GridPlane
     command: undefined,
     modifies: undefined,
     planes: undefined,
-    state: { ...propertyGridDto.state, selectedRowIndex: undefined, selectedColumnName: undefined, isSelectedMulti: undefined, pageIndex: 0, sort: undefined, filters: undefined, filterMultis: undefined },
+    state: { ...propertyGridDto.state, selectedRowIndex: undefined, selectedColumnName: undefined, selectedMultis: undefined, pageIndex: 0, sort: undefined, filters: undefined, filterMultis: undefined },
   };
   if (gridDto.command?.commandEnum === GridCommandEnum.Select) {
     // The incoming state carries selected and the rowKeys of the loaded rows.

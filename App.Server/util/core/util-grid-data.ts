@@ -223,7 +223,7 @@ export function gridDataNew(gridDto: GridDto, columns: GridConfigColumnDto[], ne
       const newValue = column.columnName !== undefined ? newValues?.[column.columnName] : undefined;
       return newValue !== undefined
         ? { cellEnum: GridCellEnum.Label, text: newValue, columnName: column.columnName, rowIndex, isNew: true }
-        : { cellEnum: GridCellEnum.Edit, columnName: column.columnName, placeHolder: 'New', rowIndex, isNew: true };
+        : { cellEnum: GridCellEnum.Edit, columnName: column.columnName, placeholder: 'New', rowIndex, isNew: true };
     }),
   };
 
