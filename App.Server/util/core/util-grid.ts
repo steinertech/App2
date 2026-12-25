@@ -1,12 +1,15 @@
-import { GRID_PAGE_ROW_COUNT_DEFAULT, GRID_PAGE_ROW_COUNT_MAX, GRID_PLANE_INDEX_LOOKUP, GridCellDto, GridCellEnum, GridCommandEnum, GridControlEnum, GridDto, GridPatchDto, GridPatchEnum, GridPlaneDto, gridPlaneGrids, GridRowDto, GridSortDto, GridStateDto, GridTableDto } from '../../dto/shared/grid-dto.js';
+import { GRID_PAGE_ROW_COUNT_DEFAULT, GRID_PAGE_ROW_COUNT_MAX, GRID_PLANE_INDEX_LOOKUP, GRID_TABLE_INDEX_BAR, GRID_TABLE_INDEX_DATA, GRID_TABLE_INDEX_FOOTER, GRID_TABLE_INDEX_TOOLBAR, GridCellDto, GridCellEnum, GridCommandEnum, GridControlEnum, GridDto, GridPatchDto, GridPatchEnum, GridPlaneDto, gridPlaneGrids, GridRowDto, GridSortDto, GridStateDto, GridTableDto } from '../../dto/shared/grid-dto.js';
 import { titleCase } from './util-main.js';
 import { GridConfigColumnDto, GridConfigTypeEnum } from '../../dto/grid-config-dto.js';
 
 /** Returns GridDto.tables: tables[0] toolbarRows, tables[1] dataRows, tables[2] barRows and, if given, tables[3] footerRows (e.g. a dialog's Ok and Cancel buttons). */
 export function gridTables(toolbarRows: GridRowDto[], dataRows: GridRowDto[], barRows: GridRowDto[] = [], footerRows?: GridRowDto[]): GridTableDto[] {
-  const result = [{ rows: toolbarRows }, { rows: dataRows }, { rows: barRows }];
+  const result: GridTableDto[] = [];
+  result[GRID_TABLE_INDEX_TOOLBAR] = { rows: toolbarRows };
+  result[GRID_TABLE_INDEX_DATA] = { rows: dataRows };
+  result[GRID_TABLE_INDEX_BAR] = { rows: barRows };
   if (footerRows !== undefined) {
-    result.push({ rows: footerRows });
+    result[GRID_TABLE_INDEX_FOOTER] = { rows: footerRows };
   }
   return result;
 }

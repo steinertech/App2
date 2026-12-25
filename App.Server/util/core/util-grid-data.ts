@@ -1,4 +1,4 @@
-import { GRID_PLANE_INDEX_DIALOG, GridCellDto, GridCellEnum, GridCommandEnum, GridControlEnum, GridDto, GridRowDto } from '../../dto/shared/grid-dto.js';
+import { GRID_PLANE_INDEX_DIALOG, GRID_TABLE_INDEX_DATA, GridCellDto, GridCellEnum, GridCommandEnum, GridControlEnum, GridDto, GridRowDto } from '../../dto/shared/grid-dto.js';
 import { GridConfigColumnDto, GridConfigDto } from '../../dto/grid-config-dto.js';
 import { DbDto } from '../../dto/db/db-dto.js';
 import { dbDelete, dbInsert, dbLoad, dbLoadByIds, dbUpdate } from './util-db.js';
@@ -211,7 +211,7 @@ export function gridDataDeleteConfirm(rowKeys: unknown): GridDto {
  * content view detail grid, set by its Save insert) is a label with its value instead.
  */
 export function gridDataNew(gridDto: GridDto, columns: GridConfigColumnDto[], newValues?: Record<string, string>): void {
-  const dataTable = gridDto.tables?.[1];
+  const dataTable = gridDto.tables?.[GRID_TABLE_INDEX_DATA];
   if (dataTable === undefined) {
     return;
   }

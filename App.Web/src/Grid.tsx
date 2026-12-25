@@ -20,6 +20,7 @@ import {
   GRID_PAGE_ROW_COUNT_DEFAULT,
   GRID_PAGE_ROW_COUNTS,
   GRID_PLANE_INDEX_LOOKUP,
+  GRID_TABLE_INDEX_DATA,
 } from '../../App.Server/dto/shared/grid-dto.ts';
 import type { StorageUploadCollectionDto } from '../../App.Server/dto/shared/storage-upload-dto.ts';
 
@@ -552,7 +553,7 @@ function GridContent({ path }: GridProps) {
   // rowIndex of every (not new) data row of the current page, in display order.
   const rowIndexes = [
     ...new Set(
-      (gridTables[1]?.rows ?? []).flatMap((gridRow) =>
+      (gridTables[GRID_TABLE_INDEX_DATA]?.rows ?? []).flatMap((gridRow) =>
         (gridRow.cells ?? []).filter((gridCell) => gridCell.rowIndex !== undefined && gridCell.isNew !== true).map((gridCell) => gridCell.rowIndex as number),
       ),
     ),
