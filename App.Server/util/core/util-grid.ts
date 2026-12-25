@@ -1,22 +1,22 @@
-import { GRID_PAGE_ROW_COUNT_DEFAULT, GRID_PAGE_ROW_COUNT_MAX, GRID_PLANE_INDEX_LOOKUP, GRID_TABLE_INDEX_BAR, GRID_TABLE_INDEX_DATA, GRID_TABLE_INDEX_FOOTER, GRID_TABLE_INDEX_TOOLBAR, GridCellDto, GridCellEnum, GridCommandEnum, GridControlEnum, GridDto, GridPatchDto, GridPatchEnum, GridPlaneDto, gridPlaneGrids, GridRowDto, GridSortDto, GridStateDto, GridTableDto } from '../../dto/shared/grid-dto.js';
+import { GRID_PAGE_ROW_COUNT_DEFAULT, GRID_PAGE_ROW_COUNT_MAX, GRID_PLANE_INDEX_LOOKUP, GRID_TABLE_INDEX_NAVIGATOR, GRID_TABLE_INDEX_DATA, GRID_TABLE_INDEX_FOOTER, GRID_TABLE_INDEX_TOOLBAR, GridCellDto, GridCellEnum, GridCommandEnum, GridControlEnum, GridDto, GridPatchDto, GridPatchEnum, GridPlaneDto, gridPlaneGrids, GridRowDto, GridSortDto, GridStateDto, GridTableDto } from '../../dto/shared/grid-dto.js';
 import { titleCase } from './util-main.js';
 import { GridConfigColumnDto, GridConfigTypeEnum } from '../../dto/grid-config-dto.js';
 
-/** Returns GridDto.tables: tables[0] toolbarRows, tables[1] dataRows, tables[2] barRows and, if given, tables[3] footerRows (e.g. a dialog's Ok and Cancel buttons). */
-export function gridTables(toolbarRows: GridRowDto[], dataRows: GridRowDto[], barRows: GridRowDto[] = [], footerRows?: GridRowDto[]): GridTableDto[] {
+/** Returns GridDto.tables: tables[0] toolbarRows, tables[1] dataRows, tables[2] navigatorRows and, if given, tables[3] footerRows (e.g. a dialog's Ok and Cancel buttons). */
+export function gridTables(toolbarRows: GridRowDto[], dataRows: GridRowDto[], navigatorRows: GridRowDto[] = [], footerRows?: GridRowDto[]): GridTableDto[] {
   const result: GridTableDto[] = [];
   result[GRID_TABLE_INDEX_TOOLBAR] = { rows: toolbarRows };
   result[GRID_TABLE_INDEX_DATA] = { rows: dataRows };
-  result[GRID_TABLE_INDEX_BAR] = { rows: barRows };
+  result[GRID_TABLE_INDEX_NAVIGATOR] = { rows: navigatorRows };
   if (footerRows !== undefined) {
     result[GRID_TABLE_INDEX_FOOTER] = { rows: footerRows };
   }
   return result;
 }
 
-/** Row with a GridControlEnum.Bar (Reload, Save and New buttons). Goes into GridDto.tables[2] (see gridTables). */
-export function gridBarRow(): GridRowDto {
-  return { cells: [{ cellEnum: GridCellEnum.Control, controls: [{ name: 'Bar', controlEnum: GridControlEnum.Bar }] }] };
+/** Row with a GridControlEnum.Navigator (Reload, Save and New buttons). Goes into GridDto.tables[2] (see gridTables). */
+export function gridNavigatorRow(): GridRowDto {
+  return { cells: [{ cellEnum: GridCellEnum.Control, controls: [{ name: 'Navigator', controlEnum: GridControlEnum.Navigator }] }] };
 }
 
 export function gridFindRow(columnNames: (string | undefined)[]): GridRowDto {
@@ -459,7 +459,7 @@ export function gridLoadLookupMulti(
   };
   const rowKeys = pageRows.map((pageRow) => pageRow.rowKey);
   return {
-    tables: gridTables([], [headerRow, findRow, ...rows], [gridBarRow()], [buttonRow]),
+    tables: gridTables([], [headerRow, findRow, ...rows], [gridNavigatorRow()], [buttonRow]),
     state: {
       ...lookupState.state,
       ...fspState,

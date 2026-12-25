@@ -3,7 +3,7 @@ import { GridCellDto, GridCellEnum, GridCommandEnum, GridDto, GridPatchDto, Grid
 import { debugContentLoad, debugContentLoadByIds, debugPropertyLoadByOwners, debugPropertyUpdate, debugPropertyInsert, gridDebugPropertyName } from '../util/db/util-debug-property.js';
 import { DebugContentDto, DebugPropertyDto } from '../dto/db/debug-property-dto.js';
 import { GridConfigColumnDto, GridConfigTypeEnum, GridConfigDto } from '../dto/grid-config-dto.js';
-import { gridBarRow, gridCellText, gridColumnChooserLoad, gridColumns, gridFilterMultiLoad, gridFilterMultiOk, gridFindRow, gridFsp, gridHeaderCell, gridLookupSet, gridPatchDeleteMulti, gridTables } from '../util/core/util-grid.js';
+import { gridNavigatorRow, gridCellText, gridColumnChooserLoad, gridColumns, gridFilterMultiLoad, gridFilterMultiOk, gridFindRow, gridFsp, gridHeaderCell, gridLookupSet, gridPatchDeleteMulti, gridTables } from '../util/core/util-grid.js';
 import { gridDataLoad, gridDataNew, gridDataSaveInsert, gridDataSaveUpdate } from '../util/core/util-grid-data.js';
 import { indexToColumnNameExcel } from '../util/core/util-main.js';
 
@@ -116,7 +116,7 @@ async function gridDebugPropertyLoad(request: Request, gridDto: GridDto, owners:
   const result: GridDto = {
     ...gridDto,
     title: DEBUG_PROPERTY_CONFIG.title,
-    tables: gridTables([], [headerRow, findRow, ...rows], [gridBarRow()]),
+    tables: gridTables([], [headerRow, findRow, ...rows], [gridNavigatorRow()]),
     state: { ...gridDto.state, ...fspState, rowKeys },
     setting: DEBUG_PROPERTY_CONFIG.setting,
   };

@@ -7,7 +7,7 @@ import { DesignMasterDetailDto } from '../dto/db/design-master-detail-dto.js';
 import { designMasterDetailBands, designMasterDetailLoad } from '../util/db/util-design-master-detail.js';
 import { dynamicInsert, dynamicLoad, dynamicLoadByIds, dynamicUpdate } from '../util/db/util-dynamic.js';
 import { indexToColumnNameExcel } from '../util/core/util-main.js';
-import { gridBarRow, gridCellText, gridFsp, gridHeaderCell, gridTables } from '../util/core/util-grid.js';
+import { gridNavigatorRow, gridCellText, gridFsp, gridHeaderCell, gridTables } from '../util/core/util-grid.js';
 import { gridDataSaveInsert, gridDataSaveUpdate } from '../util/core/util-grid-data.js';
 import { designFormCount } from './plane-design.js';
 import { gridDynamicDataColumn, gridDynamicDataColumnChooserLoad, gridDynamicDataFilterMultiLoad, gridDynamicDataLoad } from './plane-dynamic.js';
@@ -245,7 +245,7 @@ async function gridContentViewPatch(request: Request, gridDtos: GridDto[], gridI
  * Builds the grid of the Form band band: ColumnCount header columns (named A, B, C, ... by indexToColumnNameExcel) and RowCount rows (each cell the FieldName property
  * of that cell of band, "Cell" if missing or empty), each followed by a row of their values (a text box with the value of that FieldName of the DynamicDto row, the label
  * "Empty" if the cell has no FieldName), repeated for each DynamicDto row of the current page (every cell's rowIndex is that row's index on the page), the counts
- * clamped by designFormCount, followed by the bar (New, Save, Reload and pager). The pager pages the DynamicDto rows of the band's TableName (all rows if empty, like the
+ * clamped by designFormCount, followed by the navigator (New, Save, Reload and pager). The pager pages the DynamicDto rows of the band's TableName (all rows if empty, like the
  * Data grid of the "dynamic" plane), only those of detail's rowFilter (all if undefined). Like the Debug Data grid (gridDataNew), New appends one empty form repetition
  * (isNew text boxes, rowIndex after the page's rows; a FieldName of detail's newValues a label with its master value instead), and Save writes the modified text boxes
  * into their DynamicDto rows and inserts the new repetitions as DynamicDto rows with that TableName and detail's newValues.
@@ -311,10 +311,10 @@ async function gridContentFormLoad(request: Request, gridDto: GridDto, band: Con
   // rowKey is the _id (ObjectId hex) of the form repetition's dynamic row, its rowIndex being the index into rowKeys.
   const rowKeys: string[] = pageDynamics.map((dynamic) => dynamic._id?.toHexString() ?? '');
 
-  // Command (e.g. New or Save of the bar) is transient: not sent back, so it isn't re-processed on a later request. context (the band name) is kept.
+  // Command (e.g. New or Save of the navigator) is transient: not sent back, so it isn't re-processed on a later request. context (the band name) is kept.
   const isForm = columnNames.length > 0 && rowCount > 0;
   return {
-    tables: gridTables([], isForm ? [headerRow, ...rows] : [], [gridBarRow()]),
+    tables: gridTables([], isForm ? [headerRow, ...rows] : [], [gridNavigatorRow()]),
     state: { ...fspState, selectedRowIndex: isForm ? fspState.selectedRowIndex : undefined, rowKeys, context: gridDto.state?.context },
   };
 }

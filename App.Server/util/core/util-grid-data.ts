@@ -24,7 +24,7 @@ export interface GridDataConfig<T extends DbDto> extends GridConfigDto {
 }
 
 /**
- * Builds a data grid of all documents of type, rendered by gridRender (toolbar, header, find row, one row per document of the page, bar). Handles Delete and
+ * Builds a data grid of all documents of type, rendered by gridRender (toolbar, header, find row, one row per document of the page, navigator). Handles Delete and
  * DeleteMulti (gridDataDelete), Save (gridDataSaveUpdate, gridDataSaveInsert, written by config.save), New (gridDataNew), Column Chooser Ok and Filter Multi
  * Ok; the lookup (planes[0]) is the Column Chooser or Filter Multi kept open.
  */

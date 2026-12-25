@@ -40,7 +40,7 @@ const DESIGN_MASTER_DETAIL_CONFIG: GridConfigDto = {
 
 /**
  * Builds the Design Master Detail grid like the design band grid: row Delete and multi select Delete (toolbar DeleteMulti) with the same confirmation dialog
- * (gridDataDeleteConfirm), and the bar (New, Save, Reload, pager). No other grid depends on it.
+ * (gridDataDeleteConfirm), and the navigator (New, Save, Reload, pager). No other grid depends on it.
  */
 export async function gridDesignMasterDetailLoad(request: Request, gridDto: GridDto): Promise<GridDto> {
   return gridDataLoad<DesignMasterDetailDto>(request, 'DesignMasterDetailDto', gridDto, {

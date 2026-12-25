@@ -2,7 +2,7 @@ import { GridCellDto, GridCellEnum, GridCommandEnum, GridControlEnum, GridDto, G
 import { dynamicColumnNameLoad, dynamicInsert, dynamicLoad, dynamicTableLoad, dynamicUpdate } from '../util/db/util-dynamic.js';
 import { DynamicDto, DynamicTableNameDto } from '../dto/db/dynamic-dto.js';
 import { GridConfigColumnDto, GridConfigTypeEnum, GridConfigDto } from '../dto/grid-config-dto.js';
-import { gridBarRow, gridCellText, gridCellValue, gridColumnChooserLoad, gridColumnChooserOk, gridColumns, gridFilterMultiLoad, gridFilterMultiOk, gridFindRow, gridFsp, gridHeaderCell, gridLookupSet, gridRowValue, gridTables } from '../util/core/util-grid.js';
+import { gridNavigatorRow, gridCellText, gridCellValue, gridColumnChooserLoad, gridColumnChooserOk, gridColumns, gridFilterMultiLoad, gridFilterMultiOk, gridFindRow, gridFsp, gridHeaderCell, gridLookupSet, gridRowValue, gridTables } from '../util/core/util-grid.js';
 import { gridDataNew, gridDataSaveInsert, gridDataSaveUpdate } from '../util/core/util-grid-data.js';
 
 const DYNAMIC_TABLE_NAME_CONFIG: GridConfigDto = {
@@ -98,7 +98,7 @@ async function gridDynamicLoad(request: Request, gridDto: GridDto): Promise<Grid
   const result: GridDto = {
     ...gridDto,
     title: DYNAMIC_TABLE_NAME_CONFIG.title,
-    tables: gridTables([], [headerRow, findRow, ...rows], [gridBarRow()]),
+    tables: gridTables([], [headerRow, findRow, ...rows], [gridNavigatorRow()]),
     state: { ...gridDto.state, ...fspState, rowKeys },
     setting: DYNAMIC_TABLE_NAME_CONFIG.setting,
   };
@@ -168,7 +168,7 @@ export async function gridDynamicDataLoad(
   const result: GridDto = {
     ...gridDto,
     title: DYNAMIC_DATA_CONFIG.title,
-    tables: gridTables(toolbarRows, [headerRow, findRow, ...rows], [gridBarRow()]),
+    tables: gridTables(toolbarRows, [headerRow, findRow, ...rows], [gridNavigatorRow()]),
     state: { ...gridDto.state, ...fspState, rowKeys },
   };
 

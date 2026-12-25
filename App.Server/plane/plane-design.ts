@@ -5,7 +5,7 @@ import { PropertyDto } from '../dto/db/property-dto.js';
 import { ContentBandEnum } from '../dto/shared/content-dto.js';
 import { GridConfigTypeEnum, GridConfigDto } from '../dto/grid-config-dto.js';
 import { indexToColumnNameExcel } from '../util/core/util-main.js';
-import { GridLookupMultiRow, gridBarRow, gridCellText, gridColumns, gridFilterMultiLoad, gridFilterMultiOk, gridFindRow, gridFsp, gridHeaderCell, gridIsCommand, gridLoadLookupMulti, gridLookup, gridLookupMultiSelected, gridLookupSet, gridPatchDeleteMulti, gridSelectedMultiRowKeys, gridTables } from '../util/core/util-grid.js';
+import { GridLookupMultiRow, gridNavigatorRow, gridCellText, gridColumns, gridFilterMultiLoad, gridFilterMultiOk, gridFindRow, gridFsp, gridHeaderCell, gridIsCommand, gridLoadLookupMulti, gridLookup, gridLookupMultiSelected, gridLookupSet, gridPatchDeleteMulti, gridSelectedMultiRowKeys, gridTables } from '../util/core/util-grid.js';
 import { gridDataDelete, gridDataNew, gridDataSaveInsert, gridDataSaveUpdate } from '../util/core/util-grid-data.js';
 import { gridDesignMasterDetailFilterMultiLoad, gridDesignMasterDetailLoad } from './plane-design-master-detail.js';
 import { gridDynamicDataColumns } from './plane-dynamic.js';
@@ -258,7 +258,7 @@ async function gridDesignBandLoad(request: Request, gridDto: GridDto): Promise<G
   const result: GridDto = {
     ...gridDto,
     title: DESIGN_BAND_CONFIG.title,
-    tables: gridTables([toolbarRow], [headerRow, findRow, ...rows], [gridBarRow()]),
+    tables: gridTables([toolbarRow], [headerRow, findRow, ...rows], [gridNavigatorRow()]),
     state: { ...gridDto.state, ...fspState, rowKeys, selectedMultis },
     setting: DESIGN_BAND_CONFIG.setting,
   };
@@ -386,7 +386,7 @@ async function gridDesignBandFormPropertyLoad(request: Request, gridDto: GridDto
   const result: GridDto = {
     ...gridDto,
     title: DESIGN_PROPERTY_CONFIG.title,
-    tables: gridTables([], [headerRow, findRow, ...rows], [gridBarRow()]),
+    tables: gridTables([], [headerRow, findRow, ...rows], [gridNavigatorRow()]),
     state: { ...gridDto.state, ...fspState, rowKeys },
     setting: DESIGN_PROPERTY_CONFIG.setting,
   };

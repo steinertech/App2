@@ -2,7 +2,7 @@ import { GridCellDto, GridCellEnum, GridCommandEnum, GridDto, GridPatchDto, Grid
 import { schemaLoad, schemaUpdate, schemaInsert } from '../util/db/util-schema.js';
 import { SchemaDto } from '../dto/db/schema-dto.js';
 import { GridConfigColumnDto, GridConfigTypeEnum, GridConfigDto } from '../dto/grid-config-dto.js';
-import { gridBarRow, gridCellText, gridColumns, gridFilterMultiLoad, gridFilterMultiOk, gridFindRow, gridFsp, gridHeaderCell, gridLookupSet, gridTables } from '../util/core/util-grid.js';
+import { gridNavigatorRow, gridCellText, gridColumns, gridFilterMultiLoad, gridFilterMultiOk, gridFindRow, gridFsp, gridHeaderCell, gridLookupSet, gridTables } from '../util/core/util-grid.js';
 import { gridDataNew, gridDataSaveInsert, gridDataSaveUpdate } from '../util/core/util-grid-data.js';
 
 const SCHEMA_CONFIG: GridConfigDto = {
@@ -49,7 +49,7 @@ export async function planeSchemaLoad(request: Request, gridPlaneDto: GridPlaneD
   const result: GridDto = {
     ...gridDto,
     title: SCHEMA_CONFIG.title,
-    tables: gridTables([], [headerRow, findRow, ...rows], [gridBarRow()]),
+    tables: gridTables([], [headerRow, findRow, ...rows], [gridNavigatorRow()]),
     state: { ...gridDto.state, ...fspState, rowKeys },
   };
 

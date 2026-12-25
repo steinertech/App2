@@ -12,10 +12,10 @@ Always call the backend through `apiFetch<T>(path, data?, init?)` (`src/util/uti
 
 App wide state (progress counter, alert list, session with `isSignIn`) is a React Context: `AppStateProvider` (`src/AppState.tsx`) wraps `<Routes>` in `AppRoutes.tsx` (above the two `Layout`s, so it survives a language switch); components read it with `useAppState()` (`NavState` shows session, progress bar and top alert; `Nav` uses `isSignIn` for the links and "Sign Out"/"Sign In" right of the language switch; Sign Up is linked from the Sign In page). The plain functions of `util-main.ts` (`apiFetch`, `addAlert`, `addProgress`, `redirect`) reach the provider through the `AppStateBridge` it registers in a layout effect (before the pages' mount effects run); no window events. The provider fetches `/api/user` (`Session`) on mount and again when `apiFetch` gets a response with `isSessionChanged` (set server side by `sessionChangedSet(request)` in `signIn`, `signOut` and `userProject`): call it wherever the backend changes the session, the client never refreshes the session itself. User calls go through `userRequest(dto)` in `AppState.tsx`.
 
-## Styles and grid Bar
+## Styles and grid Navigator
 Shared Tailwind class strings live as constants in `src/style.ts`; reuse them instead of repeating class lists inline.
 
-`Grid.tsx` renders one `<table>` per `GridDto.tables` entry. `GridControlEnum.Bar` (`gridControlContent`) is a `gridBarClassName` strip (actions left, paging right).
+`Grid.tsx` renders one `<table>` per `GridDto.tables` entry. `GridControlEnum.Navigator` (`gridControlContent`) is a `gridNavigatorClassName` strip (actions left, paging right).
 
 New toolbar buttons use the `buttonBar*` classes (not `buttonPrimaryClassName`): only the main action is primary, everything else secondary.
 

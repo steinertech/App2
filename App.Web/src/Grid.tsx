@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ChangeEvent, type ReactNode } from 'r
 import { addAlert, addProgress, apiFetch } from './util/util-main.ts';
 import { AlertEnum } from '../../App.Server/dto/shared/alert-dto.ts';
 import { resolveGrid, useGridStore } from './GridStore.tsx';
-import { buttonBarClassName, buttonBarIconClassName, buttonBarPrimaryClassName, buttonGridClassName, gridBarClassName } from './style.ts';
+import { buttonBarClassName, buttonBarIconClassName, buttonBarPrimaryClassName, buttonGridClassName, gridNavigatorClassName } from './style.ts';
 import {
   GridCellEnum,
   GridCommandEnum,
@@ -34,10 +34,10 @@ interface GridProps {
   path: number[];
 }
 
-/** Paging part of GridStateDto changed by a GridControlEnum.Bar. */
+/** Paging part of GridStateDto changed by a GridControlEnum.Navigator. */
 type GridStatePage = Pick<GridStateDto, 'pageIndex' | 'pageRowCount'>;
 
-/** Previous/Next row buttons of a GridControlEnum.Bar: move the selected row (GridStateDto.selectedRowIndex) within the rows of the current page. */
+/** Previous/Next row buttons of a GridControlEnum.Navigator: move the selected row (GridStateDto.selectedRowIndex) within the rows of the current page. */
 interface GridRowStep {
   isPreviousDisabled: boolean;
   isNextDisabled: boolean;
@@ -67,27 +67,27 @@ function gridControlContent(
   onControlClick: (gridControl: GridControlDto, pathIndex?: number) => void,
   onControlTextChange: (gridControl: GridControlDto, textModified: string) => void,
   pathSegments: GridPathSegmentDto[],
-  onBarClick: (commandEnum: GridCommandEnum) => void,
+  onNavigatorClick: (commandEnum: GridCommandEnum) => void,
   onPageChange: (statePage: GridStatePage) => void,
   gridState: GridStateDto | undefined,
   gridSetting: GridSettingDto | undefined,
   rowStep: GridRowStep,
 ): ReactNode {
-  if (gridControl.controlEnum === GridControlEnum.Bar) {
+  if (gridControl.controlEnum === GridControlEnum.Navigator) {
     const pageIndex = gridState?.pageIndex ?? 0;
     const pageCount = gridState?.pageCount ?? 0;
     return (
-      <div key={key} className={gridBarClassName}>
+      <div key={key} className={gridNavigatorClassName}>
         <span className="flex items-center gap-2">
           {!gridSetting?.isNewHide && (
-            <button type="button" onClick={() => onBarClick(GridCommandEnum.New)} className={buttonBarPrimaryClassName}>
+            <button type="button" onClick={() => onNavigatorClick(GridCommandEnum.New)} className={buttonBarPrimaryClassName}>
               + New
             </button>
           )}
-          <button type="button" onClick={() => onBarClick(GridCommandEnum.Save)} className={buttonBarClassName}>
+          <button type="button" onClick={() => onNavigatorClick(GridCommandEnum.Save)} className={buttonBarClassName}>
             Save
           </button>
-          <button type="button" onClick={() => onBarClick(GridCommandEnum.Reload)} className={buttonBarClassName}>
+          <button type="button" onClick={() => onNavigatorClick(GridCommandEnum.Reload)} className={buttonBarClassName}>
             ⟳ Reload
           </button>
           <button
@@ -226,7 +226,7 @@ function gridCellContent(
   onSelectMultiChange: (rowIndex: number, checked: boolean) => void,
   selectedMultis: boolean[],
   pathSegments: GridPathSegmentDto[],
-  onBarClick: (commandEnum: GridCommandEnum) => void,
+  onNavigatorClick: (commandEnum: GridCommandEnum) => void,
   onPageChange: (statePage: GridStatePage) => void,
   onSearchChange: (gridCell: GridCellDto, text: string) => void,
   filters: Record<string, string>,
@@ -238,7 +238,7 @@ function gridCellContent(
   let content: ReactNode;
   if (gridCell.cellEnum === GridCellEnum.Control) {
     content = (gridCell.controls ?? []).map((gridControl, index) =>
-      gridControlContent(gridControl, index, gridVersion, onControlClick, onControlTextChange, pathSegments, onBarClick, onPageChange, gridState, gridSetting, rowStep),
+      gridControlContent(gridControl, index, gridVersion, onControlClick, onControlTextChange, pathSegments, onNavigatorClick, onPageChange, gridState, gridSetting, rowStep),
     );
   } else if (gridCell.cellEnum === GridCellEnum.Empty) {
     content = null;
@@ -560,7 +560,7 @@ function GridContent({ path }: GridProps) {
   ];
   const rowIndexesPosition = rowIndexSelected === undefined ? -1 : rowIndexes.indexOf(rowIndexSelected);
 
-  /** Previous/Next row button of a GridControlEnum.Bar: selects the row before/after the selected one like a click on it (keeps the selected column); Next without a selected row selects the first row. */
+  /** Previous/Next row button of a GridControlEnum.Navigator: selects the row before/after the selected one like a click on it (keeps the selected column); Next without a selected row selects the first row. */
   const handleRowStep = async (step: -1 | 1) => {
     const rowIndex = rowIndexes[rowIndexesPosition === -1 ? 0 : rowIndexesPosition + step];
     if (rowIndex !== undefined) {
@@ -591,8 +591,8 @@ function GridContent({ path }: GridProps) {
     }
   };
 
-  /** Click on a button of a GridControlEnum.Bar. */
-  const handleBarClick = async (commandEnum: GridCommandEnum) => {
+  /** Click on a button of a GridControlEnum.Navigator. */
+  const handleNavigatorClick = async (commandEnum: GridCommandEnum) => {
     if (commandEnum === GridCommandEnum.Reload) {
       await handleReloadClick();
     } else if (commandEnum === GridCommandEnum.Save) {
@@ -602,7 +602,7 @@ function GridContent({ path }: GridProps) {
     }
   };
 
-  /** Previous/Next button or page size picker of a GridControlEnum.Bar: changes GridStateDto.pageIndex (and pageRowCount) and sends GridCommandEnum.Reload. */
+  /** Previous/Next button or page size picker of a GridControlEnum.Navigator: changes GridStateDto.pageIndex (and pageRowCount) and sends GridCommandEnum.Reload. */
   const handlePageChange = async (statePage: GridStatePage) => {
     resetSelection();
     setState(path, statePage);
@@ -642,7 +642,7 @@ function GridContent({ path }: GridProps) {
     <div>
       <input ref={fileInputRef} type="file" multiple className="hidden" onChange={(event) => void handleFileChange(event)} />
       <h1 className="text-4xl font-bold">{grid?.title}</h1>
-      {/* One html table per GridDto.tables entry: toolbar, data and Bar. */}
+      {/* One html table per GridDto.tables entry: toolbar, data, navigator and footer. */}
       {gridTables.map((gridTable, tableIndex) => (
         <table key={tableIndex} className="w-full">
           <tbody>
@@ -673,7 +673,7 @@ function GridContent({ path }: GridProps) {
                       handleSelectMultiChange,
                       selectedMultis,
                       grid?.state?.pathSegments ?? [],
-                      (commandEnum) => void handleBarClick(commandEnum),
+                      (commandEnum) => void handleNavigatorClick(commandEnum),
                       (statePage) => void handlePageChange(statePage),
                       handleSearchChange,
                       grid?.state?.filters ?? {},
