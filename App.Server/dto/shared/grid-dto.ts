@@ -11,34 +11,39 @@ export enum GridCellEnum {
   Label = 6,
 }
 
-/** Controls, rendered inside a GridCellEnum.Control cell. Multiple can be in one table cell (GridCellDto.controls). */
+/**
+ * Controls, rendered inside a GridCellEnum.Control cell. Multiple can be in one table cell (GridCellDto.controls).
+ * Entries starting with Button render as a standard button: Button is generic (the backend handles the click by GridControlDto.name),
+ * Button<Action> has its click behavior built into App.Web. All other entries render as their own widget.
+ */
 export enum GridControlEnum {
   None = 0,
-  Button = 1,
   Label = 2,
-  /** Rendered like Button; clicking it sends GridCommandEnum.Control. */
-  ButtonUpload = 3,
-  /** Breadcrumb of GridStateDto.pathSegments; clicking a segment sends GridCommandEnum.Control with pathIndex. */
-  Path = 4,
   /** Text box with initial value GridControlDto.text; while its value differs from text, it has a GridDto.controlModifies entry. */
   Edit = 5,
+  /** Breadcrumb of GridStateDto.pathSegments; clicking a segment sends GridCommandEnum.Control with pathIndex. */
+  Path = 4,
   /** Image with url GridControlDto.imageUrl; GridControlDto.text is its alt text. */
   Image = 6,
+  /** Data grid navigator: renders Reload, Save and New buttons (sending GridCommandEnum.Reload, Save and New), Previous row and Next row buttons (moving the selected row by one), plus Previous page and Next page buttons (decreasing/increasing GridStateDto.pageIndex by one, then sending GridCommandEnum.Reload), the text "Page GridStateDto.pageIndex + 1 of GridStateDto.pageCount" and a page size picker (GRID_PAGE_ROW_COUNTS; sets GridStateDto.pageRowCount and pageIndex 0, then sends GridCommandEnum.Reload). Without it, a grid has none of these buttons. */
+  Navigator = 10,
+  /** Generic button; clicking it sends GridCommandEnum.Control with controlName (GridControlDto.name). */
+  Button = 1,
+  /** Rendered like Button; clicking it opens the file picker, uploads the selected files to blob storage (presigned urls of /api/storage-upload), then sends GridCommandEnum.Reload. */
+  ButtonUpload = 3,
   /** Rendered like Button; clicking it sends GridCommandEnum.ColumnChooser. */
   ButtonColumnChooser = 7,
+  /** Rendered like Button with GridControlDto.text ("Layout Table", "Layout Stack" or "Layout Form", by GridStateDto.layoutEnum); clicking it sends GridCommandEnum.Layout. */
+  ButtonLayout = 11,
   /** Rendered like Button; clicking it closes the plane containing this grid (sets it to null in the parent's GridDto.planes) without a server command call. */
   ButtonCancel = 8,
   /** Rendered like Button; clicking it calls the server with GridCommandEnum.Ok, then (on success) closes the plane containing this grid (sets it to null in the parent's GridDto.planes). */
   ButtonOk = 9,
-  /** Data grid navigator: renders Reload, Save and New buttons (sending GridCommandEnum.Reload, Save and New), Previous row and Next row buttons (moving the selected row by one), plus Previous page and Next page buttons (decreasing/increasing GridStateDto.pageIndex by one, then sending GridCommandEnum.Reload), the text "Page GridStateDto.pageIndex + 1 of GridStateDto.pageCount" and a page size picker (GRID_PAGE_ROW_COUNTS; sets GridStateDto.pageRowCount and pageIndex 0, then sends GridCommandEnum.Reload). Without it, a grid has none of these buttons. */
-  Navigator = 10,
-  /** Rendered like Button with GridControlDto.text ("Layout Table", "Layout Stack" or "Layout Form", by GridStateDto.layoutEnum); clicking it sends GridCommandEnum.Layout. */
-  ButtonLayout = 11,
 }
 
 export enum GridCommandEnum {
   None = 0,
-  /** A control was clicked: a GridControlEnum.Button or ButtonUpload (controlName, rowIndex) or a segment of a Path (also pathIndex). */
+  /** A control was clicked: a GridControlEnum.Button (controlName, rowIndex) or a segment of a Path (also pathIndex). */
   Control = 1,
   /** A GridCellEnum.Header was clicked (columnName); the backend sorts the grid by that column. */
   Sort = 2,
