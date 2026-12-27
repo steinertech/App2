@@ -9,7 +9,7 @@ export enum GridCellEnum {
   Empty = 5,
   /** Renders GridCellDto.text as plain (read-only) text. */
   Label = 6,
-  /** Search text box in the stackbar (see GRID_TABLE_INDEX_STACKBAR). Rendered like Search, but its text is the GridStateDto.filterStacks entry of GridCellDto.columnName, for now without effect on the rows. */
+  /** Search text box in the stackbar (see GRID_TABLE_INDEX_STACKBAR). Rendered like Search, but its text is the GridStateDto.filterStacks entry of GridCellDto.columnName. */
   SearchStack = 7,
   /** Sort header in the stackbar (see GRID_TABLE_INDEX_STACKBAR). Rendered like Header (arrow by GridCellDto.isSortAsc) but without the filter button; a click sends GridCommandEnum.SortStack. */
   HeaderStack = 8,
@@ -69,7 +69,7 @@ export enum GridCommandEnum {
   Select = 10,
   /** A GridControlEnum.ButtonLayout was clicked; the backend switches GridStateDto.layoutEnum to the next GridLayoutEnum (Table, Stack, Form, then Table again). */
   Layout = 11,
-  /** A GridCellEnum.HeaderStack was clicked (columnName); the backend tracks it in GridStateDto.sortStack, for now without effect on the rows. */
+  /** A GridCellEnum.HeaderStack was clicked (columnName); the backend sorts the column/value rows within each document of the stack layout by it (GridStateDto.sortStack). */
   SortStack = 12,
 }
 
@@ -191,7 +191,7 @@ export interface GridStateDto {
   /** rowIndex of selected rows. Explicitly undefined allowed, so App.Web can clear it (on filter, sort or paging). */
   selectedMultis?: boolean[] | undefined;
   sort?: GridSortDto;
-  /** Sort of the stackbar (GridCellEnum.HeaderStack), separate from sort; for now without effect on the rows. */
+  /** Sort of the stackbar (GridCellEnum.HeaderStack), separate from sort: sorts the column/value rows within each document of the stack layout by displayed column name or value. */
   sortStack?: GridSortDto;
   pathSegments?: GridPathSegmentDto[];
   rowKeys?: string[];
@@ -199,7 +199,7 @@ export interface GridStateDto {
   columnNames?: string[];
   /** Filter text per column (key: columnName, value: filter text). */
   filters?: Record<string, string>;
-  /** Filter text per stackbar column (GridCellEnum.SearchStack; key: columnName, value: filter text), separate from filters; for now without effect on the rows. */
+  /** Filter text per stackbar column (GridCellEnum.SearchStack; key: columnName, value: filter text), separate from filters: filters the column/value rows within each document of the stack layout by displayed column name or value. */
   filterStacks?: Record<string, string>;
   /** Multi filter per column (key: columnName), set by the Filter Multi lookup's Ok button; no entry if all texts are selected. */
   filterMultis?: Record<string, GridStateFilterMultiDto>;

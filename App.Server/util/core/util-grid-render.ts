@@ -1,7 +1,7 @@
 import { GridCellDto, GridCellEnum, GridCommandEnum, GridControlDto, GridControlEnum, GridDto, GridLayoutEnum, GridRowDto, GridSortDto, GridStateDto } from '../../dto/shared/grid-dto.js';
 import { GridConfigColumnDto, GridConfigDto } from '../../dto/grid-config-dto.js';
 import { DbDto } from '../../dto/db/db-dto.js';
-import { gridNavigatorRow, gridCellText, gridFindRow, gridHeaderCell, gridRowValue, gridTables } from './util-grid.js';
+import { gridNavigatorRow, gridCellText, gridFindRow, gridFspCompare, gridHeaderCell, gridRowValue, gridTables } from './util-grid.js';
 import { titleCase } from './util-main.js';
 
 // Render of the generic data grid (gridDataLoad of util-grid-data.ts): turns the already loaded, filtered and paged documents into the GridDto tables.
@@ -86,9 +86,11 @@ export function gridRenderLayoutTable<T extends DbDto>(
 }
 
 /**
- * Stack layout of gridRender: toolbar (gridRenderToolbarRow), then per column one row with its header cell (gridHeaderCell, sort and Filter Multi like in
+ * Stack layout of gridRender: toolbar (gridRenderToolbarRow), stackbar (gridRenderStackbarRows), then per column one row with its header cell (gridHeaderCell, sort and Filter Multi like in
  * the table layout) left and its Search cell right, then per document one row per column with a label cell (the column's text) and its editable value cell
  * (the first label with the multi select checkbox), followed by a row with its row buttons (config.rowButtons, Delete), and the navigator (New, Save, Reload, pager).
+ * The stackbar filters and sorts the column/value rows of each document (gridStackFilterSort), not the documents; a document without a matching row keeps its
+ * row buttons (and gets the checkbox there). The header rows on top have no value, so only the stackbar's column filter and sort apply to them.
  * Every document cell carries the document's rowIndex (and its columnName), so a click selects the row and column like in the table layout.
  */
 export function gridRenderLayoutStack<T extends DbDto>(
@@ -99,19 +101,20 @@ export function gridRenderLayoutStack<T extends DbDto>(
   selectedMultiRowKeys: Set<string>,
   config: GridConfigDto,
 ): GridDto {
-  const headerRows: GridRowDto[] = columns.map((column) => ({
+  const headerRows: GridRowDto[] = gridStackFilterSort(columns, gridDto.state).map((column) => ({
     cells: [
       gridHeaderCell(column.columnName, gridDto.state?.sort, column.text),
       { cellEnum: GridCellEnum.Search, columnName: column.columnName, placeholder: 'Search' },
     ],
   }));
+  const dtoColumns = dtos.map((dto) => gridStackFilterSort(columns, gridDto.state, dto));
   const rows: GridRowDto[] = dtos.flatMap((dto, rowIndex) => [
-    ...columns.map(
+    ...dtoColumns[rowIndex].map(
       (column, columnIndex): GridRowDto => ({
         cells: [
           {
             cellEnum: GridCellEnum.Label,
-            text: column.text ?? titleCase(column.columnName),
+            text: gridColumnText(column),
             rowIndex,
             columnName: column.columnName,
             isSelectMulti: columnIndex === 0 ? true : undefined,
@@ -127,7 +130,7 @@ export function gridRenderLayoutStack<T extends DbDto>(
     ),
     {
       cells: [
-        { cellEnum: GridCellEnum.Label, text: 'Command', rowIndex },
+        { cellEnum: GridCellEnum.Label, text: 'Command', rowIndex, isSelectMulti: dtoColumns[rowIndex].length === 0 ? true : undefined },
         {
           cellEnum: GridCellEnum.Control,
           controls: gridRenderRowButtons(config, rowIndex),
@@ -136,7 +139,53 @@ export function gridRenderLayoutStack<T extends DbDto>(
       ],
     },
   ]);
-  return gridRenderResult(gridDto, dtos, state, selectedMultiRowKeys, config, [...headerRows, ...rows]);
+
+  // Selected column: cleared if the stackbar hides it in the selected document.
+  const { selectedRowIndex } = { ...gridDto.state, ...state };
+  const selectedColumns = selectedRowIndex !== undefined ? dtoColumns[selectedRowIndex] : undefined;
+  const isSelectedColumn = selectedColumns === undefined || selectedColumns.some((column) => column.columnName === gridDto.state?.selectedColumnName);
+  const stateStack: GridStateDto = isSelectedColumn ? state : { ...state, selectedColumnName: undefined };
+
+  return gridRenderResult(gridDto, dtos, stateStack, selectedMultiRowKeys, config, [...headerRows, ...rows], undefined, gridRenderStackbarRows(gridDto.state?.sortStack));
+}
+
+/** Column name as displayed by App.Web (see gridHeaderCell). */
+function gridColumnText(column: GridConfigColumnDto): string {
+  return column.text ?? titleCase(column.columnName) ?? '';
+}
+
+/**
+ * Returns columns filtered by GridStateDto.filterStacks and sorted by GridStateDto.sortStack, both on the text displayed: the column name (gridColumnText) and
+ * the value of dto (gridCellText). Filters are case-insensitive partial matches and must all match. Empty values never match a value filter and come last when
+ * sorted by value; equal texts keep their original order. Without dto only the column name filter and sort apply.
+ */
+function gridStackFilterSort(columns: GridConfigColumnDto[], state: GridStateDto | undefined, dto?: DbDto): GridConfigColumnDto[] {
+  const columnText = (column: GridConfigColumnDto): string => gridColumnText(column);
+  const valueText = (column: GridConfigColumnDto): string => gridCellText(dto !== undefined ? gridRowValue(dto, column) : undefined, column);
+
+  let result = columns;
+  const filter = (columnName: string, text: (column: GridConfigColumnDto) => string): void => {
+    // State comes back from the client.
+    const value: unknown = state?.filterStacks?.[columnName];
+    const filterText = typeof value === 'string' ? value.trim().toLowerCase() : '';
+    if (filterText !== '') {
+      result = result.filter((column) => text(column).toLowerCase().includes(filterText));
+    }
+  };
+  filter(GRID_STACKBAR_PROPERTY, columnText);
+  if (dto !== undefined) {
+    filter(GRID_STACKBAR_VALUE, valueText);
+  }
+
+  const sortColumnName = state?.sortStack?.columnName;
+  const sortText = sortColumnName === GRID_STACKBAR_PROPERTY ? columnText : sortColumnName === GRID_STACKBAR_VALUE && dto !== undefined ? valueText : undefined;
+  if (sortText !== undefined) {
+    const direction = state?.sortStack?.isSortAsc === false ? -1 : 1;
+    // An empty text is a missing value for gridFspCompare (last in both directions).
+    const sortValue = (column: GridConfigColumnDto): string | undefined => sortText(column) || undefined;
+    result = [...result].sort((a, b) => gridFspCompare(sortValue(a), sortValue(b), undefined, direction));
+  }
+  return result;
 }
 
 /** Form layout of gridRender: for now only the toolbar (gridRenderToolbarRow), no data rows and no navigator. */
@@ -190,12 +239,14 @@ function gridRenderToolbarRow(config: GridConfigDto, selectedMultis: boolean[], 
   };
 }
 
-/** Column names of the stackbar cells (gridRenderStackbarRows). */
-const GRID_STACKBAR_COLUMN_NAMES = ['property', 'value'];
+/** Column names of the stackbar cells (gridRenderStackbarRows): the displayed column name and the displayed value of a stack layout row (gridStackFilterSort). */
+const GRID_STACKBAR_PROPERTY = 'property';
+const GRID_STACKBAR_VALUE = 'value';
+const GRID_STACKBAR_COLUMN_NAMES = [GRID_STACKBAR_PROPERTY, GRID_STACKBAR_VALUE];
 
 /**
- * Stackbar of gridRender, below the toolbar in every layout: a row of HeaderStack cells and a row of SearchStack cells, one per GRID_STACKBAR_COLUMN_NAMES.
- * They have their own state (GridStateDto.sortStack and filterStacks), which for now has no effect on the rows.
+ * Stackbar of gridRenderLayoutStack, below the toolbar: a row of HeaderStack cells and a row of SearchStack cells, one per GRID_STACKBAR_COLUMN_NAMES.
+ * They have their own state (GridStateDto.sortStack and filterStacks), applied by gridStackFilterSort.
  */
 function gridRenderStackbarRows(sortStack: GridSortDto | undefined): GridRowDto[] {
   return [
@@ -205,7 +256,7 @@ function gridRenderStackbarRows(sortStack: GridSortDto | undefined): GridRowDto[
 }
 
 /**
- * Returns gridDto with the toolbar, stackbar, dataRows and navigatorRows (default the gridNavigatorRow) as tables, and the state (rowKeys, multi selection, layoutEnum) and
+ * Returns gridDto with the toolbar, stackbarRows (default none), dataRows and navigatorRows (default the gridNavigatorRow) as tables, and the state (rowKeys, multi selection, layoutEnum) and
  * setting shared by all layouts.
  */
 function gridRenderResult<T extends DbDto>(
@@ -216,6 +267,7 @@ function gridRenderResult<T extends DbDto>(
   config: GridConfigDto,
   dataRows: GridRowDto[],
   navigatorRows: GridRowDto[] = [gridNavigatorRow()],
+  stackbarRows: GridRowDto[] = [],
 ): GridDto {
   const layoutEnum = gridLayout(gridDto.state?.layoutEnum);
   const rowKeys: string[] = dtos.map((dto) => dto._id?.toHexString() ?? '');
@@ -223,7 +275,7 @@ function gridRenderResult<T extends DbDto>(
   return {
     ...gridDto,
     title: `${config.title} (Render ${new Date().toTimeString().slice(0, 8)})`,
-    tables: gridTables([gridRenderToolbarRow(config, selectedMultis, layoutEnum)], dataRows, navigatorRows, undefined, gridRenderStackbarRows(gridDto.state?.sortStack)),
+    tables: gridTables([gridRenderToolbarRow(config, selectedMultis, layoutEnum)], dataRows, navigatorRows, undefined, stackbarRows),
     state: { ...gridDto.state, ...state, rowKeys, selectedMultis, layoutEnum },
     setting: { isSelectMultiPatch: true, ...config.setting },
   };

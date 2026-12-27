@@ -208,7 +208,7 @@ async function gridContentViewSelectPatch(request: Request, gridDtos: GridDto[],
         command: undefined,
         modifies: undefined,
         planes: undefined,
-        state: { ...gridDto.state, selectedRowIndex: undefined, selectedColumnName: undefined, selectedMultis: undefined, pageIndex: 0, sort: undefined, filters: undefined, filterMultis: undefined },
+        state: { ...gridDto.state, selectedRowIndex: undefined, selectedColumnName: undefined, selectedMultis: undefined, pageIndex: 0, sort: undefined, sortStack: undefined, filters: undefined, filterStacks: undefined, filterMultis: undefined },
       };
       const detail = await gridContentViewDetail(request, masterDetails, band, gridDtosCurrent, gridBands);
       const grid = await gridContentViewLoad(request, gridDtoSelect, band, masterBandNames.has(band.name), detail);

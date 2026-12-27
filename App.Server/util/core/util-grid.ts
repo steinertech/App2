@@ -168,7 +168,7 @@ function gridFspFilterMatch(value: unknown, filter: string, column: GridConfigCo
 }
 
 /** Compares a and b for sorting in direction (1 asc, -1 desc). Values are compared as numbers for a Number column, otherwise as text (case-insensitive, digits by numeric value). Missing values come last in both directions. */
-function gridFspCompare(a: unknown, b: unknown, typeEnum: GridConfigTypeEnum | undefined, direction: number): number {
+export function gridFspCompare(a: unknown, b: unknown, typeEnum: GridConfigTypeEnum | undefined, direction: number): number {
   const isMissingA = a === undefined || a === null;
   const isMissingB = b === undefined || b === null;
   if (isMissingA || isMissingB) {
@@ -377,6 +377,11 @@ export function gridIsCommand(gridDto: GridDto, controlName: string): boolean {
   return gridDto.command?.commandEnum === GridCommandEnum.Control && gridDto.command.controlName === controlName;
 }
 
+/** Returns GridSortDto.isSortAsc after a click on the header of columnName: ascending for a new column, otherwise the direction toggled. */
+function gridSortAscNext(sort: GridSortDto | undefined, columnName: string): boolean {
+  return sort?.columnName === columnName ? !sort.isSortAsc : true;
+}
+
 export function gridCommandSort(gridDto: GridDto): void {
   if (gridDto.command?.commandEnum !== GridCommandEnum.Sort) {
     return;
@@ -387,12 +392,12 @@ export function gridCommandSort(gridDto: GridDto): void {
     return;
   }
 
-  const isSortAsc = !(gridDto.state?.sort?.isSortAsc ?? false);
+  const isSortAsc = gridSortAscNext(gridDto.state?.sort, columnName);
   // Sort changed: back to the first page, with no row selected.
   gridDto.state = { ...gridDto.state, sort: { columnName, isSortAsc }, pageIndex: 0, selectedRowIndex: undefined, selectedColumnName: undefined, selectedMultis: undefined };
 }
 
-/** Handles GridCommandEnum.SortStack like gridCommandSort, but in GridStateDto.sortStack; page and selection are kept, since the rows don't change (for now). */
+/** Handles GridCommandEnum.SortStack like gridCommandSort, but in GridStateDto.sortStack; page and selection are kept, since it only sorts the rows within each document of the stack layout. */
 export function gridCommandSortStack(gridDto: GridDto): void {
   if (gridDto.command?.commandEnum !== GridCommandEnum.SortStack) {
     return;
@@ -403,7 +408,7 @@ export function gridCommandSortStack(gridDto: GridDto): void {
     return;
   }
 
-  const isSortAsc = !(gridDto.state?.sortStack?.isSortAsc ?? false);
+  const isSortAsc = gridSortAscNext(gridDto.state?.sortStack, columnName);
   gridDto.state = { ...gridDto.state, sortStack: { columnName, isSortAsc } };
 }
 

@@ -509,7 +509,7 @@ function GridContent({ path }: GridProps) {
       return;
     }
     if (gridCell.cellEnum === GridCellEnum.HeaderStack) {
-      // Doesn't change the rows shown (for now), so the selection is kept.
+      // Only sorts within each document of the stack layout, so the selection is kept.
       await sendGridCommand({ command: { commandEnum: GridCommandEnum.SortStack, columnName: gridCell.columnName } });
       return;
     }
@@ -632,7 +632,7 @@ function GridContent({ path }: GridProps) {
       filters[gridCell.columnName] = text;
     }
     if (isStack) {
-      // Doesn't change the rows shown (for now), so the page and selection are kept.
+      // Only filters within each document of the stack layout, so the page and selection are kept.
       setState(path, { filterStacks: filters });
     } else {
       // Filter changed: back to the first page.
