@@ -5,7 +5,7 @@ import { PropertyDto } from '../dto/db/property-dto.js';
 import { ContentBandEnum } from '../dto/shared/content-dto.js';
 import { GridConfigTypeEnum, GridConfigDto } from '../dto/grid-config-dto.js';
 import { indexToColumnNameExcel } from '../util/core/util-main.js';
-import { GridLookupMultiRow, gridNavigatorRow, gridCellText, gridColumns, gridFilterMultiLoad, gridFilterMultiOk, gridFindRow, gridFsp, gridHeaderCell, gridIsCommand, gridLoadLookupMulti, gridLookup, gridLookupMultiSelected, gridLookupSet, gridPatchDeleteMulti, gridSelectedMultiRowKeys, gridTables } from '../util/core/util-grid.js';
+import { GridLookupMultiRow, gridNavigatorRow, gridCellText, gridColumns, gridFilterMultiLoad, gridFilterMultiOk, gridFindRow, gridFsp, gridHeaderCell, gridIsCommand, gridLoadLookupMulti, gridLookup, gridLookupMultiSelected, gridLookupSet, gridModifyRowKey, gridPatchDeleteMulti, gridSelectedMultiRowKeys, gridTables } from '../util/core/util-grid.js';
 import { gridDataDelete, gridDataNew, gridDataSaveInsert, gridDataSaveUpdate } from '../util/core/util-grid-data.js';
 import { gridDesignMasterDetailFilterMultiLoad, gridDesignMasterDetailLoad } from './plane-design-master-detail.js';
 import { gridDynamicDataColumns } from './plane-dynamic.js';
@@ -461,24 +461,16 @@ export async function planeDesignPatch(request: Request, gridPlaneDto: GridPlane
 /** Saves the modified propertyValue cells; RowCount, ColumnCount, ColumnSpan and RowSpan must be whole numbers (or empty), IsDistinct a bool (or empty). */
 async function gridDesignBandFormPropertySaveUpdate(request: Request, gridDto: GridDto): Promise<void> {
   const modifies = (gridDto.modifies ?? []).filter((modify) => !modify.isNew);
-  const rowKeys = gridDto.state?.rowKeys ?? [];
-
-  const ids = [
-    ...new Set(
-      modifies
-        .map((modify) => (modify.rowIndex !== undefined ? rowKeys[modify.rowIndex] : undefined))
-        .filter((rowKey): rowKey is string => rowKey !== undefined),
-    ),
-  ];
+  const ids = [...new Set(modifies.map(gridModifyRowKey))];
 
   const properties = await designBandFormPropertyLoadByIds(request, ids);
 
   for (const modify of modifies) {
-    if (modify.rowIndex === undefined || modify.columnName !== ('propertyValue' satisfies keyof PropertyDto) || modify.cellEnum !== GridCellEnum.Edit) {
+    if (modify.columnName !== ('propertyValue' satisfies keyof PropertyDto) || modify.cellEnum !== GridCellEnum.Edit) {
       continue;
     }
 
-    const rowKey = rowKeys[modify.rowIndex];
+    const rowKey = gridModifyRowKey(modify);
     const property = properties.find((property) => property._id?.toHexString() === rowKey);
     if (property) {
       let propertyValue = (modify.textModified ?? '').trim();

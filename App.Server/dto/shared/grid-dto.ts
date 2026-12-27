@@ -144,6 +144,8 @@ export interface GridModifyDto {
   cellEnum?: GridCellEnum;
   columnName?: string;
   rowIndex?: number;
+  /** GridStateDto.rowKeys entry of the row when it was modified, so Save finds it even if the rows moved since (e.g. sorted); undefined for a new row (isNew). */
+  rowKey?: string;
   text?: string;
   textModified?: string;
   isNew?: boolean;

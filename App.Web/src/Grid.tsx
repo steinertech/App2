@@ -361,10 +361,17 @@ function GridContent({ path }: GridProps) {
   };
 
   const handleTextChange = (gridCell: GridCellDto, textModified: string) => {
+    // An existing row is identified by its rowKey, since its rowIndex changes (e.g. on sort) while modifies are kept; a new row has none.
+    const rowKey = gridCell.isNew !== true && gridCell.rowIndex !== undefined ? grid?.state?.rowKeys?.[gridCell.rowIndex] : undefined;
     setModifies((prev) => {
       const filtered = prev.filter(
         (modify) =>
-          !(modify.cellEnum === gridCell.cellEnum && modify.columnName === gridCell.columnName && modify.rowIndex === gridCell.rowIndex),
+          !(
+            modify.cellEnum === gridCell.cellEnum &&
+            modify.columnName === gridCell.columnName &&
+            modify.rowKey === rowKey &&
+            (rowKey !== undefined || modify.rowIndex === gridCell.rowIndex)
+          ),
       );
 
       if (gridCell.text === textModified) {
@@ -380,6 +387,9 @@ function GridContent({ path }: GridProps) {
       }
       if (gridCell.rowIndex !== undefined) {
         modify.rowIndex = gridCell.rowIndex;
+      }
+      if (rowKey !== undefined) {
+        modify.rowKey = rowKey;
       }
       if (gridCell.text !== undefined) {
         modify.text = gridCell.text;

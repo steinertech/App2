@@ -1,4 +1,4 @@
-import { GRID_PAGE_ROW_COUNT_DEFAULT, GRID_PAGE_ROW_COUNT_MAX, GRID_PLANE_INDEX_LOOKUP, GRID_TABLE_INDEX_NAVIGATOR, GRID_TABLE_INDEX_DATA, GRID_TABLE_INDEX_FOOTER, GRID_TABLE_INDEX_TOOLBAR, GridCellDto, GridCellEnum, GridCommandEnum, GridControlEnum, GridDto, GridPatchDto, GridPatchEnum, GridPlaneDto, gridPlaneGrids, GridRowDto, GridSortDto, GridStateDto, GridTableDto } from '../../dto/shared/grid-dto.js';
+import { GRID_PAGE_ROW_COUNT_DEFAULT, GRID_PAGE_ROW_COUNT_MAX, GRID_PLANE_INDEX_LOOKUP, GRID_TABLE_INDEX_NAVIGATOR, GRID_TABLE_INDEX_DATA, GRID_TABLE_INDEX_FOOTER, GRID_TABLE_INDEX_TOOLBAR, GridCellDto, GridCellEnum, GridCommandEnum, GridControlEnum, GridDto, GridModifyDto, GridPatchDto, GridPatchEnum, GridPlaneDto, gridPlaneGrids, GridRowDto, GridSortDto, GridStateDto, GridTableDto } from '../../dto/shared/grid-dto.js';
 import { titleCase } from './util-main.js';
 import { GridConfigColumnDto, GridConfigTypeEnum } from '../../dto/grid-config-dto.js';
 
@@ -420,6 +420,16 @@ export function gridCommandSortStack(gridDto: GridDto): void {
 /** Returns true if one or more GridStateDto.selectedMultis entries are true. */
 export function gridIsAnySelectedMulti(gridDto: GridDto): boolean {
   return (gridDto.state?.selectedMultis ?? []).some((isSelected) => isSelected === true);
+}
+
+/** Returns the GridModifyDto.rowKey of a modify of an existing row (not isNew). Throws if it is missing (e.g. an outdated App.Web), never falling back to rowIndex, which may be another row by now. */
+export function gridModifyRowKey(modify: GridModifyDto): string {
+  // Comes from App.Web.
+  const rowKey: unknown = modify.rowKey;
+  if (typeof rowKey !== 'string') {
+    throw new Error('Changes could not be saved, please reload the page!');
+  }
+  return rowKey;
 }
 
 /** Returns the GridStateDto.rowKeys of the rows whose GridStateDto.selectedMultis entry is true. */
