@@ -80,7 +80,7 @@ export enum GridLayoutEnum {
   Table = 1,
   /** Per document one row per column (label and value). */
   Stack = 2,
-  /** Form layout (for now only the toolbar). */
+  /** Per document two rows per column (label, then value below it). */
   Form = 3,
 }
 

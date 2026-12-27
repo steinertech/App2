@@ -39,7 +39,7 @@ export function gridRender<T extends DbDto>(
     case GridLayoutEnum.Stack:
       return gridRenderLayoutStack(gridDtoLayout, dtos, columns, state, selectedMultiRowKeys, config);
     case GridLayoutEnum.Form:
-      return gridRenderLayoutForm(gridDtoLayout, dtos, state, selectedMultiRowKeys, config);
+      return gridRenderLayoutForm(gridDtoLayout, dtos, columns, state, selectedMultiRowKeys, config);
     default:
       return gridRenderLayoutTable(gridDtoLayout, dtos, columns, state, selectedMultiRowKeys, config);
   }
@@ -188,15 +188,25 @@ function gridStackFilterSort(columns: GridConfigColumnDto[], state: GridStateDto
   return result;
 }
 
-/** Form layout of gridRender: for now only the toolbar (gridRenderToolbarRow), no data rows and no navigator. */
+/**
+ * Form layout of gridRender: toolbar (gridRenderToolbarRow), then per document two rows per column, its label cell (the column's text) and below it its editable value
+ * cell, and the navigator (New, Save, Reload, pager). Every cell carries the document's rowIndex and its columnName, so a click selects the row and column like in the table layout.
+ */
 export function gridRenderLayoutForm<T extends DbDto>(
   gridDto: GridDto,
   dtos: T[],
+  columns: GridConfigColumnDto[],
   state: GridStateDto,
   selectedMultiRowKeys: Set<string>,
   config: GridConfigDto,
 ): GridDto {
-  return gridRenderResult(gridDto, dtos, state, selectedMultiRowKeys, config, [], []);
+  const rows: GridRowDto[] = dtos.flatMap((dto, rowIndex) =>
+    columns.flatMap((column): GridRowDto[] => [
+      { cells: [{ cellEnum: GridCellEnum.Label, text: gridColumnText(column), rowIndex, columnName: column.columnName }] },
+      { cells: [{ cellEnum: GridCellEnum.Edit, text: gridCellText(gridRowValue(dto, column), column), rowIndex, columnName: column.columnName }] },
+    ]),
+  );
+  return gridRenderResult(gridDto, dtos, state, selectedMultiRowKeys, config, rows);
 }
 
 /** Row buttons of a document: config.rowButtons, then Delete. */
@@ -256,7 +266,7 @@ function gridRenderStackbarRows(sortStack: GridSortDto | undefined): GridRowDto[
 }
 
 /**
- * Returns gridDto with the toolbar, dataRows and navigatorRows (default the gridNavigatorRow) as tables, and the state (rowKeys, multi selection, layoutEnum) and
+ * Returns gridDto with the toolbar, dataRows and the gridNavigatorRow as tables, and the state (rowKeys, multi selection, layoutEnum) and
  * setting shared by all layouts.
  */
 function gridRenderResult<T extends DbDto>(
@@ -266,7 +276,6 @@ function gridRenderResult<T extends DbDto>(
   selectedMultiRowKeys: Set<string>,
   config: GridConfigDto,
   dataRows: GridRowDto[],
-  navigatorRows: GridRowDto[] = [gridNavigatorRow()],
 ): GridDto {
   const layoutEnum = gridLayout(gridDto.state?.layoutEnum);
   const rowKeys: string[] = dtos.map((dto) => dto._id?.toHexString() ?? '');
@@ -274,7 +283,7 @@ function gridRenderResult<T extends DbDto>(
   return {
     ...gridDto,
     title: `${config.title} (Render ${new Date().toTimeString().slice(0, 8)})`,
-    tables: gridTables([gridRenderToolbarRow(config, selectedMultis, layoutEnum)], dataRows, navigatorRows),
+    tables: gridTables([gridRenderToolbarRow(config, selectedMultis, layoutEnum)], dataRows, [gridNavigatorRow()]),
     state: { ...gridDto.state, ...state, rowKeys, selectedMultis, layoutEnum },
     setting: { isSelectMultiPatch: true, ...config.setting },
   };
