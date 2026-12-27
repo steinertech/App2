@@ -14,7 +14,7 @@ const DYNAMIC_TABLE_NAME_CONFIG: GridConfigDto = {
 };
 
 /** The Data grid's columns depend on its table (gridDynamicDataColumns). */
-const DYNAMIC_DATA_CONFIG: GridConfigDto = { title: 'Data' };
+const DYNAMIC_DATA_CONFIG: GridConfigDto = { title: 'Table Data' };
 
 /** Static columns of the Data grid: DynamicDto fields. A SchemaDto.columnName with one of these names is skipped, since a grid's column names are unique. */
 const DYNAMIC_STATIC_COLUMN_NAMES: readonly string[] = ['tableName'] satisfies (keyof DynamicDto)[];
