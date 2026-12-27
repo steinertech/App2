@@ -1,12 +1,12 @@
-import { GridCellDto, GridCellEnum, GridCommandEnum, GridControlDto, GridControlEnum, GridDto, GridPatchDto, GridPatchEnum, GridPlaneDto, GridRowDto } from '../dto/shared/grid-dto.js';
+import { GridCellDto, GridCellEnum, GridCommandEnum, GridDto, GridPatchDto, GridPatchEnum, GridPlaneDto, GridRowDto } from '../dto/shared/grid-dto.js';
 import { designBandDelete, designBandInsert, designBandLoad, designBandLoadByIds, designBandUpdate, designFormCellPropertyLoad, designFormCellPropertySync, designBandPropertyLoad, designBandFormPropertyLoadByIds, designBandPropertySync, designBandFormPropertyUpdate } from '../util/db/util-design.js';
 import { DesignBandColumnDto, DesignBandDto } from '../dto/db/design-band-dto.js';
 import { PropertyDto } from '../dto/db/property-dto.js';
 import { ContentBandEnum } from '../dto/shared/content-dto.js';
 import { GridConfigTypeEnum, GridConfigDto } from '../dto/grid-config-dto.js';
 import { indexToColumnNameExcel } from '../util/core/util-main.js';
-import { GridLookupMultiRow, gridNavigatorRow, gridCellEditable, gridCellText, gridColumns, gridFilterMultiLoad, gridFilterMultiOk, gridFindRow, gridFsp, gridHeaderCell, gridIsCommand, gridLoadLookupMulti, gridLookup, gridLookupMultiSelected, gridLookupSet, gridModifyRowKey, gridPatchDeleteMulti, gridSelectedMultiRowKeys, gridTables } from '../util/core/util-grid.js';
-import { gridDataDelete, gridDataNew, gridDataSaveInsert, gridDataSaveUpdate } from '../util/core/util-grid-data.js';
+import { GridLookupMultiRow, gridNavigatorRow, gridCellText, gridColumns, gridFilterMultiLoad, gridFilterMultiOk, gridFindRow, gridFsp, gridHeaderCell, gridIsCommand, gridLoadLookupMulti, gridLookup, gridLookupMultiSelected, gridLookupSet, gridModifyRowKey, gridPatchDeleteMulti, gridTables } from '../util/core/util-grid.js';
+import { gridDataLoad } from '../util/core/util-grid-data.js';
 import { gridDesignMasterDetailFilterMultiLoad, gridDesignMasterDetailLoad } from './plane-design-master-detail.js';
 import { gridDynamicDataColumns } from './plane-dynamic.js';
 
@@ -65,10 +65,10 @@ function designBandPropertyBoolFromText(propertyName: string, text: string): str
 const DESIGN_BAND_CONFIG: GridConfigDto = {
   title: 'Design Band',
   columns: [
-    { columnName: 'contentName' satisfies keyof DesignBandDto, text: 'Content', typeEnum: GridConfigTypeEnum.Text },
+    { columnName: 'contentName' satisfies keyof DesignBandDto, text: 'Content Name', typeEnum: GridConfigTypeEnum.Text },
     {
       columnName: 'bandEnum' satisfies keyof DesignBandDto,
-      text: 'Band',
+      text: 'Band Enum',
       typeEnum: GridConfigTypeEnum.Number,
       valueToText: (value) => ContentBandEnum[value as ContentBandEnum] ?? String(value),
       valueFromText: designBandEnumFromText,
@@ -77,7 +77,9 @@ const DESIGN_BAND_CONFIG: GridConfigDto = {
     { columnName: 'bandName' satisfies keyof DesignBandDto, text: 'Band Name', typeEnum: GridConfigTypeEnum.Text },
     { columnName: 'sort' satisfies keyof DesignBandDto, typeEnum: GridConfigTypeEnum.Number, valueFromText: designSortFromText },
   ],
-  setting: { isSelectPatch: true, isSelectMultiPatch: true },
+  // Columns opens the Columns lookup (gridDesignBandColumnsLoad) of a Table band.
+  rowButtons: [{ name: 'Columns', text: 'Columns', isVisible: (row) => (row as DesignBandDto).bandEnum === ContentBandEnum.Table }],
+  setting: { isSelectPatch: true },
 };
 
 // name and the owner (the selected band, see designBandPropertyOwner) are not columns.
@@ -185,96 +187,30 @@ async function gridDesignBandSelectedLoad(request: Request, gridDto: GridDto): P
   return rowKey !== undefined ? (await designBandLoadByIds(request, [rowKey]))[0] : undefined;
 }
 
+/**
+ * Design band grid: the DesignBandDto rows built by gridDataLoad, name built on Save by designBandUpdate and designBandInsert, deleted by designBandDelete (also the
+ * bands' properties), with the Columns lookup of a Table band (gridDesignBandColumnsLoad, gridDesignBandColumnsOk).
+ */
 async function gridDesignBandLoad(request: Request, gridDto: GridDto): Promise<GridDto> {
-  // Selection is by rowIndex: remember it by rowKey so it can be mapped onto the reloaded rows (deleted rows drop out).
-  const selectedMultiRowKeys = new Set(gridSelectedMultiRowKeys(gridDto));
-
-  // Delete confirmation (gridDataDeleteConfirm, opened by a row's Delete button or the toolbar's DeleteMulti button below); designBandDelete also deletes the bands' properties.
-  await gridDataDelete(gridDto, (ids) => designBandDelete(request, ids));
-
-  if (gridDto.command?.commandEnum === GridCommandEnum.Save) {
-    await designBandUpdate(request, await gridDataSaveUpdate<DesignBandDto>(request, 'DesignBandDto', gridDto, DESIGN_BAND_CONFIG.columns ?? []));
-    await designBandInsert(request, gridDataSaveInsert<DesignBandDto>(gridDto, DESIGN_BAND_CONFIG.columns ?? []));
-  }
-
   await gridDesignBandColumnsOk(request, gridDto);
 
-  const allBands = await designBandLoad(request);
+  const result = await gridDataLoad<DesignBandDto>(request, 'DesignBandDto', gridDto, {
+    ...DESIGN_BAND_CONFIG,
+    columns: DESIGN_BAND_CONFIG.columns ?? [],
+    load: () => designBandLoad(request),
+    save: async (updates, inserts) => {
+      await designBandUpdate(request, updates);
+      await designBandInsert(request, inserts);
+    },
+    delete: (ids) => designBandDelete(request, ids),
+  });
 
-  // Filter Multi Ok: apply the chosen texts (GridStateDto.filterMultis) before the rows are built.
-  gridFilterMultiOk(gridDto, DESIGN_BAND_CONFIG.columns ?? [], allBands);
-
-  // Filter-Sort-Page: bands holds only the rows of the current page.
-  const { rows: bands, state: fspState } = gridFsp(allBands, DESIGN_BAND_CONFIG.columns ?? [], gridDto.state);
-
-  const columns = gridColumns(DESIGN_BAND_CONFIG.columns ?? []);
-
-  const headerRow: GridRowDto = {
-    cells: [...columns.map((column) => gridHeaderCell(column.columnName, gridDto.state?.sort)), { cellEnum: GridCellEnum.Header, text: 'Command' }],
-  };
-  const rows: GridRowDto[] = bands.map((band, rowIndex) => ({
-    cells: [
-      ...columns.map(
-        (column, columnIndex): GridCellDto => ({
-          ...gridCellEditable(band, column),
-          text: gridCellText(band[column.columnName as keyof DesignBandDto], column),
-          rowIndex,
-          columnName: column.columnName,
-          isSelectMulti: columnIndex === 0 ? true : undefined,
-        }),
-      ),
-      {
-        cellEnum: GridCellEnum.Control,
-        controls: [
-          // Columns opens the Columns lookup (gridDesignBandColumnsLoad) of a Table band.
-          ...(band.bandEnum === ContentBandEnum.Table ? [{ text: 'Columns', name: 'Columns', controlEnum: GridControlEnum.Button, rowIndex } satisfies GridControlDto] : []),
-          { text: 'Delete', name: 'Delete', controlEnum: GridControlEnum.Button, rowIndex } satisfies GridControlDto,
-        ],
-        rowIndex,
-      },
-    ],
-  }));
-
-  // rowKey is the _id (ObjectId hex), since name is not sent to App.Web.
-  const rowKeys: string[] = bands.map((band) => band._id?.toHexString() ?? '');
-  const selectedMultis = rowKeys.map((rowKey) => selectedMultiRowKeys.has(rowKey));
-  const findRow = gridFindRow([...columns.map((column) => column.columnName), undefined]);
-
-  const toolbarRow: GridRowDto = {
-    cells: [
-      {
-        cellEnum: GridCellEnum.Control,
-        controls: [
-          {
-            text: 'Delete',
-            name: 'DeleteMulti',
-            controlEnum: GridControlEnum.Button,
-            isDisabled: !selectedMultis.some((isSelected) => isSelected),
-          },
-        ],
-      },
-    ],
-  };
-
-  const result: GridDto = {
-    ...gridDto,
-    title: DESIGN_BAND_CONFIG.title,
-    tables: gridTables([toolbarRow], [headerRow, findRow, ...rows], [gridNavigatorRow()]),
-    state: { ...gridDto.state, ...fspState, rowKeys, selectedMultis },
-    setting: DESIGN_BAND_CONFIG.setting,
-  };
-
-  if (gridDto.command?.commandEnum === GridCommandEnum.New) {
-    gridDataNew(result, columns);
+  // Lookup (planes[0]): Columns (opened by a row's Columns button, kept open while planes[0].planeName is DESIGN_BAND_COLUMNS_PLANE_NAME) instead of the Filter Multi
+  // set by gridDataLoad.
+  const columnsPlane = await gridDesignBandColumnsLoad(request, gridDto);
+  if (columnsPlane !== undefined) {
+    gridLookupSet(result, columnsPlane);
   }
-
-  // Lookup (planes[0]): Columns (opened by a row's Columns button, kept open while planes[0].planeName is DESIGN_BAND_COLUMNS_PLANE_NAME)
-  // or Filter Multi (opened by planeDesignPatch, kept open while planes[0].planeName is filterMulti).
-  gridLookupSet(result, (await gridDesignBandColumnsLoad(request, gridDto)) ?? gridFilterMultiLoad(gridDto, DESIGN_BAND_CONFIG.columns ?? [], allBands));
-
-  // Command is transient: clear it so it isn't re-processed on a later request.
-  result.command = undefined;
-
   return result;
 }
 

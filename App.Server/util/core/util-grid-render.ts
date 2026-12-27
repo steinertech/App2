@@ -76,7 +76,7 @@ export function gridRenderLayoutTable<T extends DbDto>(
           isSelectMulti: columnIndex === 0 && !config.isDeleteHide ? true : undefined,
         }),
       ),
-      ...(isCommand ? [{ cellEnum: GridCellEnum.Control, controls: gridRenderRowButtons(config, rowIndex), rowIndex }] : []),
+      ...(isCommand ? [{ cellEnum: GridCellEnum.Control, controls: gridRenderRowButtons(dto, config, rowIndex), rowIndex }] : []),
     ],
   }));
   const findRow = gridFindRow([...columns.map((column) => column.columnName), ...(isCommand ? [undefined] : [])]);
@@ -132,7 +132,7 @@ export function gridRenderLayoutStack<T extends DbDto>(
           {
             cells: [
               { cellEnum: GridCellEnum.Label, text: 'Command', rowIndex, isSelectMulti: dtoColumns[rowIndex].length === 0 && !config.isDeleteHide ? true : undefined },
-              { cellEnum: GridCellEnum.Control, controls: gridRenderRowButtons(config, rowIndex), rowIndex },
+              { cellEnum: GridCellEnum.Control, controls: gridRenderRowButtons(dto, config, rowIndex), rowIndex },
             ],
           },
         ]
@@ -213,10 +213,12 @@ function gridIsRowButtons(config: GridConfigDto): boolean {
   return !config.isDeleteHide || (config.rowButtons ?? []).length > 0;
 }
 
-/** Row buttons of a document: config.rowButtons, then Delete (not if config.isDeleteHide). */
-function gridRenderRowButtons(config: GridConfigDto, rowIndex: number): GridControlDto[] {
+/** Row buttons of a document: config.rowButtons (those whose isVisible, if set, returns true for dto), then Delete (not if config.isDeleteHide). */
+function gridRenderRowButtons(dto: DbDto, config: GridConfigDto, rowIndex: number): GridControlDto[] {
   return [
-    ...(config.rowButtons ?? []).map((button): GridControlDto => ({ text: button.text, name: button.name, controlEnum: GridControlEnum.Button, rowIndex })),
+    ...(config.rowButtons ?? [])
+      .filter((button) => button.isVisible?.(dto) ?? true)
+      .map((button): GridControlDto => ({ text: button.text, name: button.name, controlEnum: GridControlEnum.Button, rowIndex })),
     ...(config.isDeleteHide ? [] : [{ text: 'Delete', name: 'Delete', controlEnum: GridControlEnum.Button, rowIndex } satisfies GridControlDto]),
   ];
 }

@@ -58,4 +58,6 @@ export interface GridConfigRowButtonDto {
   /** controlName of the GridCommandEnum.Control it sends. */
   name: string;
   text: string;
+  /** Whether a row has the button; defaults to every row. */
+  isVisible?: (row: object) => boolean;
 }
