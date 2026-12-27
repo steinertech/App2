@@ -252,6 +252,23 @@ function gridCellContent(
         className="w-full"
       />
     );
+  } else if (gridCell.cellEnum === GridCellEnum.Select) {
+    // Empty entry to clear the value; the current text is kept as an entry even if it is no longer one of the options.
+    const options = [...new Set(['', gridCell.text ?? '', ...(gridCell.options ?? [])])];
+    content = (
+      <select
+        key={gridVersion}
+        defaultValue={gridCell.text ?? ''}
+        onChange={(event) => onTextChange(gridCell, event.target.value)}
+        className="w-full cursor-pointer"
+      >
+        {options.map((option) => (
+          <option key={option} value={option}>
+            {option}
+          </option>
+        ))}
+      </select>
+    );
   } else if (gridCell.cellEnum === GridCellEnum.Search || gridCell.cellEnum === GridCellEnum.SearchStack) {
     const filters = (gridCell.cellEnum === GridCellEnum.SearchStack ? gridState?.filterStacks : gridState?.filters) ?? {};
     // Keyed by columnName (not gridVersion) so the input keeps focus and caret across the Reload each change sends.

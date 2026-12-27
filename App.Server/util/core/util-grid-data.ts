@@ -3,10 +3,11 @@ import { GridConfigColumnDto, GridConfigDto } from '../../dto/grid-config-dto.js
 import { DbDto } from '../../dto/db/db-dto.js';
 import { dbDelete, dbInsert, dbLoad, dbLoadByIds, dbUpdate } from './util-db.js';
 import {
-  gridCellValue, gridColumnChooserLoad, gridColumnChooserOk, gridColumns, gridFilterMultiLoad, gridFilterMultiOk, gridFsp, gridIsCommand, gridLookupSet, gridRowValueSet,
+  gridCellEditable, gridCellValue, gridColumnChooserLoad, gridColumnChooserOk, gridColumns, gridFilterMultiLoad, gridFilterMultiOk, gridFsp, gridIsCommand, gridLookupSet, gridRowValueSet,
   gridSelectedMultiRowKeys, gridTables,
 } from './util-grid.js';
 import { gridRender } from './util-grid-render.js';
+import { titleCase } from './util-main.js';
 
 // Generic data grid of the DbDto documents of one type (like the db functions of util-db.ts: sector by sectorKeyProjectDb, or sectorKeyDb if not isProject).
 // Every rowKey is the document's _id (ObjectId hex), since name is editable or not sent to App.Web.
@@ -127,9 +128,34 @@ export async function gridDataDelete(gridDto: GridDto, deleteIds: (ids: string[]
   }
 }
 
+/** Whether a modify of a cellEnum cell is saved: the cells of gridCellEditable. */
+function gridDataIsEditable(cellEnum: GridCellEnum | undefined): boolean {
+  return cellEnum === GridCellEnum.Edit || cellEnum === GridCellEnum.Select;
+}
+
+/** A modified text set on dto by gridDataSaveUpdate or gridDataSaveInsert. */
+interface GridDataSaved {
+  dto: DbDto;
+  column: GridConfigColumnDto;
+  text: string | undefined;
+}
+
 /**
- * Returns the documents of type modified by gridDto's modifies (not isNew; loaded by their rowKey with dbLoadByIds) with the modified Edit cells
- * of the rendered columns (gridColumns(columns)) set by gridCellValue and gridRowValueSet. Not written.
+ * Throws if a saved text is not one of its column's options (GridConfigColumnDto.rowToOptions); empty clears the value. Called once all modifies are set, so
+ * options depending on another column of the row use its new value. Checked for Edit cells too, since cellEnum comes from App.Web.
+ */
+function gridDataOptionsCheck(saved: GridDataSaved[]): void {
+  for (const { dto, column, text } of saved) {
+    const options = column.rowToOptions?.(dto);
+    if (options !== undefined && text !== undefined && text !== '' && !options.includes(text)) {
+      throw new Error(`Value "${text}" is not an option of ${column.text ?? titleCase(column.columnName) ?? ''}!`);
+    }
+  }
+}
+
+/**
+ * Returns the documents of type modified by gridDto's modifies (not isNew; loaded by their rowKey with dbLoadByIds) with the modified Edit and
+ * Select cells of the rendered columns (gridColumns(columns)) set by gridCellValue and gridRowValueSet. Throws if a text is not one of its options (gridDataOptionsCheck). Not written.
  */
 export async function gridDataSaveUpdate<T extends DbDto>(request: Request, type: string, gridDto: GridDto, columns: GridConfigColumnDto[], isProject = true): Promise<T[]> {
   const modifies = (gridDto.modifies ?? []).filter((modify) => !modify.isNew);
@@ -146,10 +172,11 @@ export async function gridDataSaveUpdate<T extends DbDto>(request: Request, type
   const dtos = ids.length > 0 ? await dbLoadByIds<T>(request, type, ids, isProject) : [];
 
   const renderedColumns = gridColumns(columns);
+  const saved: GridDataSaved[] = [];
 
   for (const modify of modifies) {
     const column = renderedColumns.find((column) => column.columnName === modify.columnName);
-    if (modify.rowIndex === undefined || modify.columnName === undefined || modify.cellEnum !== GridCellEnum.Edit || column === undefined) {
+    if (modify.rowIndex === undefined || modify.columnName === undefined || !gridDataIsEditable(modify.cellEnum) || column === undefined) {
       continue;
     }
 
@@ -157,30 +184,35 @@ export async function gridDataSaveUpdate<T extends DbDto>(request: Request, type
     const dto = dtos.find((dto) => dto._id?.toHexString() === rowKey);
     if (dto) {
       gridRowValueSet(dto, column, gridCellValue(modify.textModified, column));
+      saved.push({ dto, column, text: modify.textModified });
     }
   }
+  gridDataOptionsCheck(saved);
 
   return dtos;
 }
 
-/** Returns one new document per new row (isNew modifies, by rowIndex; dtoNew its initial value) with its Edit cells of the rendered columns set by gridCellValue and gridRowValueSet. Not written. */
+/** Returns one new document per new row (isNew modifies, by rowIndex; dtoNew its initial value) with its Edit and Select cells of the rendered columns set by gridCellValue and gridRowValueSet. Throws if a text is not one of its options (gridDataOptionsCheck). Not written. */
 export function gridDataSaveInsert<T extends DbDto>(gridDto: GridDto, columns: GridConfigColumnDto[], dtoNew: () => T = () => ({}) as T): T[] {
   const modifies = (gridDto.modifies ?? []).filter((modify) => modify.isNew);
 
   const renderedColumns = gridColumns(columns);
 
   const dtosByRowIndex = new Map<number, T>();
+  const saved: GridDataSaved[] = [];
 
   for (const modify of modifies) {
     const column = renderedColumns.find((column) => column.columnName === modify.columnName);
-    if (modify.rowIndex === undefined || modify.columnName === undefined || modify.cellEnum !== GridCellEnum.Edit || column === undefined) {
+    if (modify.rowIndex === undefined || modify.columnName === undefined || !gridDataIsEditable(modify.cellEnum) || column === undefined) {
       continue;
     }
 
     const dto = dtosByRowIndex.get(modify.rowIndex) ?? dtoNew();
     gridRowValueSet(dto, column, gridCellValue(modify.textModified, column));
     dtosByRowIndex.set(modify.rowIndex, dto);
+    saved.push({ dto, column, text: modify.textModified });
   }
+  gridDataOptionsCheck(saved);
 
   return [...dtosByRowIndex.values()];
 }
@@ -223,7 +255,7 @@ export function gridDataNew(gridDto: GridDto, columns: GridConfigColumnDto[], ne
       const newValue = column.columnName !== undefined ? newValues?.[column.columnName] : undefined;
       return newValue !== undefined
         ? { cellEnum: GridCellEnum.Label, text: newValue, columnName: column.columnName, rowIndex, isNew: true }
-        : { cellEnum: GridCellEnum.Edit, columnName: column.columnName, placeholder: 'New', rowIndex, isNew: true };
+        : { ...gridCellEditable({}, column), columnName: column.columnName, placeholder: 'New', rowIndex, isNew: true };
     }),
   };
 

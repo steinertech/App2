@@ -1,10 +1,11 @@
 import { GridCellDto, GridCellEnum, GridCommandEnum, GridControlDto, GridControlEnum, GridDto, GridLayoutEnum, GridRowDto, GridSortDto, GridStateDto } from '../../dto/shared/grid-dto.js';
 import { GridConfigColumnDto, GridConfigDto } from '../../dto/grid-config-dto.js';
 import { DbDto } from '../../dto/db/db-dto.js';
-import { gridNavigatorRow, gridCellText, gridFindRow, gridFspCompare, gridHeaderCell, gridRowValue, gridTables } from './util-grid.js';
+import { gridNavigatorRow, gridCellEditable, gridCellText, gridFindRow, gridFspCompare, gridHeaderCell, gridRowValue, gridTables } from './util-grid.js';
 import { titleCase } from './util-main.js';
 
 // Render of the generic data grid (gridDataLoad of util-grid-data.ts): turns the already loaded, filtered and paged documents into the GridDto tables.
+// An editable cell is a text box, or a dropdown if its column has GridConfigColumnDto.rowToOptions (gridCellEditable).
 // Every rowKey is the document's _id (ObjectId hex), since name is editable or not sent to App.Web.
 
 /** Order in which GridCommandEnum.Layout cycles through the layouts. */
@@ -67,7 +68,7 @@ export function gridRenderLayoutTable<T extends DbDto>(
     cells: [
       ...columns.map(
         (column, columnIndex): GridCellDto => ({
-          cellEnum: GridCellEnum.Edit,
+          ...gridCellEditable(dto, column),
           text: gridCellText(gridRowValue(dto, column), column),
           rowIndex,
           columnName: column.columnName,
@@ -120,7 +121,7 @@ export function gridRenderLayoutStack<T extends DbDto>(
             isSelectMulti: columnIndex === 0 ? true : undefined,
           },
           {
-            cellEnum: GridCellEnum.Edit,
+            ...gridCellEditable(dto, column),
             text: gridCellText(gridRowValue(dto, column), column),
             rowIndex,
             columnName: column.columnName,
@@ -203,7 +204,7 @@ export function gridRenderLayoutForm<T extends DbDto>(
   const rows: GridRowDto[] = dtos.flatMap((dto, rowIndex) =>
     columns.flatMap((column): GridRowDto[] => [
       { cells: [{ cellEnum: GridCellEnum.Label, text: gridColumnText(column), rowIndex, columnName: column.columnName }] },
-      { cells: [{ cellEnum: GridCellEnum.Edit, text: gridCellText(gridRowValue(dto, column), column), rowIndex, columnName: column.columnName }] },
+      { cells: [{ ...gridCellEditable(dto, column), text: gridCellText(gridRowValue(dto, column), column), rowIndex, columnName: column.columnName }] },
     ]),
   );
   return gridRenderResult(gridDto, dtos, state, selectedMultiRowKeys, config, rows);

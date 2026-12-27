@@ -30,6 +30,11 @@ export interface GridConfigColumnDto {
   rowToValue?: (row: object) => unknown;
   /** Sets the column's raw value on a row, the counterpart of rowToValue (see gridRowValueSet). Defaults to row[columnName] = value. */
   rowValueSet?: (row: object, value: unknown) => void;
+  /**
+   * Returns the texts to choose from in the column's cell of a row (GridCellDto.options of a GridCellEnum.Select cell); may differ per row. Undefined (or not set)
+   * is a text box (GridCellEnum.Edit). A new row has no document yet: row is then an empty object.
+   */
+  rowToOptions?: (row: object) => string[] | undefined;
 }
 
 export interface GridConfigDto {

@@ -13,6 +13,8 @@ export enum GridCellEnum {
   SearchStack = 7,
   /** Sort header in the stackbar (top rows of the data table in the stack layout, see GRID_TABLE_INDEX_DATA). Rendered like Header (arrow by GridCellDto.isSortAsc) but without the filter button; a click sends GridCommandEnum.SortStack. */
   HeaderStack = 8,
+  /** Dropdown of GridCellDto.options with initial value GridCellDto.text; like Edit, a changed value has a GridDto.modifies entry. */
+  Select = 9,
 }
 
 /**
@@ -115,6 +117,8 @@ export interface GridCellDto {
   isNew?: boolean;
   /** If true, show checkbox */
   isSelectMulti?: boolean;
+  /** Texts to choose from in a GridCellEnum.Select cell (may differ per row). App.Web adds an empty entry, and text if it is not one of them. */
+  options?: string[];
 }
 
 export interface GridRowDto {

@@ -8,9 +8,16 @@ import { gridDataLoad } from '../util/core/util-grid-data.js';
 
 const DEBUG_CONFIG: GridConfigDto = {
   title: 'Debug Data',
-  columns: (['name', 'text'] as const satisfies readonly (keyof DebugDto)[]).map(
-    (columnName): GridConfigColumnDto => ({ columnName, typeEnum: GridConfigTypeEnum.Text }),
-  ),
+  columns: [
+    ...(['name', 'text'] as const satisfies readonly (keyof DebugDto)[]).map(
+      (columnName): GridConfigColumnDto => ({ columnName, typeEnum: GridConfigTypeEnum.Text }),
+    ),
+    {
+      columnName: 'color' satisfies keyof DebugDto,
+      typeEnum: GridConfigTypeEnum.Text,
+      rowToOptions: () => ['Red', 'Green', 'Blue'],
+    },
+  ],
   isColumnChooser: true,
 };
 
