@@ -26,7 +26,7 @@ export interface GridDataConfig<T extends DbDto> extends GridConfigDto {
 
 /**
  * Builds a data grid of all documents of type, rendered by gridRender (toolbar, header, find row, one row per document of the page, navigator). Handles Delete and
- * DeleteMulti (gridDataDelete), Save (gridDataSaveUpdate, gridDataSaveInsert, written by config.save), New (gridDataNew), Column Chooser Ok and Filter Multi
+ * DeleteMulti (gridDataDelete, not if config.isDeleteHide), Save (gridDataSaveUpdate, gridDataSaveInsert, written by config.save), New (gridDataNew), Column Chooser Ok and Filter Multi
  * Ok; the lookup (planes[0]) is the Column Chooser or Filter Multi kept open.
  */
 export async function gridDataLoad<T extends DbDto>(request: Request, type: string, gridDto: GridDto, config: GridDataConfig<T>, isProject = true): Promise<GridDto> {
@@ -53,7 +53,10 @@ export async function gridDataLoad<T extends DbDto>(request: Request, type: stri
   };
 
   const deleteIds = config.delete ?? ((ids: string[]) => dbDelete(request, type, ids, isProject));
-  await gridDataDelete(gridDto, async (ids) => deleteIds(await idsAllowed(ids)));
+  // Commands come from App.Web: hiding the buttons alone would not prevent a delete.
+  if (!config.isDeleteHide) {
+    await gridDataDelete(gridDto, async (ids) => deleteIds(await idsAllowed(ids)));
+  }
 
   if (gridDto.command?.commandEnum === GridCommandEnum.Save) {
     const updatesAll = await gridDataSaveUpdate<T>(request, type, gridDto, allColumns, isProject);

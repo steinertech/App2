@@ -21,7 +21,7 @@ function gridLayout(layoutEnum: GridLayoutEnum | undefined): GridLayoutEnum {
  * gridRenderLayoutForm according to layoutEnum. layoutEnum is gridDto.state.layoutEnum (initially config.layoutEnum, default Table), switched to the
  * next GRID_LAYOUTS entry on GridCommandEnum.Layout.
  * Its state is gridDto.state merged with state (e.g. the one of gridFsp), the rowKeys, the multi selection and layoutEnum,
- * its setting config.setting merged over { isSelectMultiPatch: true }.
+ * its setting config.setting merged over { isSelectMultiPatch: true } (not set if config.isDeleteHide, which leaves out the Delete buttons and multi select checkboxes).
  */
 export function gridRender<T extends DbDto>(
   gridDto: GridDto,
@@ -47,8 +47,8 @@ export function gridRender<T extends DbDto>(
 }
 
 /**
- * Table layout of gridRender: toolbar (gridRenderToolbarRow), header, find row, one row per document (every column editable, config.rowButtons and a Delete button) and the
- * navigator (New, Save, Reload, pager).
+ * Table layout of gridRender: toolbar (gridRenderToolbarRow), header, find row, one row per document (every column editable, and a Command column with its row buttons
+ * (gridRenderRowButtons), left out if there are none) and the navigator (New, Save, Reload, pager).
  */
 export function gridRenderLayoutTable<T extends DbDto>(
   gridDto: GridDto,
@@ -58,10 +58,11 @@ export function gridRenderLayoutTable<T extends DbDto>(
   selectedMultiRowKeys: Set<string>,
   config: GridConfigDto,
 ): GridDto {
+  const isCommand = gridIsRowButtons(config);
   const headerRow: GridRowDto = {
     cells: [
       ...columns.map((column) => gridHeaderCell(column.columnName, gridDto.state?.sort, column.text)),
-      { cellEnum: GridCellEnum.Header, text: 'Command' },
+      ...(isCommand ? [{ cellEnum: GridCellEnum.Header, text: 'Command' }] : []),
     ],
   };
   const rows: GridRowDto[] = dtos.map((dto, rowIndex) => ({
@@ -72,24 +73,20 @@ export function gridRenderLayoutTable<T extends DbDto>(
           text: gridCellText(gridRowValue(dto, column), column),
           rowIndex,
           columnName: column.columnName,
-          isSelectMulti: columnIndex === 0 ? true : undefined,
+          isSelectMulti: columnIndex === 0 && !config.isDeleteHide ? true : undefined,
         }),
       ),
-      {
-        cellEnum: GridCellEnum.Control,
-        controls: gridRenderRowButtons(config, rowIndex),
-        rowIndex,
-      },
+      ...(isCommand ? [{ cellEnum: GridCellEnum.Control, controls: gridRenderRowButtons(config, rowIndex), rowIndex }] : []),
     ],
   }));
-  const findRow = gridFindRow([...columns.map((column) => column.columnName), undefined]);
+  const findRow = gridFindRow([...columns.map((column) => column.columnName), ...(isCommand ? [undefined] : [])]);
   return gridRenderResult(gridDto, dtos, state, selectedMultiRowKeys, config, [headerRow, findRow, ...rows]);
 }
 
 /**
  * Stack layout of gridRender: toolbar (gridRenderToolbarRow), stackbar (gridRenderStackbarRows), then per column one row with its header cell (gridHeaderCell, sort and Filter Multi like in
  * the table layout) left and its Search cell right, then per document one row per column with a label cell (the column's text) and its editable value cell
- * (the first label with the multi select checkbox), followed by a row with its row buttons (config.rowButtons, Delete), and the navigator (New, Save, Reload, pager).
+ * (the first label with the multi select checkbox), followed by a row with its row buttons (gridRenderRowButtons, left out if there are none), and the navigator (New, Save, Reload, pager).
  * The stackbar filters and sorts the column/value rows of each document (gridStackFilterSort), not the documents; a document without a matching row keeps its
  * row buttons (and gets the checkbox there). The header rows below the stackbar have no value, so only the stackbar's column filter and sort apply to them.
  * Every document cell carries the document's rowIndex (and its columnName), so a click selects the row and column like in the table layout.
@@ -109,6 +106,7 @@ export function gridRenderLayoutStack<T extends DbDto>(
     ],
   }));
   const dtoColumns = dtos.map((dto) => gridStackFilterSort(columns, gridDto.state, dto));
+  const isCommand = gridIsRowButtons(config);
   const rows: GridRowDto[] = dtos.flatMap((dto, rowIndex) => [
     ...dtoColumns[rowIndex].map(
       (column, columnIndex): GridRowDto => ({
@@ -118,7 +116,7 @@ export function gridRenderLayoutStack<T extends DbDto>(
             text: gridColumnText(column),
             rowIndex,
             columnName: column.columnName,
-            isSelectMulti: columnIndex === 0 ? true : undefined,
+            isSelectMulti: columnIndex === 0 && !config.isDeleteHide ? true : undefined,
           },
           {
             ...gridCellEditable(dto, column),
@@ -129,16 +127,16 @@ export function gridRenderLayoutStack<T extends DbDto>(
         ],
       }),
     ),
-    {
-      cells: [
-        { cellEnum: GridCellEnum.Label, text: 'Command', rowIndex, isSelectMulti: dtoColumns[rowIndex].length === 0 ? true : undefined },
-        {
-          cellEnum: GridCellEnum.Control,
-          controls: gridRenderRowButtons(config, rowIndex),
-          rowIndex,
-        },
-      ],
-    },
+    ...(isCommand
+      ? [
+          {
+            cells: [
+              { cellEnum: GridCellEnum.Label, text: 'Command', rowIndex, isSelectMulti: dtoColumns[rowIndex].length === 0 && !config.isDeleteHide ? true : undefined },
+              { cellEnum: GridCellEnum.Control, controls: gridRenderRowButtons(config, rowIndex), rowIndex },
+            ],
+          },
+        ]
+      : []),
   ]);
 
   // Selected column: cleared if the stackbar hides it in the selected document.
@@ -210,11 +208,16 @@ export function gridRenderLayoutForm<T extends DbDto>(
   return gridRenderResult(gridDto, dtos, state, selectedMultiRowKeys, config, rows);
 }
 
-/** Row buttons of a document: config.rowButtons, then Delete. */
+/** Whether documents have row buttons (gridRenderRowButtons). */
+function gridIsRowButtons(config: GridConfigDto): boolean {
+  return !config.isDeleteHide || (config.rowButtons ?? []).length > 0;
+}
+
+/** Row buttons of a document: config.rowButtons, then Delete (not if config.isDeleteHide). */
 function gridRenderRowButtons(config: GridConfigDto, rowIndex: number): GridControlDto[] {
   return [
     ...(config.rowButtons ?? []).map((button): GridControlDto => ({ text: button.text, name: button.name, controlEnum: GridControlEnum.Button, rowIndex })),
-    { text: 'Delete', name: 'Delete', controlEnum: GridControlEnum.Button, rowIndex },
+    ...(config.isDeleteHide ? [] : [{ text: 'Delete', name: 'Delete', controlEnum: GridControlEnum.Button, rowIndex } satisfies GridControlDto]),
   ];
 }
 
@@ -227,7 +230,7 @@ const GRID_LAYOUT_TEXTS: Record<GridLayoutEnum, string> = {
 };
 
 /**
- * Toolbar of gridRender: Column Chooser if config.isColumnChooser, multi select Delete (enabled if a row of the page is multi selected), and last the
+ * Toolbar of gridRender: Column Chooser if config.isColumnChooser, multi select Delete (enabled if a row of the page is multi selected; not if config.isDeleteHide), and last the
  * Layout button ("Layout Table", "Layout Stack" or "Layout Form" by layoutEnum) sending GridCommandEnum.Layout.
  */
 function gridRenderToolbarRow(config: GridConfigDto, selectedMultis: boolean[], layoutEnum: GridLayoutEnum): GridRowDto {
@@ -237,12 +240,16 @@ function gridRenderToolbarRow(config: GridConfigDto, selectedMultis: boolean[], 
         cellEnum: GridCellEnum.Control,
         controls: [
           ...(config.isColumnChooser ? [{ text: 'Column Chooser', name: 'ColumnChooser', controlEnum: GridControlEnum.ButtonColumnChooser } satisfies GridControlDto] : []),
-          {
-            text: 'Delete',
-            name: 'DeleteMulti',
-            controlEnum: GridControlEnum.Button,
-            isDisabled: !selectedMultis.some((isSelected) => isSelected),
-          },
+          ...(config.isDeleteHide
+            ? []
+            : [
+                {
+                  text: 'Delete',
+                  name: 'DeleteMulti',
+                  controlEnum: GridControlEnum.Button,
+                  isDisabled: !selectedMultis.some((isSelected) => isSelected),
+                } satisfies GridControlDto,
+              ]),
           { text: GRID_LAYOUT_TEXTS[layoutEnum], name: 'Layout', controlEnum: GridControlEnum.ButtonLayout } satisfies GridControlDto,
         ],
       },
@@ -286,6 +293,6 @@ function gridRenderResult<T extends DbDto>(
     title: `${config.title} (Render ${new Date().toTimeString().slice(0, 8)})`,
     tables: gridTables([gridRenderToolbarRow(config, selectedMultis, layoutEnum)], dataRows, [gridNavigatorRow()]),
     state: { ...gridDto.state, ...state, rowKeys, selectedMultis, layoutEnum },
-    setting: { isSelectMultiPatch: true, ...config.setting },
+    setting: { ...(config.isDeleteHide ? {} : { isSelectMultiPatch: true }), ...config.setting },
   };
 }
