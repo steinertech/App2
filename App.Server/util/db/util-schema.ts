@@ -1,4 +1,4 @@
-import { dbInsert, dbLoad, dbUpdate } from '../core/util-db.js';
+import { dbDelete, dbInsert, dbLoad, dbUpdate } from '../core/util-db.js';
 import { SchemaDto } from '../../dto/db/schema-dto.js';
 
 /** Returns SchemaDto.name: "TableName/{tableName}/ColumnName/{columnName}/". */
@@ -19,4 +19,9 @@ export async function schemaInsert(request: Request, schemaDtos: SchemaDto[]): P
 /** Updates schemaDtos by _id (not by name, since name changes with tableName or columnName). */
 export async function schemaUpdate(request: Request, schemaDtos: SchemaDto[]): Promise<SchemaDto[]> {
   return dbUpdate<SchemaDto>(request, 'SchemaDto', schemaDtos.map((schemaDto) => ({ ...schemaDto, name: schemaName(schemaDto) })));
+}
+
+/** Deletes the schemas by ids (ObjectId hex strings); invalid ones are ignored. Hard delete, so the same tableName/columnName can be added again. */
+export async function schemaDelete(request: Request, ids: string[]): Promise<void> {
+  return dbDelete(request, 'SchemaDto', ids, true, false);
 }

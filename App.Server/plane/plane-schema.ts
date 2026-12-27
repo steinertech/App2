@@ -1,9 +1,9 @@
-import { GridCellDto, GridCellEnum, GridCommandEnum, GridDto, GridPatchDto, GridPatchEnum, GridPlaneDto, GridRowDto } from '../dto/shared/grid-dto.js';
-import { schemaLoad, schemaUpdate, schemaInsert } from '../util/db/util-schema.js';
+import { GridCommandEnum, GridDto, GridPatchDto, GridPatchEnum, GridPlaneDto } from '../dto/shared/grid-dto.js';
+import { schemaDelete, schemaLoad, schemaUpdate, schemaInsert } from '../util/db/util-schema.js';
 import { SchemaDto } from '../dto/db/schema-dto.js';
 import { GridConfigColumnDto, GridConfigTypeEnum, GridConfigDto } from '../dto/grid-config-dto.js';
-import { gridNavigatorRow, gridCellText, gridColumns, gridFilterMultiLoad, gridFilterMultiOk, gridFindRow, gridFsp, gridHeaderCell, gridLookupSet, gridTables } from '../util/core/util-grid.js';
-import { gridDataNew, gridDataSaveInsert, gridDataSaveUpdate } from '../util/core/util-grid-data.js';
+import { gridFilterMultiLoad, gridPatchDeleteMulti } from '../util/core/util-grid.js';
+import { gridDataLoad } from '../util/core/util-grid-data.js';
 
 const SCHEMA_CONFIG: GridConfigDto = {
   title: 'Schema',
@@ -14,64 +14,32 @@ const SCHEMA_CONFIG: GridConfigDto = {
 
 /** Loads the "schema" plane: the schema grid (GridPlaneDto.grids[0]). */
 export async function planeSchemaLoad(request: Request, gridPlaneDto: GridPlaneDto): Promise<GridPlaneDto> {
-  const gridDto = gridPlaneDto.grids?.[0] ?? {};
-  if (gridDto.command?.commandEnum === GridCommandEnum.Save) {
-    await schemaUpdate(request, await gridDataSaveUpdate<SchemaDto>(request, 'SchemaDto', gridDto, SCHEMA_CONFIG.columns ?? []));
-    await schemaInsert(request, gridDataSaveInsert<SchemaDto>(gridDto, SCHEMA_CONFIG.columns ?? [], () => ({ tableName: '', columnName: '' })));
-  }
-
-  const allSchemas = await schemaLoad(request);
-
-  // Filter Multi Ok: apply the chosen texts (GridStateDto.filterMultis) before the rows are built.
-  gridFilterMultiOk(gridDto, SCHEMA_CONFIG.columns ?? [], allSchemas);
-
-  // Filter-Sort-Page: schemas holds only the rows of the current page.
-  const { rows: schemas, state: fspState } = gridFsp(allSchemas, SCHEMA_CONFIG.columns ?? [], gridDto.state);
-
-  const headerRow: GridRowDto = {
-    cells: gridColumns(SCHEMA_CONFIG.columns ?? []).map((column) => gridHeaderCell(column.columnName, gridDto.state?.sort)),
-  };
-  const rows: GridRowDto[] = schemas.map((schema, rowIndex) => ({
-    cells: gridColumns(SCHEMA_CONFIG.columns ?? []).map(
-      (column): GridCellDto => ({
-        cellEnum: GridCellEnum.Edit,
-        text: gridCellText(schema[column.columnName as keyof SchemaDto], column),
-        rowIndex,
-        columnName: column.columnName,
-      }),
-    ),
-  }));
-
-  // rowKey is the _id (ObjectId hex), since name ("{tableName}.{columnName}") changes when a row is edited.
-  const rowKeys: string[] = schemas.map((schema) => schema._id?.toHexString() ?? '');
-  const findRow = gridFindRow(gridColumns(SCHEMA_CONFIG.columns ?? []).map((column) => column.columnName));
-
-  const result: GridDto = {
-    ...gridDto,
-    title: SCHEMA_CONFIG.title,
-    tables: gridTables([], [headerRow, findRow, ...rows], [gridNavigatorRow()]),
-    state: { ...gridDto.state, ...fspState, rowKeys },
-  };
-
-  if (gridDto.command?.commandEnum === GridCommandEnum.New) {
-    gridDataNew(result, gridColumns(SCHEMA_CONFIG.columns ?? []));
-  }
-
-  // Lookup (planes[0]): Filter Multi (opened by planeSchemaPatch, kept open while planes[0].planeName is filterMulti).
-  gridLookupSet(result, gridFilterMultiLoad(gridDto, SCHEMA_CONFIG.columns ?? [], allSchemas));
-
-  // Command is transient: clear it so it isn't re-processed on a later request.
-  result.command = undefined;
-
-  return { ...gridPlaneDto, grids: [result] };
+  const gridDto = await gridSchemaLoad(request, gridPlaneDto.grids?.[0] ?? {});
+  return { ...gridPlaneDto, grids: [gridDto] };
 }
 
-/** Patches the "schema" plane's schema grid (GridPlaneDto.grids[0]): GridCommandEnum.FilterMulti opens the Filter Multi lookup (distinct texts of its column). */
+/** Schema grid: the SchemaDto rows of the project built by gridDataLoad, name built on Save by schemaUpdate and schemaInsert, (hard) deleted by schemaDelete. */
+async function gridSchemaLoad(request: Request, gridDto: GridDto): Promise<GridDto> {
+  return gridDataLoad<SchemaDto>(request, 'SchemaDto', gridDto, {
+    ...SCHEMA_CONFIG,
+    columns: SCHEMA_CONFIG.columns ?? [],
+    save: async (updates, inserts) => {
+      await schemaUpdate(request, updates);
+      await schemaInsert(request, inserts.map((dto) => ({ ...dto, tableName: dto.tableName ?? '', columnName: dto.columnName ?? '' })));
+    },
+    delete: (ids) => schemaDelete(request, ids),
+  });
+}
+
+/**
+ * Patches the "schema" plane's schema grid (GridPlaneDto.grids[0]): GridCommandEnum.FilterMulti opens the Filter Multi lookup (distinct texts of its column);
+ * any other command (SelectMulti) enables/disables the DeleteMulti button.
+ */
 export async function planeSchemaPatch(request: Request, gridPlaneDto: GridPlaneDto): Promise<GridPlaneDto> {
   const gridDto = gridPlaneDto.grids?.[0] ?? {};
   if (gridDto.command?.commandEnum === GridCommandEnum.FilterMulti) {
     const lookupPlane = gridFilterMultiLoad(gridDto, SCHEMA_CONFIG.columns ?? [], await schemaLoad(request));
     return { ...gridPlaneDto, grids: [{ patches: [{ patchEnum: GridPatchEnum.Lookup, planeName: lookupPlane?.planeName, lookup: lookupPlane?.grids?.[0] } satisfies GridPatchDto] }] };
   }
-  return { ...gridPlaneDto, grids: [{}] };
+  return { ...gridPlaneDto, grids: [await gridPatchDeleteMulti(request, gridDto)] };
 }
