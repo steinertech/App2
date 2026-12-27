@@ -5,7 +5,7 @@ import { PropertyDto } from '../dto/db/property-dto.js';
 import { ContentBandEnum } from '../dto/shared/content-dto.js';
 import { GridConfigTypeEnum, GridConfigDto } from '../dto/grid-config-dto.js';
 import { indexToColumnNameExcel } from '../util/core/util-main.js';
-import { GridLookupMultiRow, gridNavigatorRow, gridCellText, gridColumns, gridFilterMultiLoad, gridFilterMultiOk, gridFindRow, gridFsp, gridHeaderCell, gridIsCommand, gridLoadLookupMulti, gridLookup, gridLookupMultiSelected, gridLookupSet, gridModifyRowKey, gridPatchDeleteMulti, gridSelectedMultiRowKeys, gridTables } from '../util/core/util-grid.js';
+import { GridLookupMultiRow, gridNavigatorRow, gridCellEditable, gridCellText, gridColumns, gridFilterMultiLoad, gridFilterMultiOk, gridFindRow, gridFsp, gridHeaderCell, gridIsCommand, gridLoadLookupMulti, gridLookup, gridLookupMultiSelected, gridLookupSet, gridModifyRowKey, gridPatchDeleteMulti, gridSelectedMultiRowKeys, gridTables } from '../util/core/util-grid.js';
 import { gridDataDelete, gridDataNew, gridDataSaveInsert, gridDataSaveUpdate } from '../util/core/util-grid-data.js';
 import { gridDesignMasterDetailFilterMultiLoad, gridDesignMasterDetailLoad } from './plane-design-master-detail.js';
 import { gridDynamicDataColumns } from './plane-dynamic.js';
@@ -72,6 +72,7 @@ const DESIGN_BAND_CONFIG: GridConfigDto = {
       typeEnum: GridConfigTypeEnum.Number,
       valueToText: (value) => ContentBandEnum[value as ContentBandEnum] ?? String(value),
       valueFromText: designBandEnumFromText,
+      rowToOptions: () => DESIGN_BAND_ENUM_NAMES,
     },
     { columnName: 'bandName' satisfies keyof DesignBandDto, text: 'Band Name', typeEnum: GridConfigTypeEnum.Text },
     { columnName: 'sort' satisfies keyof DesignBandDto, typeEnum: GridConfigTypeEnum.Number, valueFromText: designSortFromText },
@@ -215,7 +216,7 @@ async function gridDesignBandLoad(request: Request, gridDto: GridDto): Promise<G
     cells: [
       ...columns.map(
         (column, columnIndex): GridCellDto => ({
-          cellEnum: GridCellEnum.Edit,
+          ...gridCellEditable(band, column),
           text: gridCellText(band[column.columnName as keyof DesignBandDto], column),
           rowIndex,
           columnName: column.columnName,
