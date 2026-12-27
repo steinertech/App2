@@ -45,10 +45,10 @@ interface GridRowStep {
 }
 
 function gridCellClassName(gridCell: GridCellDto, rowSelected: boolean, columnSelected: boolean): string {
-  if (gridCell.cellEnum === GridCellEnum.Header) {
+  if (gridCell.cellEnum === GridCellEnum.Header || gridCell.cellEnum === GridCellEnum.HeaderStack) {
     return 'font-bold text-white bg-blue-600';
   }
-  if (gridCell.cellEnum === GridCellEnum.Search || gridCell.cellEnum === GridCellEnum.Empty) {
+  if (gridCell.cellEnum === GridCellEnum.Search || gridCell.cellEnum === GridCellEnum.SearchStack || gridCell.cellEnum === GridCellEnum.Empty) {
     return 'bg-blue-50';
   }
   if (rowSelected && columnSelected) {
@@ -229,7 +229,6 @@ function gridCellContent(
   onNavigatorClick: (commandEnum: GridCommandEnum) => void,
   onPageChange: (statePage: GridStatePage) => void,
   onSearchChange: (gridCell: GridCellDto, text: string) => void,
-  filters: Record<string, string>,
   gridState: GridStateDto | undefined,
   gridSetting: GridSettingDto | undefined,
   onFilterMultiClick: (gridCell: GridCellDto) => void,
@@ -253,7 +252,8 @@ function gridCellContent(
         className="w-full"
       />
     );
-  } else if (gridCell.cellEnum === GridCellEnum.Search) {
+  } else if (gridCell.cellEnum === GridCellEnum.Search || gridCell.cellEnum === GridCellEnum.SearchStack) {
+    const filters = (gridCell.cellEnum === GridCellEnum.SearchStack ? gridState?.filterStacks : gridState?.filters) ?? {};
     // Keyed by columnName (not gridVersion) so the input keeps focus and caret across the Reload each change sends.
     content = (
       <input
@@ -265,12 +265,12 @@ function gridCellContent(
         className="w-full"
       />
     );
-  } else if (gridCell.cellEnum === GridCellEnum.Header) {
+  } else if (gridCell.cellEnum === GridCellEnum.Header || gridCell.cellEnum === GridCellEnum.HeaderStack) {
     const arrow = gridCell.isSortAsc === true ? ' ↑' : gridCell.isSortAsc === false ? ' ↓' : '';
     content = (
       <span className="flex items-center justify-between gap-2">
         <span>{`${gridCell.text ?? ''}${arrow}`}</span>
-        {gridCell.columnName !== undefined && (
+        {gridCell.cellEnum === GridCellEnum.Header && gridCell.columnName !== undefined && (
           <button
             type="button"
             aria-label="Filter"
@@ -508,6 +508,11 @@ function GridContent({ path }: GridProps) {
     if (gridCell.columnName === undefined) {
       return;
     }
+    if (gridCell.cellEnum === GridCellEnum.HeaderStack) {
+      // Doesn't change the rows shown (for now), so the selection is kept.
+      await sendGridCommand({ command: { commandEnum: GridCommandEnum.SortStack, columnName: gridCell.columnName } });
+      return;
+    }
     resetSelection();
     const gridCommand: GridCommandDto = { commandEnum: GridCommandEnum.Sort, columnName: gridCell.columnName };
     await sendGridCommand({ command: gridCommand });
@@ -614,20 +619,26 @@ function GridContent({ path }: GridProps) {
   // Cancel a pending search Reload when the grid unmounts (e.g. page change).
   useEffect(() => () => clearTimeout(searchTimerRef.current), []);
 
-  /** GridCellEnum.Search text changed: stores it in GridStateDto.filters and (debounced) sends GridCommandEnum.Reload. */
+  /** GridCellEnum.Search or SearchStack text changed: stores it in GridStateDto.filters or filterStacks and (debounced) sends GridCommandEnum.Reload. */
   const handleSearchChange = (gridCell: GridCellDto, text: string) => {
     if (gridCell.columnName === undefined) {
       return;
     }
-    const filters = { ...grid?.state?.filters };
+    const isStack = gridCell.cellEnum === GridCellEnum.SearchStack;
+    const filters = { ...(isStack ? grid?.state?.filterStacks : grid?.state?.filters) };
     if (text === '') {
       delete filters[gridCell.columnName];
     } else {
       filters[gridCell.columnName] = text;
     }
-    // Filter changed: back to the first page.
-    resetSelection();
-    setState(path, { filters, pageIndex: 0 });
+    if (isStack) {
+      // Doesn't change the rows shown (for now), so the page and selection are kept.
+      setState(path, { filterStacks: filters });
+    } else {
+      // Filter changed: back to the first page.
+      resetSelection();
+      setState(path, { filters, pageIndex: 0 });
+    }
 
     clearTimeout(searchTimerRef.current);
     searchTimerRef.current = setTimeout(() => void handleReloadClick(), 300);
@@ -642,7 +653,7 @@ function GridContent({ path }: GridProps) {
     <div>
       <input ref={fileInputRef} type="file" multiple className="hidden" onChange={(event) => void handleFileChange(event)} />
       <h1 className="text-4xl font-bold">{grid?.title}</h1>
-      {/* One html table per GridDto.tables entry: toolbar, data, navigator and footer. */}
+      {/* One html table per GridDto.tables entry: toolbar, stackbar, data, navigator and footer. */}
       {gridTables.map((gridTable, tableIndex) => (
         <table key={tableIndex} className="w-full">
           <tbody>
@@ -657,7 +668,7 @@ function GridContent({ path }: GridProps) {
                       gridCell.columnName !== undefined && gridCell.columnName === selectedColumnName,
                     )}
                     onClick={() => {
-                      if (gridCell.cellEnum === GridCellEnum.Header) {
+                      if (gridCell.cellEnum === GridCellEnum.Header || gridCell.cellEnum === GridCellEnum.HeaderStack) {
                         void handleHeaderClick(gridCell);
                       } else if (gridCell.rowIndex !== undefined) {
                         void handleCellSelect(gridCell.rowIndex, gridCell.columnName);
@@ -676,7 +687,6 @@ function GridContent({ path }: GridProps) {
                       (commandEnum) => void handleNavigatorClick(commandEnum),
                       (statePage) => void handlePageChange(statePage),
                       handleSearchChange,
-                      grid?.state?.filters ?? {},
                       grid?.state,
                       grid?.setting,
                       (gridCell) => void handleFilterMultiClick(gridCell),

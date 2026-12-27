@@ -207,7 +207,7 @@ export function gridDataDeleteConfirm(rowKeys: unknown): GridDto {
 }
 
 /**
- * Appends one empty, editable new row (one cell per rendered column) to the data table (GridDto.tables[1]). A column of newValues (e.g. the master values of a
+ * Appends one empty, editable new row (one cell per rendered column) to the data table (GridDto.tables[2]). A column of newValues (e.g. the master values of a
  * content view detail grid, set by its Save insert) is a label with its value instead.
  */
 export function gridDataNew(gridDto: GridDto, columns: GridConfigColumnDto[], newValues?: Record<string, string>): void {

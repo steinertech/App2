@@ -1,4 +1,4 @@
-import { GridCellDto, GridCellEnum, GridCommandEnum, GridControlDto, GridControlEnum, GridDto, GridLayoutEnum, GridRowDto, GridStateDto } from '../../dto/shared/grid-dto.js';
+import { GridCellDto, GridCellEnum, GridCommandEnum, GridControlDto, GridControlEnum, GridDto, GridLayoutEnum, GridRowDto, GridSortDto, GridStateDto } from '../../dto/shared/grid-dto.js';
 import { GridConfigColumnDto, GridConfigDto } from '../../dto/grid-config-dto.js';
 import { DbDto } from '../../dto/db/db-dto.js';
 import { gridNavigatorRow, gridCellText, gridFindRow, gridHeaderCell, gridRowValue, gridTables } from './util-grid.js';
@@ -190,8 +190,22 @@ function gridRenderToolbarRow(config: GridConfigDto, selectedMultis: boolean[], 
   };
 }
 
+/** Column names of the stackbar cells (gridRenderStackbarRows). */
+const GRID_STACKBAR_COLUMN_NAMES = ['property', 'value'];
+
 /**
- * Returns gridDto with the toolbar, dataRows and navigatorRows (default the gridNavigatorRow) as tables, and the state (rowKeys, multi selection, layoutEnum) and
+ * Stackbar of gridRender, below the toolbar in every layout: a row of HeaderStack cells and a row of SearchStack cells, one per GRID_STACKBAR_COLUMN_NAMES.
+ * They have their own state (GridStateDto.sortStack and filterStacks), which for now has no effect on the rows.
+ */
+function gridRenderStackbarRows(sortStack: GridSortDto | undefined): GridRowDto[] {
+  return [
+    { cells: GRID_STACKBAR_COLUMN_NAMES.map((columnName): GridCellDto => ({ ...gridHeaderCell(columnName, sortStack), cellEnum: GridCellEnum.HeaderStack })) },
+    { cells: GRID_STACKBAR_COLUMN_NAMES.map((columnName): GridCellDto => ({ cellEnum: GridCellEnum.SearchStack, columnName, placeholder: 'Search' })) },
+  ];
+}
+
+/**
+ * Returns gridDto with the toolbar, stackbar, dataRows and navigatorRows (default the gridNavigatorRow) as tables, and the state (rowKeys, multi selection, layoutEnum) and
  * setting shared by all layouts.
  */
 function gridRenderResult<T extends DbDto>(
@@ -209,7 +223,7 @@ function gridRenderResult<T extends DbDto>(
   return {
     ...gridDto,
     title: `${config.title} (Render ${new Date().toTimeString().slice(0, 8)})`,
-    tables: gridTables([gridRenderToolbarRow(config, selectedMultis, layoutEnum)], dataRows, navigatorRows),
+    tables: gridTables([gridRenderToolbarRow(config, selectedMultis, layoutEnum)], dataRows, navigatorRows, undefined, gridRenderStackbarRows(gridDto.state?.sortStack)),
     state: { ...gridDto.state, ...state, rowKeys, selectedMultis, layoutEnum },
     setting: { isSelectMultiPatch: true, ...config.setting },
   };

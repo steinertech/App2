@@ -1,11 +1,12 @@
-import { GRID_PAGE_ROW_COUNT_DEFAULT, GRID_PAGE_ROW_COUNT_MAX, GRID_PLANE_INDEX_LOOKUP, GRID_TABLE_INDEX_NAVIGATOR, GRID_TABLE_INDEX_DATA, GRID_TABLE_INDEX_FOOTER, GRID_TABLE_INDEX_TOOLBAR, GridCellDto, GridCellEnum, GridCommandEnum, GridControlEnum, GridDto, GridPatchDto, GridPatchEnum, GridPlaneDto, gridPlaneGrids, GridRowDto, GridSortDto, GridStateDto, GridTableDto } from '../../dto/shared/grid-dto.js';
+import { GRID_PAGE_ROW_COUNT_DEFAULT, GRID_PAGE_ROW_COUNT_MAX, GRID_PLANE_INDEX_LOOKUP, GRID_TABLE_INDEX_NAVIGATOR, GRID_TABLE_INDEX_DATA, GRID_TABLE_INDEX_FOOTER, GRID_TABLE_INDEX_STACKBAR, GRID_TABLE_INDEX_TOOLBAR, GridCellDto, GridCellEnum, GridCommandEnum, GridControlEnum, GridDto, GridPatchDto, GridPatchEnum, GridPlaneDto, gridPlaneGrids, GridRowDto, GridSortDto, GridStateDto, GridTableDto } from '../../dto/shared/grid-dto.js';
 import { titleCase } from './util-main.js';
 import { GridConfigColumnDto, GridConfigTypeEnum } from '../../dto/grid-config-dto.js';
 
-/** Returns GridDto.tables: tables[0] toolbarRows, tables[1] dataRows, tables[2] navigatorRows and, if given, tables[3] footerRows (e.g. a dialog's Ok and Cancel buttons). */
-export function gridTables(toolbarRows: GridRowDto[], dataRows: GridRowDto[], navigatorRows: GridRowDto[] = [], footerRows?: GridRowDto[]): GridTableDto[] {
+/** Returns GridDto.tables: tables[0] toolbarRows, tables[1] stackbarRows (default none), tables[2] dataRows, tables[3] navigatorRows and, if given, tables[4] footerRows (e.g. a dialog's Ok and Cancel buttons). */
+export function gridTables(toolbarRows: GridRowDto[], dataRows: GridRowDto[], navigatorRows: GridRowDto[] = [], footerRows?: GridRowDto[], stackbarRows: GridRowDto[] = []): GridTableDto[] {
   const result: GridTableDto[] = [];
   result[GRID_TABLE_INDEX_TOOLBAR] = { rows: toolbarRows };
+  result[GRID_TABLE_INDEX_STACKBAR] = { rows: stackbarRows };
   result[GRID_TABLE_INDEX_DATA] = { rows: dataRows };
   result[GRID_TABLE_INDEX_NAVIGATOR] = { rows: navigatorRows };
   if (footerRows !== undefined) {
@@ -14,7 +15,7 @@ export function gridTables(toolbarRows: GridRowDto[], dataRows: GridRowDto[], na
   return result;
 }
 
-/** Row with a GridControlEnum.Navigator (Reload, Save and New buttons). Goes into GridDto.tables[2] (see gridTables). */
+/** Row with a GridControlEnum.Navigator (Reload, Save and New buttons). Goes into GridDto.tables[3] (see gridTables). */
 export function gridNavigatorRow(): GridRowDto {
   return { cells: [{ cellEnum: GridCellEnum.Control, controls: [{ name: 'Navigator', controlEnum: GridControlEnum.Navigator }] }] };
 }
@@ -389,6 +390,21 @@ export function gridCommandSort(gridDto: GridDto): void {
   const isSortAsc = !(gridDto.state?.sort?.isSortAsc ?? false);
   // Sort changed: back to the first page, with no row selected.
   gridDto.state = { ...gridDto.state, sort: { columnName, isSortAsc }, pageIndex: 0, selectedRowIndex: undefined, selectedColumnName: undefined, selectedMultis: undefined };
+}
+
+/** Handles GridCommandEnum.SortStack like gridCommandSort, but in GridStateDto.sortStack; page and selection are kept, since the rows don't change (for now). */
+export function gridCommandSortStack(gridDto: GridDto): void {
+  if (gridDto.command?.commandEnum !== GridCommandEnum.SortStack) {
+    return;
+  }
+
+  const columnName = gridDto.command.columnName;
+  if (columnName === undefined) {
+    return;
+  }
+
+  const isSortAsc = !(gridDto.state?.sortStack?.isSortAsc ?? false);
+  gridDto.state = { ...gridDto.state, sortStack: { columnName, isSortAsc } };
 }
 
 /** Returns true if one or more GridStateDto.selectedMultis entries are true. */
