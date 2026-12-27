@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ChangeEvent, type ReactNode } from 'r
 import { addAlert, addProgress, apiFetch } from './util/util-main.ts';
 import { AlertEnum } from '../../App.Server/dto/shared/alert-dto.ts';
 import { resolveGrid, useGridStore } from './GridStore.tsx';
-import { buttonBarClassName, buttonBarIconClassName, buttonBarPrimaryClassName, buttonGridClassName, gridNavigatorClassName } from './style.ts';
+import { buttonBarClassName, buttonBarIconClassName, buttonBarPrimaryClassName, buttonGridClassName, gridLabelClassName, gridNavigatorClassName } from './style.ts';
 import {
   GridCellEnum,
   GridCommandEnum,
@@ -288,7 +288,7 @@ function gridCellContent(
       </span>
     );
   } else if (gridCell.cellEnum === GridCellEnum.Label) {
-    content = gridCell.text;
+    content = <span className={gridLabelClassName}>{gridCell.text}</span>;
   } else {
     content = gridCell.text;
   }
