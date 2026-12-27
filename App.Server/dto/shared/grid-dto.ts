@@ -9,9 +9,9 @@ export enum GridCellEnum {
   Empty = 5,
   /** Renders GridCellDto.text as plain (read-only) text. */
   Label = 6,
-  /** Search text box in the stackbar (see GRID_TABLE_INDEX_STACKBAR). Rendered like Search, but its text is the GridStateDto.filterStacks entry of GridCellDto.columnName. */
+  /** Search text box in the stackbar (top rows of the data table in the stack layout, see GRID_TABLE_INDEX_DATA). Rendered like Search, but its text is the GridStateDto.filterStacks entry of GridCellDto.columnName. */
   SearchStack = 7,
-  /** Sort header in the stackbar (see GRID_TABLE_INDEX_STACKBAR). Rendered like Header (arrow by GridCellDto.isSortAsc) but without the filter button; a click sends GridCommandEnum.SortStack. */
+  /** Sort header in the stackbar (top rows of the data table in the stack layout, see GRID_TABLE_INDEX_DATA). Rendered like Header (arrow by GridCellDto.isSortAsc) but without the filter button; a click sends GridCommandEnum.SortStack. */
   HeaderStack = 8,
 }
 
@@ -248,7 +248,7 @@ export interface GridSettingDto {
 export interface GridDto {
   /** Heading shown above the grid. Unlike setting, it is sent back to the server with every request. */
   title?: string;
-  /** Rendered as one html table each, in this order (see GRID_TABLE_INDEX_TOOLBAR, _STACKBAR, _DATA, _NAVIGATOR and _FOOTER): tables[0] toolbar rows, tables[1] stackbar rows (GridCellEnum.HeaderStack and SearchStack), tables[2] data rows (header, find and data rows; or a dialog's content), tables[3] GridControlEnum.Navigator rows, optional tables[4] footer rows (e.g. a dialog's Ok and Cancel buttons). */
+  /** Rendered as one html table each, in this order (see GRID_TABLE_INDEX_TOOLBAR, _DATA, _NAVIGATOR and _FOOTER): tables[0] toolbar rows, tables[1] data rows (stackbar (GridCellEnum.HeaderStack and SearchStack, stack layout only), header, find and data rows; or a dialog's content), tables[2] GridControlEnum.Navigator rows, optional tables[3] footer rows (e.g. a dialog's Ok and Cancel buttons). */
   tables?: GridTableDto[];
   state?: GridStateDto;
   /** Not sent back to the server (stripped by App.Web), so the backend must set it on every response. */
@@ -263,14 +263,12 @@ export interface GridDto {
 
 /** Index into GridDto.tables of the toolbar rows. */
 export const GRID_TABLE_INDEX_TOOLBAR = 0;
-/** Index into GridDto.tables of the stackbar rows (GridCellEnum.HeaderStack and SearchStack; no rows if the grid has none). */
-export const GRID_TABLE_INDEX_STACKBAR = 1;
-/** Index into GridDto.tables of the data rows (header, find and data rows; or a dialog's content). */
-export const GRID_TABLE_INDEX_DATA = 2;
+/** Index into GridDto.tables of the data rows (stackbar (GridCellEnum.HeaderStack and SearchStack, stack layout only), header, find and data rows; or a dialog's content). */
+export const GRID_TABLE_INDEX_DATA = 1;
 /** Index into GridDto.tables of the GridControlEnum.Navigator rows. */
-export const GRID_TABLE_INDEX_NAVIGATOR = 3;
+export const GRID_TABLE_INDEX_NAVIGATOR = 2;
 /** Index into GridDto.tables of the optional footer rows (e.g. a dialog's Ok and Cancel buttons). */
-export const GRID_TABLE_INDEX_FOOTER = 4;
+export const GRID_TABLE_INDEX_FOOTER = 3;
 
 /** Index into GridDto.planes of the lookup plane (e.g. Column Chooser, Filter Multi). */
 export const GRID_PLANE_INDEX_LOOKUP = 0;

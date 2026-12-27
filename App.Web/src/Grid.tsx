@@ -653,7 +653,7 @@ function GridContent({ path }: GridProps) {
     <div>
       <input ref={fileInputRef} type="file" multiple className="hidden" onChange={(event) => void handleFileChange(event)} />
       <h1 className="text-4xl font-bold">{grid?.title}</h1>
-      {/* One html table per GridDto.tables entry: toolbar, stackbar, data, navigator and footer. table-fixed: equal column widths, independent of the content. */}
+      {/* One html table per GridDto.tables entry: toolbar, data, navigator and footer. table-fixed: equal column widths, independent of the content. */}
       {gridTables.map((gridTable, tableIndex) => (
         <table key={tableIndex} className="w-full table-fixed">
           <tbody>
