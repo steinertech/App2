@@ -419,12 +419,15 @@ function GridContent({ path }: GridProps) {
 
   /**
    * Sends a command with the current controlModifies. Afterwards the GridControlEnum.Edit inputs are re-rendered from GridControlDto.text (gridVersion changes), so controlModifies is cleared.
-   * Returns true if the server call succeeded.
+   * If the server call failed, the inputs keep their text and so controlModifies is kept, to be sent again. Returns true if the server call succeeded.
    */
   const sendGridCommand = async (override: GridDto): Promise<boolean> => {
     const result = await sendCommand(path, { ...override, controlModifies });
+    if (result === undefined) {
+      return false;
+    }
     setControlModifies([]);
-    return result !== undefined;
+    return true;
   };
 
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -544,14 +547,21 @@ function GridContent({ path }: GridProps) {
     await sendPatch(path, { command: gridCommand });
   };
 
-  /** GridSettingDto.isReloadPatch: reloads only this grid via /api/grid-patch; otherwise the whole plane. */
+  /**
+   * GridSettingDto.isReloadPatch: reloads only this grid via /api/grid-patch; otherwise the whole plane. If it succeeded, the inputs show the server's texts again,
+   * so the unsaved modifies are discarded (e.g. those of a rejected Save).
+   */
   const handleReloadClick = async () => {
     if (grid?.setting?.isReloadPatch === true) {
-      await sendPatch(path, { command: { commandEnum: GridCommandEnum.Reload }, controlModifies });
-      setControlModifies([]);
+      if ((await sendPatch(path, { command: { commandEnum: GridCommandEnum.Reload }, controlModifies })) !== undefined) {
+        setControlModifies([]);
+        setModifies([]);
+      }
       return;
     }
-    await sendGridCommand({ command: { commandEnum: GridCommandEnum.Reload } });
+    if (await sendGridCommand({ command: { commandEnum: GridCommandEnum.Reload } })) {
+      setModifies([]);
+    }
   };
 
   /**
@@ -597,9 +607,10 @@ function GridContent({ path }: GridProps) {
   };
 
   const handleSaveClick = async () => {
-    await sendGridCommand({ command: { commandEnum: GridCommandEnum.Save }, modifies });
-    // Saved: clear modifies so the next Save doesn't send (and e.g. insert) them again.
-    setModifies([]);
+    if (await sendGridCommand({ command: { commandEnum: GridCommandEnum.Save }, modifies })) {
+      // Saved: clear modifies so the next Save doesn't send (and e.g. insert) them again. A rejected Save keeps them, like the inputs keep their text.
+      setModifies([]);
+    }
   };
 
   const handleNewClick = async () => {

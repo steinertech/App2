@@ -23,8 +23,8 @@ interface GridStoreValue {
   load: (planeName: string, grids?: GridDto[]) => Promise<GridPlaneDto | undefined>;
   /** Returns the reloaded plane, or undefined if the server call failed (the store is kept as is). */
   sendCommand: (path: number[], override: GridOverride) => Promise<GridPlaneDto | undefined>;
-  /** Posts the plane with override applied at path to /api/grid-patch and applies the returned GridDto.patches to the loaded grids (rows aren't reloaded; a GridPatchEnum.Grid patch replaces a whole root grid). override.state is also kept on the grid at path. */
-  sendPatch: (path: number[], override: GridOverride) => Promise<GridPlaneDto>;
+  /** Posts the plane with override applied at path to /api/grid-patch and applies the returned GridDto.patches to the loaded grids (rows aren't reloaded; a GridPatchEnum.Grid patch replaces a whole root grid). override.state is also kept on the grid at path. Returns the response, or undefined if the server call failed. */
+  sendPatch: (path: number[], override: GridOverride) => Promise<GridPlaneDto | undefined>;
   /** Merges state into GridDto.state of the grid at path without a server call; it is sent with the next command. */
   setState: (path: number[], state: GridStateDto) => void;
   /** Closes the plane containing the nested grid at path (sets it to null in the parent's GridDto.planes) without a server call. No-op for a root grid. */
@@ -183,7 +183,7 @@ export function GridStoreProvider({ children }: { children: ReactNode }) {
     setGridPlaneDto(gridPlaneDtoRef.current);
   }, []);
 
-  const sendPatch = useCallback(async (path: number[], override: GridOverride): Promise<GridPlaneDto> => {
+  const sendPatch = useCallback(async (path: number[], override: GridOverride): Promise<GridPlaneDto | undefined> => {
     // Keep the new state (e.g. selectedMultis) on the loaded grid so later commands like Reload or Save send it too.
     if (override.state !== undefined) {
       setState(path, override.state);
@@ -202,7 +202,7 @@ export function GridStoreProvider({ children }: { children: ReactNode }) {
     const loadId = loadIdRef.current;
     const data = await apiFetch<GridPlaneDto>('grid-patch', body);
     if (data === undefined || loadId !== loadIdRef.current) {
-      return gridPlaneDtoRef.current;
+      return undefined;
     }
 
     // Patch the loaded grids in place; gridVersion is left as is so unsaved input text isn't reset.
