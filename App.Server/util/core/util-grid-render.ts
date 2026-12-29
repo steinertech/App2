@@ -86,13 +86,12 @@ export function gridRenderLayoutTable<T extends object>(
 }
 
 /**
- * Stack layout of gridRender: toolbar (gridRenderToolbarRow), stackbar (gridRenderStackbarRows), then per column one row with its header cell (gridHeaderCell, sort and Filter Multi like in
- * the table layout) left and its Search cell right, then per document one row per column with a label cell (the column's text) and its editable value cell
+ * Stack layout of gridRender: toolbar (gridRenderToolbarRow), stackbar (gridRenderStackbarRows), then per document one row per column with a label cell (the column's text) and its editable value cell
  * (the first label with the multi select checkbox), followed by a row with its row buttons (gridRenderRowButtons, left out if there are none), and the navigator (New, Save, Reload, pager).
  * The stackbar filters and sorts the column/value rows of each document (gridStackFilterSort), not the documents; a document without a matching row keeps its
- * row buttons (and gets the checkbox there). The header rows below the stackbar have no value, so only the stackbar's column filter and sort apply to them.
+ * row buttons (and gets the checkbox there). There are no header and Search cells per column, so the documents are filtered and sorted only by what was set in another layout.
  * Every document cell carries the document's rowIndex (and its columnName), so a click selects the row and column like in the table layout.
- * No stackbar and no header rows if config.isFilterSortHide.
+ * No stackbar if config.isFilterSortHide.
  */
 export function gridRenderLayoutStack<T extends object>(
   gridDto: GridDto,
@@ -102,12 +101,6 @@ export function gridRenderLayoutStack<T extends object>(
   selectedMultiRowKeys: Set<string>,
   config: GridConfigDto,
 ): GridDto {
-  const headerRows: GridRowDto[] = gridStackFilterSort(columns, gridDto.state).map((column) => ({
-    cells: [
-      gridHeaderCell(column.columnName, gridDto.state?.sort, column.text),
-      { cellEnum: GridCellEnum.Search, columnName: column.columnName, placeholder: 'Search' },
-    ],
-  }));
   const dtoColumns = dtos.map((dto) => gridStackFilterSort(columns, gridDto.state, dto));
   const isCommand = gridIsRowButtons(config);
   const rows: GridRowDto[] = dtos.flatMap((dto, rowIndex) => [
@@ -148,8 +141,8 @@ export function gridRenderLayoutStack<T extends object>(
   const isSelectedColumn = selectedColumns === undefined || selectedColumns.some((column) => column.columnName === gridDto.state?.selectedColumnName);
   const stateStack: GridStateDto = isSelectedColumn ? state : { ...state, selectedColumnName: undefined };
 
-  const filterSortRows = config.isFilterSortHide ? [] : [...gridRenderStackbarRows(gridDto.state?.sortStack), ...headerRows];
-  return gridRenderResult(gridDto, dtos, stateStack, selectedMultiRowKeys, config, [...filterSortRows, ...rows]);
+  const stackbarRows = config.isFilterSortHide ? [] : gridRenderStackbarRows(gridDto.state?.sortStack);
+  return gridRenderResult(gridDto, dtos, stateStack, selectedMultiRowKeys, config, [...stackbarRows, ...rows]);
 }
 
 /** Column name as displayed by App.Web (see gridHeaderCell). */
@@ -160,11 +153,11 @@ function gridColumnText(column: GridConfigColumnDto): string {
 /**
  * Returns columns filtered by GridStateDto.filterStacks and sorted by GridStateDto.sortStack, both on the text displayed: the column name (gridColumnText) and
  * the value of dto (gridCellText). Filters are case-insensitive partial matches and must all match. Empty values never match a value filter and come last when
- * sorted by value; equal texts keep their original order. Without dto only the column name filter and sort apply.
+ * sorted by value; equal texts keep their original order.
  */
-function gridStackFilterSort(columns: GridConfigColumnDto[], state: GridStateDto | undefined, dto?: object): GridConfigColumnDto[] {
+function gridStackFilterSort(columns: GridConfigColumnDto[], state: GridStateDto | undefined, dto: object): GridConfigColumnDto[] {
   const columnText = (column: GridConfigColumnDto): string => gridColumnText(column);
-  const valueText = (column: GridConfigColumnDto): string => gridCellText(dto !== undefined ? gridRowValue(dto, column) : undefined, column);
+  const valueText = (column: GridConfigColumnDto): string => gridCellText(gridRowValue(dto, column), column);
 
   let result = columns;
   const filter = (columnName: string, text: (column: GridConfigColumnDto) => string): void => {
@@ -176,12 +169,10 @@ function gridStackFilterSort(columns: GridConfigColumnDto[], state: GridStateDto
     }
   };
   filter(GRID_STACKBAR_PROPERTY, columnText);
-  if (dto !== undefined) {
-    filter(GRID_STACKBAR_VALUE, valueText);
-  }
+  filter(GRID_STACKBAR_VALUE, valueText);
 
   const sortColumnName = state?.sortStack?.columnName;
-  const sortText = sortColumnName === GRID_STACKBAR_PROPERTY ? columnText : sortColumnName === GRID_STACKBAR_VALUE && dto !== undefined ? valueText : undefined;
+  const sortText = sortColumnName === GRID_STACKBAR_PROPERTY ? columnText : sortColumnName === GRID_STACKBAR_VALUE ? valueText : undefined;
   if (sortText !== undefined) {
     const direction = state?.sortStack?.isSortAsc === false ? -1 : 1;
     // An empty text is a missing value for gridFspCompare (last in both directions).
