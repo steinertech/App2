@@ -60,7 +60,7 @@ export interface GridConfigDto {
   setting?: GridSettingDto;
   /** Extra toolbar controls, rendered after the standard ones (Column Chooser, Delete and Layout). */
   toolbarControls?: GridControlDto[];
-  /** Extra row buttons (GridControlEnum.Button, sending GridCommandEnum.Control with controlName name and the row's rowIndex), rendered before the row's Delete button. */
+  /** Extra row buttons (GridControlEnum.Button, sending GridCommandEnum.Control with controlName name and the row's rowIndex), rendered after the row's Delete button. */
   rowButtons?: GridConfigRowButtonDto[];
   /** If true, no Delete: no row Delete buttons, no toolbar Delete button and no multi select checkboxes (unless isSelectMulti), and gridDataLoad ignores delete commands. */
   isDeleteHide?: boolean;

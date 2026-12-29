@@ -256,13 +256,13 @@ function gridIsRowButtons(config: GridConfigDto): boolean {
   return !config.isDeleteHide || (config.rowButtons ?? []).length > 0;
 }
 
-/** Row buttons of a document: config.rowButtons (those whose isVisible, if set, returns true for dto), then Delete (not if config.isDeleteHide). */
+/** Row buttons of a document: Delete (not if config.isDeleteHide), then config.rowButtons (those whose isVisible, if set, returns true for dto). */
 function gridRenderRowButtons(dto: object, config: GridConfigDto, rowIndex: number): GridControlDto[] {
   return [
+    ...(config.isDeleteHide ? [] : [{ text: 'Delete', name: 'Delete', controlEnum: GridControlEnum.Button, rowIndex } satisfies GridControlDto]),
     ...(config.rowButtons ?? [])
       .filter((button) => button.isVisible?.(dto) ?? true)
       .map((button): GridControlDto => ({ text: button.text, name: button.name, controlEnum: GridControlEnum.Button, rowIndex })),
-    ...(config.isDeleteHide ? [] : [{ text: 'Delete', name: 'Delete', controlEnum: GridControlEnum.Button, rowIndex } satisfies GridControlDto]),
   ];
 }
 
