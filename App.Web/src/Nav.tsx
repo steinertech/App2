@@ -17,7 +17,7 @@ const linkList: { to: string; key: string; label: string; isSignIn?: boolean; su
   { to: '/about', key: 'about', label: 'About' },
 ];
 
-// A link is also active on its subpages (e.g. '/debug' on '/debug/debug-property') and its subPaths (e.g. '/schema' on '/dynamic').
+// A link is also active on its subpages (e.g. '/debug' on '/debug/debug-dynamic') and its subPaths (e.g. '/schema' on '/dynamic').
 function isLinkActive(to: string, currentPath: string, subPaths: string[] = []): boolean {
   return to === currentPath || (to !== '/' && currentPath.startsWith(to + '/')) || subPaths.includes(currentPath);
 }

@@ -5,7 +5,6 @@ import { gridLoadTimeSet } from '../core/util-grid-render.js';
 import { planeProjectLoad, planeProjectPatch } from '../../plane/plane-project.js';
 import { planeDebugLoad, planeDebugPatch } from '../../plane/plane-debug.js';
 import { planeDebug2Load, planeDebug2Patch } from '../../plane/plane-debug2.js';
-import { planeDebugPropertyLoad, planeDebugPropertyPatch } from '../../plane/plane-debug-property.js';
 import { planeDebugDynamicLoad, planeDebugDynamicPatch } from '../../plane/plane-debug-dynamic.js';
 import { planeStorageLoad, planeStoragePatch } from '../../plane/plane-storage.js';
 import { planeSchemaLoad, planeSchemaPatch } from '../../plane/plane-schema.js';
@@ -22,7 +21,6 @@ type GridPlaneLoader = (request: Request, gridPlaneDto: GridPlaneDto) => Promise
 const PLANE_LOADERS: Record<string, GridPlaneLoader> = {
   debug: planeDebugLoad,
   debug2: planeDebug2Load,
-  debugProperty: planeDebugPropertyLoad,
   debugDynamic: planeDebugDynamicLoad,
   project: planeProjectLoad,
   storage: planeStorageLoad,
@@ -57,7 +55,6 @@ type GridPlanePatcher = (request: Request, gridPlaneDto: GridPlaneDto) => Promis
 const PLANE_GRID_PATCHERS: Record<string, GridPlanePatcher> = {
   debug: planeDebugPatch,
   debug2: planeDebug2Patch,
-  debugProperty: planeDebugPropertyPatch,
   debugDynamic: planeDebugDynamicPatch,
   project: planeProjectPatch,
   storage: planeStoragePatch,
