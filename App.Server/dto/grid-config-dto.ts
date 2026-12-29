@@ -41,6 +41,11 @@ export interface GridConfigDto {
   /** Grid title (GridDto.title). */
   title: string;
   columns?: GridConfigColumnDto[];
+  /**
+   * Returns the key of a row (its GridStateDto.rowKeys entry), unique within the grid; for rows of gridRender that are not a DbDto. Defaults to the row's _id
+   * (ObjectId hex). Not for gridDataLoad, which saves and deletes by _id.
+   */
+  rowToKey?: (row: object) => string;
   /** Toolbar Column Chooser button (its lookup opened by the plane's patcher with gridColumnChooserLoad). */
   isColumnChooser?: boolean;
   /** Initial GridStateDto.layoutEnum (set by gridRender if not yet set); defaults to GridLayoutEnum.Table. */

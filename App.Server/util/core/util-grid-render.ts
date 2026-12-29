@@ -4,9 +4,9 @@ import { DbDto } from '../../dto/db/db-dto.js';
 import { gridNavigatorRow, gridCellEditable, gridCellText, gridFindRow, gridFspCompare, gridHeaderCell, gridRowValue, gridTables } from './util-grid.js';
 import { titleCase } from './util-main.js';
 
-// Render of the generic data grid (gridDataLoad of util-grid-data.ts): turns the already loaded, filtered and paged documents into the GridDto tables.
+// Render of a data grid (e.g. the generic one, gridDataLoad of util-grid-data.ts): turns the already loaded, filtered and paged rows (documents or any other DTO) into the GridDto tables.
 // An editable cell is a text box, or a dropdown if its column has GridConfigColumnDto.rowToOptions (gridCellEditable).
-// Every rowKey is the document's _id (ObjectId hex), since name is editable or not sent to App.Web.
+// Every rowKey is GridConfigDto.rowToKey of the row, by default the document's _id (ObjectId hex), since name is editable or not sent to App.Web.
 
 /** Order in which GridCommandEnum.Layout cycles through the layouts. */
 const GRID_LAYOUTS: GridLayoutEnum[] = [GridLayoutEnum.Table, GridLayoutEnum.Stack, GridLayoutEnum.Form];
@@ -23,7 +23,7 @@ function gridLayout(layoutEnum: GridLayoutEnum | undefined): GridLayoutEnum {
  * Its state is gridDto.state merged with state (e.g. the one of gridFsp), the rowKeys, the multi selection and layoutEnum,
  * its setting config.setting merged over { isSelectMultiPatch: true } (not set if config.isDeleteHide, which leaves out the Delete buttons and multi select checkboxes).
  */
-export function gridRender<T extends DbDto>(
+export function gridRender<T extends object>(
   gridDto: GridDto,
   dtos: T[],
   columns: GridConfigColumnDto[],
@@ -50,7 +50,7 @@ export function gridRender<T extends DbDto>(
  * Table layout of gridRender: toolbar (gridRenderToolbarRow), header, find row, one row per document (every column editable, and a Command column with its row buttons
  * (gridRenderRowButtons), left out if there are none) and the navigator (New, Save, Reload, pager).
  */
-export function gridRenderLayoutTable<T extends DbDto>(
+export function gridRenderLayoutTable<T extends object>(
   gridDto: GridDto,
   dtos: T[],
   columns: GridConfigColumnDto[],
@@ -91,7 +91,7 @@ export function gridRenderLayoutTable<T extends DbDto>(
  * row buttons (and gets the checkbox there). The header rows below the stackbar have no value, so only the stackbar's column filter and sort apply to them.
  * Every document cell carries the document's rowIndex (and its columnName), so a click selects the row and column like in the table layout.
  */
-export function gridRenderLayoutStack<T extends DbDto>(
+export function gridRenderLayoutStack<T extends object>(
   gridDto: GridDto,
   dtos: T[],
   columns: GridConfigColumnDto[],
@@ -158,7 +158,7 @@ function gridColumnText(column: GridConfigColumnDto): string {
  * the value of dto (gridCellText). Filters are case-insensitive partial matches and must all match. Empty values never match a value filter and come last when
  * sorted by value; equal texts keep their original order. Without dto only the column name filter and sort apply.
  */
-function gridStackFilterSort(columns: GridConfigColumnDto[], state: GridStateDto | undefined, dto?: DbDto): GridConfigColumnDto[] {
+function gridStackFilterSort(columns: GridConfigColumnDto[], state: GridStateDto | undefined, dto?: object): GridConfigColumnDto[] {
   const columnText = (column: GridConfigColumnDto): string => gridColumnText(column);
   const valueText = (column: GridConfigColumnDto): string => gridCellText(dto !== undefined ? gridRowValue(dto, column) : undefined, column);
 
@@ -191,7 +191,7 @@ function gridStackFilterSort(columns: GridConfigColumnDto[], state: GridStateDto
  * Form layout of gridRender: toolbar (gridRenderToolbarRow), then per document two rows per column, its label cell (the column's text) and below it its editable value
  * cell, and the navigator (New, Save, Reload, pager). Every cell carries the document's rowIndex and its columnName, so a click selects the row and column like in the table layout.
  */
-export function gridRenderLayoutForm<T extends DbDto>(
+export function gridRenderLayoutForm<T extends object>(
   gridDto: GridDto,
   dtos: T[],
   columns: GridConfigColumnDto[],
@@ -214,7 +214,7 @@ function gridIsRowButtons(config: GridConfigDto): boolean {
 }
 
 /** Row buttons of a document: config.rowButtons (those whose isVisible, if set, returns true for dto), then Delete (not if config.isDeleteHide). */
-function gridRenderRowButtons(dto: DbDto, config: GridConfigDto, rowIndex: number): GridControlDto[] {
+function gridRenderRowButtons(dto: object, config: GridConfigDto, rowIndex: number): GridControlDto[] {
   return [
     ...(config.rowButtons ?? [])
       .filter((button) => button.isVisible?.(dto) ?? true)
@@ -275,11 +275,20 @@ function gridRenderStackbarRows(sortStack: GridSortDto | undefined): GridRowDto[
   ];
 }
 
+/** Returns the GridStateDto.rowKeys entry of a row: config.rowToKey(dto) if set, otherwise its _id (ObjectId hex). Throws if it has neither. */
+function gridRowKey(dto: object, config: GridConfigDto): string {
+  const rowKey = config.rowToKey !== undefined ? config.rowToKey(dto) : (dto as Partial<DbDto>)._id?.toHexString();
+  if (rowKey === undefined) {
+    throw new Error(`Row without _id needs GridConfigDto.rowToKey (grid ${config.title})!`);
+  }
+  return rowKey;
+}
+
 /**
  * Returns gridDto with the toolbar, dataRows and the gridNavigatorRow as tables, and the state (rowKeys, multi selection, layoutEnum) and
  * setting shared by all layouts.
  */
-function gridRenderResult<T extends DbDto>(
+function gridRenderResult<T extends object>(
   gridDto: GridDto,
   dtos: T[],
   state: GridStateDto,
@@ -288,7 +297,7 @@ function gridRenderResult<T extends DbDto>(
   dataRows: GridRowDto[],
 ): GridDto {
   const layoutEnum = gridLayout(gridDto.state?.layoutEnum);
-  const rowKeys: string[] = dtos.map((dto) => dto._id?.toHexString() ?? '');
+  const rowKeys: string[] = dtos.map((dto) => gridRowKey(dto, config));
   const selectedMultis = rowKeys.map((rowKey) => selectedMultiRowKeys.has(rowKey));
   return {
     ...gridDto,
