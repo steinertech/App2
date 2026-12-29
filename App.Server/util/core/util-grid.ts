@@ -114,8 +114,11 @@ export function gridCellText(value: unknown, column: GridConfigColumnDto): strin
   return column.valueToText !== undefined ? column.valueToText(value) : String(value);
 }
 
-/** Returns the cellEnum and options of column's editable cell in row: a Select cell if GridConfigColumnDto.rowToOptions(row) returns options, otherwise an Edit cell. */
+/** Returns the cellEnum and options of column's cell in row: a Label cell if GridConfigColumnDto.isReadOnly, a Select cell if GridConfigColumnDto.rowToOptions(row) returns options, otherwise an Edit cell. */
 export function gridCellEditable(row: object, column: GridConfigColumnDto): Pick<GridCellDto, 'cellEnum' | 'options'> {
+  if (column.isReadOnly) {
+    return { cellEnum: GridCellEnum.Label };
+  }
   const options = column.rowToOptions?.(row);
   return options !== undefined ? { cellEnum: GridCellEnum.Select, options } : { cellEnum: GridCellEnum.Edit };
 }

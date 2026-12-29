@@ -1,4 +1,4 @@
-import { GridLayoutEnum, GridSettingDto } from './shared/grid-dto.js';
+import { GridControlDto, GridLayoutEnum, GridSettingDto } from './shared/grid-dto.js';
 
 export enum GridConfigTypeEnum {
   None = 0,
@@ -13,6 +13,8 @@ export interface GridConfigColumnDto {
   typeEnum?: GridConfigTypeEnum;
   /** If true, the column is not sent to App.Web (see gridColumns). */
   isHide?: boolean;
+  /** If true, the column's cells are read-only text (GridCellEnum.Label, see gridCellEditable), and gridDataLoad's Save ignores changes to them. */
+  isReadOnly?: boolean;
   /** If set, sorting by this column sorts by columnNameSort instead of columnName. */
   columnNameSort?: string;
   /**
@@ -52,6 +54,8 @@ export interface GridConfigDto {
   layoutEnum?: GridLayoutEnum;
   /** Grid setting (GridDto.setting). */
   setting?: GridSettingDto;
+  /** Extra toolbar controls, rendered after the standard ones (Column Chooser, Delete and Layout). */
+  toolbarControls?: GridControlDto[];
   /** Extra row buttons (GridControlEnum.Button, sending GridCommandEnum.Control with controlName name and the row's rowIndex), rendered before the row's Delete button. */
   rowButtons?: GridConfigRowButtonDto[];
   /** If true, no Delete: no row Delete buttons, no toolbar Delete button and no multi select checkboxes, and gridDataLoad ignores delete commands. */

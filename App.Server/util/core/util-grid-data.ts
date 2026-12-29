@@ -131,7 +131,7 @@ export async function gridDataDelete(gridDto: GridDto, deleteIds: (ids: string[]
   }
 }
 
-/** Whether a modify of a cellEnum cell is saved: the cells of gridCellEditable. */
+/** Whether a modify of a cellEnum cell is saved: the editable cells of gridCellEditable. cellEnum comes from App.Web, so GridConfigColumnDto.isReadOnly is checked too. */
 function gridDataIsEditable(cellEnum: GridCellEnum | undefined): boolean {
   return cellEnum === GridCellEnum.Edit || cellEnum === GridCellEnum.Select;
 }
@@ -171,7 +171,7 @@ export async function gridDataSaveUpdate<T extends DbDto>(request: Request, type
 
   for (const modify of modifies) {
     const column = renderedColumns.find((column) => column.columnName === modify.columnName);
-    if (modify.columnName === undefined || !gridDataIsEditable(modify.cellEnum) || column === undefined) {
+    if (modify.columnName === undefined || !gridDataIsEditable(modify.cellEnum) || column === undefined || column.isReadOnly) {
       continue;
     }
 
@@ -198,7 +198,7 @@ export function gridDataSaveInsert<T extends DbDto>(gridDto: GridDto, columns: G
 
   for (const modify of modifies) {
     const column = renderedColumns.find((column) => column.columnName === modify.columnName);
-    if (modify.rowIndex === undefined || modify.columnName === undefined || !gridDataIsEditable(modify.cellEnum) || column === undefined) {
+    if (modify.rowIndex === undefined || modify.columnName === undefined || !gridDataIsEditable(modify.cellEnum) || column === undefined || column.isReadOnly) {
       continue;
     }
 

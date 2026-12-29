@@ -5,7 +5,7 @@ import { gridNavigatorRow, gridCellEditable, gridCellText, gridFindRow, gridFspC
 import { titleCase } from './util-main.js';
 
 // Render of a data grid (e.g. the generic one, gridDataLoad of util-grid-data.ts): turns the already loaded, filtered and paged rows (documents or any other DTO) into the GridDto tables.
-// An editable cell is a text box, or a dropdown if its column has GridConfigColumnDto.rowToOptions (gridCellEditable).
+// A cell is read-only text if its column has GridConfigColumnDto.isReadOnly, otherwise a text box, or a dropdown if its column has GridConfigColumnDto.rowToOptions (gridCellEditable).
 // Every rowKey is GridConfigDto.rowToKey of the row, by default the document's _id (ObjectId hex), since name is editable or not sent to App.Web.
 
 /** Order in which GridCommandEnum.Layout cycles through the layouts. */
@@ -47,7 +47,7 @@ export function gridRender<T extends object>(
 }
 
 /**
- * Table layout of gridRender: toolbar (gridRenderToolbarRow), header, find row, one row per document (every column editable, and a Command column with its row buttons
+ * Table layout of gridRender: toolbar (gridRenderToolbarRow), header, find row, one row per document (every column editable unless isReadOnly, and a Command column with its row buttons
  * (gridRenderRowButtons), left out if there are none) and the navigator (New, Save, Reload, pager).
  */
 export function gridRenderLayoutTable<T extends object>(
@@ -232,8 +232,8 @@ const GRID_LAYOUT_TEXTS: Record<GridLayoutEnum, string> = {
 };
 
 /**
- * Toolbar of gridRender: Column Chooser if config.isColumnChooser, multi select Delete (enabled if a row of the page is multi selected; not if config.isDeleteHide), and last the
- * Layout button ("Layout Table", "Layout Stack" or "Layout Form" by layoutEnum) sending GridCommandEnum.Layout.
+ * Toolbar of gridRender: Column Chooser if config.isColumnChooser, multi select Delete (enabled if a row of the page is multi selected; not if config.isDeleteHide), the
+ * Layout button ("Layout Table", "Layout Stack" or "Layout Form" by layoutEnum) sending GridCommandEnum.Layout, and last config.toolbarControls.
  */
 function gridRenderToolbarRow(config: GridConfigDto, selectedMultis: boolean[], layoutEnum: GridLayoutEnum): GridRowDto {
   return {
@@ -253,6 +253,7 @@ function gridRenderToolbarRow(config: GridConfigDto, selectedMultis: boolean[], 
                 } satisfies GridControlDto,
               ]),
           { text: GRID_LAYOUT_TEXTS[layoutEnum], name: 'Layout', controlEnum: GridControlEnum.ButtonLayout } satisfies GridControlDto,
+          ...(config.toolbarControls ?? []),
         ],
       },
     ],

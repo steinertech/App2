@@ -1,23 +1,26 @@
-import { GRID_PLANE_INDEX_DIALOG, GridCellDto, GridCellEnum, GridCommandEnum, GridControlDto, GridControlEnum, GridDto, GridPatchDto, GridPatchEnum, GridPlaneDto, GridRowDto, gridStatePath } from '../dto/shared/grid-dto.js';
+import { GRID_PLANE_INDEX_DIALOG, GridCellEnum, GridCommandEnum, GridControlDto, GridControlEnum, GridDto, GridPatchDto, GridPatchEnum, GridPlaneDto, GridRowDto, gridStatePath } from '../dto/shared/grid-dto.js';
 import { storageDelete, storageDownloadUrls, storageFiles, storageNew, storageRename } from '../util/core/util-storage.js';
 import { StorageFileDto } from '../dto/storage-file-dto.js';
 import { GridConfigTypeEnum, GridConfigDto } from '../dto/grid-config-dto.js';
-import { gridNavigatorRow, gridCellText, gridColumnChooserLoad, gridColumnChooserOk, gridColumns, gridFilterMultiLoad, gridFilterMultiOk, gridFindRow, gridFsp, gridHeaderCell, gridIsCommand, gridLookupSet, gridPatchDeleteMulti, gridSelectedMultiRowKeys, gridTables } from '../util/core/util-grid.js';
+import { gridColumnChooserLoad, gridColumnChooserOk, gridColumns, gridFilterMultiLoad, gridFilterMultiOk, gridFsp, gridIsCommand, gridLookupSet, gridPatchDeleteMulti, gridSelectedMultiRowKeys, gridTables } from '../util/core/util-grid.js';
 import { gridDataDelete, gridDataNew } from '../util/core/util-grid-data.js';
+import { gridRender } from '../util/core/util-grid-render.js';
 
 const STORAGE_FILE_CONFIG: GridConfigDto = {
   title: 'Storage Data',
   columns: [
     { columnName: 'fileNameOnly' satisfies keyof StorageFileDto, text: 'File Name', typeEnum: GridConfigTypeEnum.Text, columnNameSort: 'fileNameOnlySort' satisfies keyof StorageFileDto },
-    { columnName: 'size' satisfies keyof StorageFileDto, typeEnum: GridConfigTypeEnum.Number, valueToText: (value) => gridFormatSize(value as number), valueFromText: gridParseSize },
-    { columnName: 'dateModified' satisfies keyof StorageFileDto, text: 'Date Modified (UTC)', typeEnum: GridConfigTypeEnum.Text, valueToText: (value) => gridFormatDate(value as string) },
-    { columnName: 'isFolder' satisfies keyof StorageFileDto, typeEnum: GridConfigTypeEnum.Text, valueToText: (value) => (value === true ? 'Yes' : 'No') },
+    { columnName: 'size' satisfies keyof StorageFileDto, isReadOnly: true, typeEnum: GridConfigTypeEnum.Number, valueToText: (value) => gridFormatSize(value as number), valueFromText: gridParseSize },
+    { columnName: 'dateModified' satisfies keyof StorageFileDto, isReadOnly: true, text: 'Date Modified (UTC)', typeEnum: GridConfigTypeEnum.Text, valueToText: (value) => gridFormatDate(value as string) },
+    { columnName: 'isFolder' satisfies keyof StorageFileDto, isReadOnly: true, typeEnum: GridConfigTypeEnum.Text, valueToText: (value) => (value === true ? 'Yes' : 'No') },
     { columnName: 'fileNameOnlySort' satisfies keyof StorageFileDto, typeEnum: GridConfigTypeEnum.Text, isHide: true },
   ],
-  setting: { isSelectPatch: true, isSelectMultiPatch: true },
+  // Path relative to the sector key (folders end with "/").
+  rowToKey: (row) => (row as StorageFileDto).fileName ?? '',
+  isColumnChooser: true,
+  rowButtons: [{ name: 'Select', text: 'Select' }],
+  setting: { isSelectPatch: true },
 };
-/** Storage columns whose values are rendered read-only (GridCellEnum.Label) instead of as text boxes. */
-const STORAGE_FILE_LABEL_COLUMNS = new Set<string | undefined>(['size', 'dateModified', 'isFolder'] satisfies (keyof StorageFileDto)[]);
 
 const IMAGE_PREVIEW_CONFIG: GridConfigDto = { title: 'Image Preview' };
 
@@ -105,38 +108,6 @@ export async function planeStorageLoad(request: Request, gridPlaneDto: GridPlane
   const { rows: files, state: fspState } = gridFsp(allFiles, STORAGE_FILE_CONFIG.columns ?? [], gridDto.state);
   const columns = gridColumns(STORAGE_FILE_CONFIG.columns ?? [], gridDto.state);
 
-  const headerRow: GridRowDto = {
-    cells: [
-      ...columns.map((column) => gridHeaderCell(column.columnName, gridDto.state?.sort, column.text)),
-      { cellEnum: GridCellEnum.Header, text: 'Command' },
-    ],
-  };
-  const fileRows: GridRowDto[] = files.map((file, rowIndex) => ({
-    cells: [
-      ...columns.map(
-        (column, columnIndex): GridCellDto => ({
-          cellEnum: STORAGE_FILE_LABEL_COLUMNS.has(column.columnName) ? GridCellEnum.Label : GridCellEnum.Edit,
-          text: gridCellText(file[column.columnName as keyof StorageFileDto], column),
-          rowIndex,
-          columnName: column.columnName,
-          isSelectMulti: columnIndex === 0 ? true : undefined,
-        }),
-      ),
-      {
-        cellEnum: GridCellEnum.Control,
-        controls: [
-          { text: 'Select', name: 'Select', controlEnum: GridControlEnum.Button, rowIndex } satisfies GridControlDto,
-          { text: 'Delete', name: 'Delete', controlEnum: GridControlEnum.Button, rowIndex } satisfies GridControlDto,
-        ],
-        rowIndex,
-      },
-    ],
-  }));
-
-  const rowKeys: string[] = files.map((file) => file.fileName ?? '');
-  const selectedMultis = rowKeys.map((rowKey) => selectedMultiRowKeys.has(rowKey));
-  const findRow = gridFindRow([...columns.map((column) => column.columnName), undefined]);
-
   // Path breadcrumb and Up button are only shown below the root folder; Upload button is always shown.
   const pathControls: GridControlDto[] =
     (gridDto.state?.pathSegments ?? []).length > 0
@@ -145,40 +116,13 @@ export async function planeStorageLoad(request: Request, gridPlaneDto: GridPlane
           { text: 'Up', name: 'Up', controlEnum: GridControlEnum.Button },
         ]
       : [];
-  const toolbarRow: GridRowDto = {
-    cells: [
-      {
-        cellEnum: GridCellEnum.Control,
-        controls: [
-          ...pathControls,
-          { text: 'New Folder', name: 'NewFolder', controlEnum: GridControlEnum.Button },
-          { text: 'Upload', name: 'Upload', controlEnum: GridControlEnum.ButtonUpload },
-          {
-            text: 'Delete',
-            name: 'DeleteMulti',
-            controlEnum: GridControlEnum.Button,
-            isDisabled: !selectedMultis.some((isSelected) => isSelected),
-          },
-        ],
-      },
-    ],
-  };
-  const toolbarRow2: GridRowDto = {
-    cells: [
-      {
-        cellEnum: GridCellEnum.Control,
-        controls: [{ text: 'Column Chooser', name: 'ColumnChooser', controlEnum: GridControlEnum.ButtonColumnChooser }],
-      },
-    ],
-  };
+  const toolbarControls: GridControlDto[] = [
+    ...pathControls,
+    { text: 'New Folder', name: 'NewFolder', controlEnum: GridControlEnum.Button },
+    { text: 'Upload', name: 'Upload', controlEnum: GridControlEnum.ButtonUpload },
+  ];
 
-  const result: GridDto = {
-    ...gridDto,
-    tables: gridTables([toolbarRow, toolbarRow2], [headerRow, findRow, ...fileRows], [gridNavigatorRow()]),
-    state: { ...gridDto.state, ...fspState, rowKeys, selectedMultis },
-    title: STORAGE_FILE_CONFIG.title,
-    setting: STORAGE_FILE_CONFIG.setting,
-  };
+  const result = gridRender(gridDto, files, columns, fspState, selectedMultiRowKeys, { ...STORAGE_FILE_CONFIG, toolbarControls });
 
   if (gridDto.command?.commandEnum === GridCommandEnum.New) {
     gridDataNew(result, columns);
