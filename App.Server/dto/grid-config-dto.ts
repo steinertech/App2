@@ -28,10 +28,8 @@ export interface GridConfigColumnDto {
    * Also used by the filter to parse the operands of a compare ("> 5.6kg") or range ("1kg..2kg").
    */
   valueFromText?: (text: string) => unknown;
-  /** Returns the column's raw value of a row, e.g. one nested in DynamicDto.values (see gridRowValue). Defaults to row[columnName]. */
+  /** Returns the column's raw value of a row, e.g. a constant text (see gridRowValue). Defaults to row[columnName]. */
   rowToValue?: (row: object) => unknown;
-  /** Sets the column's raw value on a row, the counterpart of rowToValue (see gridRowValueSet). Defaults to row[columnName] = value. */
-  rowValueSet?: (row: object, value: unknown) => void;
   /**
    * Returns the texts to choose from in the column's cell of a row (GridCellDto.options of a GridCellEnum.Select cell); may differ per row. Undefined (or not set)
    * is a text box (GridCellEnum.Edit). A new row has no document yet: row is then an empty object.

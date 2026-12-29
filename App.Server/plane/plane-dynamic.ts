@@ -1,5 +1,5 @@
 import { GridCommandEnum, GridDto, GridPatchDto, GridPatchEnum, GridPlaneDto } from '../dto/shared/grid-dto.js';
-import { dynamicColumnNameLoad, dynamicInsert, dynamicLoad, dynamicTableLoad, dynamicUpdate } from '../util/db/util-dynamic.js';
+import { dynamicColumnNameLoad, dynamicInsert, dynamicIsColumnName, dynamicLoad, dynamicTableLoad, dynamicUpdate } from '../util/db/util-dynamic.js';
 import { DynamicDto, DynamicTableNameDto } from '../dto/db/dynamic-dto.js';
 import { GridConfigColumnDto, GridConfigTypeEnum, GridConfigDto } from '../dto/grid-config-dto.js';
 import { gridCellText, gridCellValue, gridColumns, gridFsp, gridRowValue } from '../util/core/util-grid.js';
@@ -25,15 +25,15 @@ const DYNAMIC_DATA_CONFIG: GridConfigDto = { title: 'Table Data', isDeleteHide: 
 const DYNAMIC_STATIC_COLUMN_NAMES: readonly string[] = ['tableName'] satisfies (keyof DynamicDto)[];
 
 /**
- * Columns of the Data grid: the static columns (DYNAMIC_STATIC_COLUMN_NAMES, DynamicDto fields), then the dynamic ones (DynamicDto.values, see rowToValue and rowValueSet):
+ * Columns of the Data grid: the static columns (DYNAMIC_STATIC_COLUMN_NAMES, DynamicDto fields), then the dynamic ones (further DynamicDto fields):
  * the SchemaDto.columnName list of tableName, or the standard columns A, B if no tableName is selected.
- * Column names that aren't plain MongoDB field names (starting with "$" or containing ".") or that are static column names are skipped.
+ * Column names not allowed by dynamicIsColumnName (e.g. name) or that are static column names are skipped.
  * Also used by the Design Band grid's Columns lookup (DesignBandDto.columns of a Table band). hiddenColumnNames (e.g. of a content view Table band) get isHide.
  */
 export async function gridDynamicDataColumns(request: Request, tableName: string | undefined, hiddenColumnNames?: string[]): Promise<GridConfigColumnDto[]> {
   const columnNames =
     tableName !== undefined
-      ? (await dynamicColumnNameLoad(request, tableName)).filter((columnName) => !DYNAMIC_STATIC_COLUMN_NAMES.includes(columnName) && !columnName.startsWith('$') && !columnName.includes('.'))
+      ? (await dynamicColumnNameLoad(request, tableName)).filter((columnName) => !DYNAMIC_STATIC_COLUMN_NAMES.includes(columnName) && dynamicIsColumnName(columnName))
       : ['A', 'B'];
   const isHide = (columnName: string): boolean | undefined => hiddenColumnNames?.includes(columnName) || undefined;
   return [
@@ -42,17 +42,9 @@ export async function gridDynamicDataColumns(request: Request, tableName: string
   ];
 }
 
-/** Dynamic column columnName of a DynamicDto grid: its value in DynamicDto.values (read by rowToValue, written by rowValueSet); also used by the content view Form grid. */
+/** Dynamic column columnName of a DynamicDto grid: its value is the DynamicDto field columnName, which must be allowed by dynamicIsColumnName; also used by the content view Form grid. */
 export function gridDynamicDataColumn(columnName: string, isHide?: boolean): GridConfigColumnDto {
-  return {
-    columnName,
-    typeEnum: GridConfigTypeEnum.Text,
-    isHide,
-    rowToValue: (row) => (row as DynamicDto).values?.[columnName],
-    rowValueSet: (row, value) => {
-      (row as DynamicDto).values = { ...(row as DynamicDto).values, [columnName]: value };
-    },
-  };
+  return { columnName, typeEnum: GridConfigTypeEnum.Text, isHide };
 }
 
 /**
@@ -220,10 +212,10 @@ async function gridDynamicDataSaveInsert(
   const dynamics = gridDataSaveInsert<DynamicDto>(gridDto, dataColumns, () => (tableName !== undefined ? { tableName } : {}));
   const columns = gridColumns(dataColumns);
 
-  // newValues (DynamicDto.values, like the fields a content view detail filters by) win over a modify of the same column (its value from text like a modify if it is a column).
+  // newValues (DynamicDto fields, like the fields a content view detail filters by) win over a modify of the same column (its value from text like a modify if it is a column).
   const values = Object.fromEntries(Object.entries(newValues ?? {}).map(([columnName, text]) => {
     const column = columns.find((column) => column.columnName === columnName);
     return [columnName, column !== undefined ? gridCellValue(text, column) : text];
   }));
-  await dynamicInsert(request, dynamics.map((dynamic): DynamicDto => ({ ...dynamic, values: { ...dynamic.values, ...values } })));
+  await dynamicInsert(request, dynamics.map((dynamic): DynamicDto => ({ ...dynamic, ...values })));
 }

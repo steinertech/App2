@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import client, { DB_NAME } from '../core/util-db-client.js';
 import { dbInsert, dbLoadByFilter, dbLoadByIds, dbUpdate } from '../core/util-db.js';
+import { DbDto } from '../../dto/db/db-dto.js';
 import { DynamicDto, DynamicTableNameDto } from '../../dto/db/dynamic-dto.js';
 import { SchemaDto } from '../../dto/db/schema-dto.js';
 import { sectorKeyProjectDb } from '../core/util-sector-key.js';
@@ -21,7 +22,13 @@ export async function dynamicColumnNameLoad(request: Request, tableName: string)
   return schemas.map((schema) => schema.columnName);
 }
 
-// DynamicDto documents carry their column values (e.g. A, B) in DynamicDto.values, which is read and written along with the static fields.
+/** DbDto fields, set by the backend: never a user-defined column, since column values are stored next to them in DynamicDto. */
+const DYNAMIC_RESERVED_NAMES = Object.keys({ _id: true, sectorKey: true, type: true, name: true, isDeleted: true } satisfies Record<keyof DbDto, true>);
+
+/** Whether columnName (user-defined, e.g. a SchemaDto.columnName or FieldName) can be written as a DynamicDto field: not a DbDto field and a plain MongoDB field name (not empty, no leading "$", no "."). */
+export function dynamicIsColumnName(columnName: string): boolean {
+  return columnName !== '' && !DYNAMIC_RESERVED_NAMES.includes(columnName) && !columnName.startsWith('$') && !columnName.includes('.');
+}
 
 /** Returns the rows with tableName, or all rows if tableName is undefined. */
 export async function dynamicLoad(request: Request, tableName?: string): Promise<DynamicDto[]> {

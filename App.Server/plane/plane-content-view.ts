@@ -6,9 +6,9 @@ import { contentViewBandLoad } from '../util/db/util-content-view.js';
 import { designFormCellPropertyLoadAll, designFormCellPropertyOwner } from '../util/db/util-design.js';
 import { DesignMasterDetailDto } from '../dto/db/design-master-detail-dto.js';
 import { designMasterDetailBands, designMasterDetailLoad } from '../util/db/util-design-master-detail.js';
-import { dynamicInsert, dynamicLoad, dynamicLoadByIds, dynamicUpdate } from '../util/db/util-dynamic.js';
+import { dynamicInsert, dynamicIsColumnName, dynamicLoad, dynamicLoadByIds, dynamicUpdate } from '../util/db/util-dynamic.js';
 import { indexToColumnNameExcel } from '../util/core/util-main.js';
-import { gridCellText, gridFsp } from '../util/core/util-grid.js';
+import { gridCellText, gridFsp, gridRowValue } from '../util/core/util-grid.js';
 import { gridDataNew, gridDataSaveInsert, gridDataSaveUpdate } from '../util/core/util-grid-data.js';
 import { gridRender } from '../util/core/util-grid-render.js';
 import { designFormCount } from './plane-design.js';
@@ -88,7 +88,7 @@ async function gridContentViewBandsLoad(request: Request, gridDtos: GridDto[]): 
 interface GridContentViewDetail {
   /** Only the DynamicDto rows the detail grid shows. */
   rowFilter: (dynamic: DynamicDto) => boolean;
-  /** fieldNameDetail → master value, set on every row inserted by the detail grid (New); without the fields whose master grid has no row selected. */
+  /** fieldNameDetail → master value, set on every row inserted by the detail grid (New); without the fields whose master grid has no row selected or that can't be written (dynamicIsColumnName). */
   newValues: Record<string, string>;
 }
 
@@ -116,12 +116,12 @@ async function gridContentViewDetail(
     const selectedRowIndex = masterGridDto.state?.selectedRowIndex;
     const rowKey = selectedRowIndex !== undefined ? masterGridDto.state?.rowKeys?.[selectedRowIndex] : undefined;
     const [masterDynamic] = rowKey !== undefined && rowKey !== '' ? await dynamicLoadByIds(request, [rowKey]) : [];
-    detailValues.push([fieldNameDetail, masterDynamic !== undefined ? gridCellText(masterDynamic.values?.[fieldNameMaster], {}) : undefined]);
+    detailValues.push([fieldNameDetail, masterDynamic !== undefined ? gridCellText(gridRowValue(masterDynamic, { columnName: fieldNameMaster }), {}) : undefined]);
   }
   return detailValues.length > 0
     ? {
-      rowFilter: (dynamic) => detailValues.every(([fieldNameDetail, value]) => value !== undefined && gridCellText(dynamic.values?.[fieldNameDetail], {}) === value),
-      newValues: Object.fromEntries(detailValues.filter((detailValue): detailValue is [string, string] => detailValue[1] !== undefined)),
+      rowFilter: (dynamic) => detailValues.every(([fieldNameDetail, value]) => value !== undefined && gridCellText(gridRowValue(dynamic, { columnName: fieldNameDetail }), {}) === value),
+      newValues: Object.fromEntries(detailValues.filter((detailValue): detailValue is [string, string] => detailValue[1] !== undefined && dynamicIsColumnName(detailValue[0]))),
     }
     : undefined;
 }
@@ -264,13 +264,14 @@ async function gridContentFormLoad(request: Request, gridDto: GridDto, band: Con
     return cellProperties.find((property) => property.ownerName === ownerName && property.propertyName === 'FieldName')?.propertyValue || undefined;
   };
   // A value cell's columnName is its FieldName (not A, B, ...): a modify is identified by rowIndex and columnName, and A, B, ... repeat for every form row
-  // of a repetition. Text boxes with the same FieldName show the same value anyway. A cell without FieldName is the label "Cell" with the value "Empty".
+  // of a repetition. Text boxes with the same FieldName show the same value anyway. A cell without FieldName is the label "Cell" with the value "Empty",
+  // one whose FieldName can't be written (dynamicIsColumnName, e.g. name) the label FieldName with the value "Empty".
   const isForm = columnNames.length > 0 && rowCount > 0;
   const formRows = Array.from({ length: isForm ? rowCount : 0 }, (_, formRowIndex) => columnNames.map((columnName): GridConfigColumnDto => {
     const name = fieldName(formRowIndex, columnName);
-    return name !== undefined ? { ...gridDynamicDataColumn(name), text: name } : { columnName, text: 'Cell', isReadOnly: true, rowToValue: () => 'Empty' };
+    return name !== undefined && dynamicIsColumnName(name) ? { ...gridDynamicDataColumn(name), text: name } : { columnName, text: name ?? 'Cell', isReadOnly: true, rowToValue: () => 'Empty' };
   }));
-  // One column per FieldName (each a dynamic column, DynamicDto.values), so only the form's FieldNames are saved.
+  // One column per FieldName (each a dynamic column, a DynamicDto field), so only the form's FieldNames are saved.
   const columns = [...new Map(formRows.flat().filter((column) => !column.isReadOnly).map((column) => [column.columnName, column])).values()];
 
   const tableName = gridContentViewTableName(band);
@@ -279,7 +280,7 @@ async function gridContentFormLoad(request: Request, gridDto: GridDto, band: Con
     await dynamicUpdate(request, await gridDataSaveUpdate<DynamicDto>(request, 'DynamicDto', gridDto, columns));
     // New repetitions are inserted with tableName (none if undefined); the master values (detail's newValues) win over a modify of the same field, so the row is shown by the detail grid.
     const inserts = gridDataSaveInsert<DynamicDto>(gridDto, columns, () => (tableName !== undefined ? { tableName } : {}));
-    await dynamicInsert(request, inserts.map((dynamic): DynamicDto => ({ ...dynamic, values: { ...dynamic.values, ...detail?.newValues } })));
+    await dynamicInsert(request, inserts.map((dynamic): DynamicDto => ({ ...dynamic, ...detail?.newValues })));
   }
 
   const dynamics = (await dynamicLoad(request, tableName)).filter((dynamic) => detail?.rowFilter(dynamic) ?? true);
