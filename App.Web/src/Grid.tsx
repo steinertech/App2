@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ChangeEvent, type ReactNode } from 'r
 import { addAlert, addProgress, apiFetch } from './util/util-main.ts';
 import { AlertEnum } from '../../App.Server/dto/shared/alert-dto.ts';
 import { resolveGrid, useGridStore } from './GridStore.tsx';
-import { buttonBarClassName, buttonBarIconClassName, buttonBarPrimaryClassName, buttonGridClassName, gridLabelClassName, gridNavigatorClassName } from './style.ts';
+import { buttonBarClassName, buttonBarIconClassName, buttonBarPrimaryClassName, buttonGridClassName, gridLabelClassName, gridModifyCountClassName, gridNavigatorClassName } from './style.ts';
 import {
   GridCellEnum,
   GridCommandEnum,
@@ -72,6 +72,7 @@ function gridControlContent(
   gridState: GridStateDto | undefined,
   gridSetting: GridSettingDto | undefined,
   rowStep: GridRowStep,
+  modifyCount: number,
 ): ReactNode {
   if (gridControl.controlEnum === GridControlEnum.Navigator) {
     const pageIndex = gridState?.pageIndex ?? 0;
@@ -114,6 +115,10 @@ function gridControlContent(
               <path fillRule="evenodd" d="M5.23 7.21a.75.75 0 0 1 1.06.02L10 11.17l3.71-3.94a.75.75 0 1 1 1.08 1.04l-4.25 4.5a.75.75 0 0 1-1.08 0l-4.25-4.5a.75.75 0 0 1 .02-1.06Z" clipRule="evenodd" />
             </svg>
           </button>
+          {/* Number of changed cells not yet saved (GridDto.modifies). Last in the group, so the buttons don't move when it appears. */}
+          <span role="status" className={gridModifyCountClassName}>
+            {modifyCount > 0 && `${modifyCount} unsaved ${modifyCount === 1 ? 'change' : 'changes'}`}
+          </span>
         </span>
         <span className="flex items-center gap-1">
           <label className="flex items-center gap-1">
@@ -233,11 +238,12 @@ function gridCellContent(
   gridSetting: GridSettingDto | undefined,
   onFilterMultiClick: (gridCell: GridCellDto) => void,
   rowStep: GridRowStep,
+  modifyCount: number,
 ): ReactNode {
   let content: ReactNode;
   if (gridCell.cellEnum === GridCellEnum.Control) {
     content = (gridCell.controls ?? []).map((gridControl, index) =>
-      gridControlContent(gridControl, index, gridVersion, onControlClick, onControlTextChange, pathSegments, onNavigatorClick, onPageChange, gridState, gridSetting, rowStep),
+      gridControlContent(gridControl, index, gridVersion, onControlClick, onControlTextChange, pathSegments, onNavigatorClick, onPageChange, gridState, gridSetting, rowStep, modifyCount),
     );
   } else if (gridCell.cellEnum === GridCellEnum.Empty) {
     content = null;
@@ -729,6 +735,7 @@ function GridContent({ path }: GridProps) {
                       grid?.setting,
                       (gridCell) => void handleFilterMultiClick(gridCell),
                       rowStep,
+                      modifies.length,
                     )}
                   </td>
                 ))}

@@ -10,6 +10,9 @@ export const buttonGridClassName =
 export const gridNavigatorClassName =
   'flex flex-wrap items-center justify-between gap-2 rounded-t-md border border-gray-300 bg-gray-50 px-2 py-1.5 text-sm text-gray-700';
 
+/** Number of unsaved changes in the navigator strip of a grid. */
+export const gridModifyCountClassName = 'font-medium tabular-nums text-amber-700';
+
 /** Read-only text of a grid cell (GridCellEnum.Label), styled like a Tailwind form label. */
 export const gridLabelClassName = 'block text-sm/6 font-medium text-gray-900';
 
