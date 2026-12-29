@@ -4,12 +4,16 @@ import { DynamicDto, DynamicTableNameDto } from '../dto/db/dynamic-dto.js';
 import { GridConfigColumnDto, GridConfigTypeEnum, GridConfigDto } from '../dto/grid-config-dto.js';
 import { gridNavigatorRow, gridCellText, gridCellValue, gridColumnChooserLoad, gridColumnChooserOk, gridColumns, gridFilterMultiLoad, gridFilterMultiOk, gridFindRow, gridFsp, gridHeaderCell, gridLookupSet, gridRowValue, gridTables } from '../util/core/util-grid.js';
 import { gridDataNew, gridDataSaveInsert, gridDataSaveUpdate } from '../util/core/util-grid-data.js';
+import { gridRender } from '../util/core/util-grid-render.js';
 
+/** Read-only grid of the distinct table names, so tableName is also its rowKey. */
 const DYNAMIC_TABLE_NAME_CONFIG: GridConfigDto = {
   title: 'Table',
   columns: (['tableName'] as const satisfies readonly (keyof DynamicTableNameDto)[]).map(
-    (columnName): GridConfigColumnDto => ({ columnName, typeEnum: GridConfigTypeEnum.Text }),
+    (columnName): GridConfigColumnDto => ({ columnName, typeEnum: GridConfigTypeEnum.Text, isReadOnly: true }),
   ),
+  rowToKey: (row) => (row as DynamicTableNameDto).tableName,
+  isDeleteHide: true,
   setting: { isSelectPatch: true },
 };
 
@@ -76,32 +80,8 @@ async function gridDynamicLoad(request: Request, gridDto: GridDto): Promise<Grid
   // Filter-Sort-Page: dynamics holds only the rows of the current page.
   const { rows: dynamics, state: fspState } = gridFsp(allDynamics, DYNAMIC_TABLE_NAME_CONFIG.columns ?? [], gridDto.state);
 
-  const headerRow: GridRowDto = {
-    cells: gridColumns(DYNAMIC_TABLE_NAME_CONFIG.columns ?? []).map((column) => gridHeaderCell(column.columnName, gridDto.state?.sort)),
-  };
-  // Load only: cells are read-only (GridCellEnum.Label).
-  const rows: GridRowDto[] = dynamics.map((dynamic, rowIndex) => ({
-    cells: gridColumns(DYNAMIC_TABLE_NAME_CONFIG.columns ?? []).map(
-      (column): GridCellDto => ({
-        cellEnum: GridCellEnum.Label,
-        text: gridCellText(dynamic[column.columnName as keyof DynamicTableNameDto], column),
-        rowIndex,
-        columnName: column.columnName,
-      }),
-    ),
-  }));
-
-  // rowKey is the tableName, which is distinct.
-  const rowKeys: string[] = dynamics.map((dynamic) => dynamic.tableName);
-  const findRow = gridFindRow(gridColumns(DYNAMIC_TABLE_NAME_CONFIG.columns ?? []).map((column) => column.columnName));
-
-  const result: GridDto = {
-    ...gridDto,
-    title: DYNAMIC_TABLE_NAME_CONFIG.title,
-    tables: gridTables([], [headerRow, findRow, ...rows], [gridNavigatorRow()]),
-    state: { ...gridDto.state, ...fspState, rowKeys },
-    setting: DYNAMIC_TABLE_NAME_CONFIG.setting,
-  };
+  // No multi select: the grid has no Delete (isDeleteHide).
+  const result = gridRender(gridDto, dynamics, gridColumns(DYNAMIC_TABLE_NAME_CONFIG.columns ?? []), fspState, new Set(), DYNAMIC_TABLE_NAME_CONFIG);
 
   // Lookup (planes[0]): Filter Multi (opened by planeDynamicPatch, kept open while planes[0].planeName is filterMulti).
   gridLookupSet(result, gridFilterMultiLoad(gridDto, DYNAMIC_TABLE_NAME_CONFIG.columns ?? [], allDynamics));
