@@ -2,7 +2,7 @@ import { GridDto, GridPlaneDto } from '../dto/shared/grid-dto.js';
 import { DesignMasterDetailDto } from '../dto/db/design-master-detail-dto.js';
 import { GridConfigTypeEnum, GridConfigDto } from '../dto/grid-config-dto.js';
 import { designMasterDetailCycle, designMasterDetailDelete, designMasterDetailInsert, designMasterDetailLoad, designMasterDetailUpdate } from '../util/db/util-design-master-detail.js';
-import { gridFilterMultiLoad } from '../util/core/util-grid.js';
+import { gridFilterMultiLoad } from '../util/core/util-grid-lookup.js';
 import { gridDataLoad } from '../util/core/util-grid-data.js';
 
 // The Design Master Detail grid of the "design" plane (GridPlaneDto.grids[3], see planeDesignLoad/planeDesignPatch in plane-design.ts).

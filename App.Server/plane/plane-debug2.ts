@@ -2,7 +2,8 @@ import { GridCommandEnum, GridDto, GridPatchDto, GridPatchEnum, GridPlaneDto } f
 import { debug2Load } from '../util/db/util-debug.js';
 import { Debug2Dto } from '../dto/db/debug2-dto.js';
 import { GridConfigColumnDto, GridConfigTypeEnum, GridConfigDto } from '../dto/grid-config-dto.js';
-import { gridColumnChooserLoad, gridFilterMultiLoad, gridPatchDeleteMulti } from '../util/core/util-grid.js';
+import { gridPatchDeleteMulti } from '../util/core/util-grid.js';
+import { gridColumnChooserLoad, gridFilterMultiLoad } from '../util/core/util-grid-lookup.js';
 import { gridDataLoad } from '../util/core/util-grid-data.js';
 
 const DEBUG2_CONFIG: GridConfigDto = {

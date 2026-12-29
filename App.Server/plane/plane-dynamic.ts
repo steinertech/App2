@@ -2,7 +2,8 @@ import { GridCommandEnum, GridDto, GridPatchDto, GridPatchEnum, GridPlaneDto } f
 import { dynamicColumnNameLoad, dynamicInsert, dynamicLoad, dynamicTableLoad, dynamicUpdate } from '../util/db/util-dynamic.js';
 import { DynamicDto, DynamicTableNameDto } from '../dto/db/dynamic-dto.js';
 import { GridConfigColumnDto, GridConfigTypeEnum, GridConfigDto } from '../dto/grid-config-dto.js';
-import { gridCellText, gridCellValue, gridColumnChooserLoad, gridColumnChooserOk, gridColumns, gridFilterMultiLoad, gridFilterMultiOk, gridFsp, gridLookupSet, gridRowValue } from '../util/core/util-grid.js';
+import { gridCellText, gridCellValue, gridColumns, gridFsp, gridRowValue } from '../util/core/util-grid.js';
+import { gridColumnChooserLoad, gridColumnChooserOk, gridFilterMultiLoad, gridFilterMultiOk, gridLookupSet } from '../util/core/util-grid-lookup.js';
 import { gridDataNew, gridDataSaveInsert, gridDataSaveUpdate } from '../util/core/util-grid-data.js';
 import { gridRender } from '../util/core/util-grid-render.js';
 

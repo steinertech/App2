@@ -58,8 +58,14 @@ export interface GridConfigDto {
   toolbarControls?: GridControlDto[];
   /** Extra row buttons (GridControlEnum.Button, sending GridCommandEnum.Control with controlName name and the row's rowIndex), rendered before the row's Delete button. */
   rowButtons?: GridConfigRowButtonDto[];
-  /** If true, no Delete: no row Delete buttons, no toolbar Delete button and no multi select checkboxes, and gridDataLoad ignores delete commands. */
+  /** If true, no Delete: no row Delete buttons, no toolbar Delete button and no multi select checkboxes (unless isSelectMulti), and gridDataLoad ignores delete commands. */
   isDeleteHide?: boolean;
+  /** Multi select checkboxes; defaults to !isDeleteHide. True with isDeleteHide: checkboxes without Delete (e.g. a lookup). */
+  isSelectMulti?: boolean;
+  /** If true, no toolbar (Column Chooser, Delete, Layout and toolbarControls), e.g. a lookup. */
+  isToolbarHide?: boolean;
+  /** Controls of the footer row below the navigator (e.g. a lookup's Ok and Cancel buttons); no footer if not set. */
+  footerControls?: GridControlDto[];
 }
 
 /** A row button of GridConfigDto.rowButtons. */

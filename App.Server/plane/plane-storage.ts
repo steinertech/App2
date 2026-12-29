@@ -2,7 +2,8 @@ import { GRID_PLANE_INDEX_DIALOG, GridCellEnum, GridCommandEnum, GridControlDto,
 import { storageDelete, storageDownloadUrls, storageFiles, storageNew, storageRename } from '../util/core/util-storage.js';
 import { StorageFileDto } from '../dto/storage-file-dto.js';
 import { GridConfigTypeEnum, GridConfigDto } from '../dto/grid-config-dto.js';
-import { gridColumnChooserLoad, gridColumnChooserOk, gridColumns, gridFilterMultiLoad, gridFilterMultiOk, gridFsp, gridIsCommand, gridLookupSet, gridPatchDeleteMulti, gridSelectedMultiRowKeys, gridTables } from '../util/core/util-grid.js';
+import { gridColumns, gridFsp, gridIsCommand, gridPatchDeleteMulti, gridSelectedMultiRowKeys, gridTables } from '../util/core/util-grid.js';
+import { gridColumnChooserLoad, gridColumnChooserOk, gridFilterMultiLoad, gridFilterMultiOk, gridLookupSet } from '../util/core/util-grid-lookup.js';
 import { gridDataDelete, gridDataNew } from '../util/core/util-grid-data.js';
 import { gridRender } from '../util/core/util-grid-render.js';
 

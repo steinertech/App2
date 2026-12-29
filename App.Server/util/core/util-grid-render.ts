@@ -21,7 +21,7 @@ function gridLayout(layoutEnum: GridLayoutEnum | undefined): GridLayoutEnum {
  * gridRenderLayoutForm according to layoutEnum. layoutEnum is gridDto.state.layoutEnum (initially config.layoutEnum, default Table), switched to the
  * next GRID_LAYOUTS entry on GridCommandEnum.Layout.
  * Its state is gridDto.state merged with state (e.g. the one of gridFsp), the rowKeys, the multi selection and layoutEnum,
- * its setting config.setting merged over { isSelectMultiPatch: true } (not set if config.isDeleteHide, which leaves out the Delete buttons and multi select checkboxes).
+ * its setting config.setting merged over { isSelectMultiPatch: true } (not set if config.isDeleteHide, which leaves out the Delete buttons and, unless config.isSelectMulti, the multi select checkboxes).
  */
 export function gridRender<T extends object>(
   gridDto: GridDto,
@@ -73,7 +73,7 @@ export function gridRenderLayoutTable<T extends object>(
           text: gridCellText(gridRowValue(dto, column), column),
           rowIndex,
           columnName: column.columnName,
-          isSelectMulti: columnIndex === 0 && !config.isDeleteHide ? true : undefined,
+          isSelectMulti: columnIndex === 0 && gridIsSelectMulti(config) ? true : undefined,
         }),
       ),
       ...(isCommand ? [{ cellEnum: GridCellEnum.Control, controls: gridRenderRowButtons(dto, config, rowIndex), rowIndex }] : []),
@@ -116,7 +116,7 @@ export function gridRenderLayoutStack<T extends object>(
             text: gridColumnText(column),
             rowIndex,
             columnName: column.columnName,
-            isSelectMulti: columnIndex === 0 && !config.isDeleteHide ? true : undefined,
+            isSelectMulti: columnIndex === 0 && gridIsSelectMulti(config) ? true : undefined,
           },
           {
             ...gridCellEditable(dto, column),
@@ -131,7 +131,7 @@ export function gridRenderLayoutStack<T extends object>(
       ? [
           {
             cells: [
-              { cellEnum: GridCellEnum.Label, text: 'Command', rowIndex, isSelectMulti: dtoColumns[rowIndex].length === 0 && !config.isDeleteHide ? true : undefined },
+              { cellEnum: GridCellEnum.Label, text: 'Command', rowIndex, isSelectMulti: dtoColumns[rowIndex].length === 0 && gridIsSelectMulti(config) ? true : undefined },
               { cellEnum: GridCellEnum.Control, controls: gridRenderRowButtons(dto, config, rowIndex), rowIndex },
             ],
           },
@@ -206,6 +206,11 @@ export function gridRenderLayoutForm<T extends object>(
     ]),
   );
   return gridRenderResult(gridDto, dtos, state, selectedMultiRowKeys, config, rows);
+}
+
+/** Whether documents have a multi select checkbox (not rendered by the form layout). */
+function gridIsSelectMulti(config: GridConfigDto): boolean {
+  return config.isSelectMulti ?? !config.isDeleteHide;
 }
 
 /** Whether documents have row buttons (gridRenderRowButtons). */
@@ -286,7 +291,7 @@ function gridRowKey(dto: object, config: GridConfigDto): string {
 }
 
 /**
- * Returns gridDto with the toolbar, dataRows and the gridNavigatorRow as tables, and the state (rowKeys, multi selection, layoutEnum) and
+ * Returns gridDto with the toolbar (not if config.isToolbarHide), dataRows, the gridNavigatorRow and the footer (config.footerControls) as tables, and the state (rowKeys, multi selection, layoutEnum) and
  * setting shared by all layouts.
  */
 function gridRenderResult<T extends object>(
@@ -303,7 +308,12 @@ function gridRenderResult<T extends object>(
   return {
     ...gridDto,
     title: `${config.title} (Render ${new Date().toTimeString().slice(0, 8)})`,
-    tables: gridTables([gridRenderToolbarRow(config, selectedMultis, layoutEnum)], dataRows, [gridNavigatorRow()]),
+    tables: gridTables(
+      config.isToolbarHide ? [] : [gridRenderToolbarRow(config, selectedMultis, layoutEnum)],
+      dataRows,
+      [gridNavigatorRow()],
+      config.footerControls !== undefined ? [{ cells: [{ cellEnum: GridCellEnum.Control, controls: config.footerControls }] }] : undefined,
+    ),
     state: { ...gridDto.state, ...state, rowKeys, selectedMultis, layoutEnum },
     setting: { ...(config.isDeleteHide ? {} : { isSelectMultiPatch: true }), ...config.setting },
   };

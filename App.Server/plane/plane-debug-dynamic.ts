@@ -3,7 +3,8 @@ import { GridCommandEnum, GridDto, GridPatchDto, GridPatchEnum, GridPlaneDto } f
 import { debugDynamicSchemaLoad } from '../util/db/util-debug-dynamic-schema.js';
 import { DebugDynamicSchemaDto } from '../dto/db/debug-dynamic-schema-dto.js';
 import { GridConfigColumnDto, GridConfigTypeEnum, GridConfigDto } from '../dto/grid-config-dto.js';
-import { gridColumnChooserLoad, gridFilterMultiLoad, gridPatchDeleteMulti } from '../util/core/util-grid.js';
+import { gridPatchDeleteMulti } from '../util/core/util-grid.js';
+import { gridColumnChooserLoad, gridFilterMultiLoad } from '../util/core/util-grid-lookup.js';
 import { gridDataLoad } from '../util/core/util-grid-data.js';
 
 /** Parses an "Is Property" cell text: true/yes/1 → true, false/no/0 or empty → false. */

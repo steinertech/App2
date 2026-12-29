@@ -3,7 +3,8 @@ import { GridCellDto, GridCellEnum, GridCommandEnum, GridDto, GridPatchDto, Grid
 import { debugContentLoad, debugContentLoadByIds, debugPropertyLoadByOwners, debugPropertyUpdate, debugPropertyInsert, gridDebugPropertyName } from '../util/db/util-debug-property.js';
 import { DebugContentDto, DebugPropertyDto } from '../dto/db/debug-property-dto.js';
 import { GridConfigColumnDto, GridConfigTypeEnum, GridConfigDto } from '../dto/grid-config-dto.js';
-import { gridColumnChooserLoad, gridColumns, gridFilterMultiLoad, gridFilterMultiOk, gridFsp, gridHeaderCell, gridLookupSet, gridPatchDeleteMulti, gridTables } from '../util/core/util-grid.js';
+import { gridColumns, gridFsp, gridHeaderCell, gridPatchDeleteMulti, gridTables } from '../util/core/util-grid.js';
+import { gridColumnChooserLoad, gridFilterMultiLoad, gridFilterMultiOk, gridLookupSet } from '../util/core/util-grid-lookup.js';
 import { gridDataLoad, gridDataNew, gridDataSaveInsert, gridDataSaveUpdate } from '../util/core/util-grid-data.js';
 import { gridRender } from '../util/core/util-grid-render.js';
 import { indexToColumnNameExcel } from '../util/core/util-main.js';

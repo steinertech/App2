@@ -8,7 +8,8 @@ import { projectUsersDelete, projectUsersLoadByProjectName, projectUsersSave } f
 import { ProjectDto } from '../dto/db/project-dto.js';
 import { ProjectUserDto } from '../dto/db/project-user-dto.js';
 import { GridConfigColumnDto, GridConfigTypeEnum, GridConfigDto } from '../dto/grid-config-dto.js';
-import { gridFilterMultiLoad, gridPatchDeleteMulti } from '../util/core/util-grid.js';
+import { gridPatchDeleteMulti } from '../util/core/util-grid.js';
+import { gridFilterMultiLoad } from '../util/core/util-grid-lookup.js';
 import { gridDataLoad } from '../util/core/util-grid-data.js';
 
 const PROJECT_CONFIG: GridConfigDto = {
