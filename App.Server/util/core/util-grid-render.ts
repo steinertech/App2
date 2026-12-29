@@ -213,11 +213,37 @@ export function gridRenderLayoutForm<T extends object>(
 }
 
 /** Rows of one document in the form layout: per form row its label cells, then its value cells (valueCell); every cell also gets cell (e.g. the document's rowIndex) and its columnName. */
-export function gridRenderFormRows(formRows: GridConfigColumnDto[][], valueCell: (column: GridConfigColumnDto) => GridCellDto, cell: GridCellDto): GridRowDto[] {
+function gridRenderFormRows(formRows: GridConfigColumnDto[][], valueCell: (column: GridConfigColumnDto) => GridCellDto, cell: GridCellDto): GridRowDto[] {
   return formRows.flatMap((formRow): GridRowDto[] => [
     { cells: formRow.map((column) => ({ cellEnum: GridCellEnum.Label, text: gridColumnText(column), columnName: column.columnName, ...cell })) },
     { cells: formRow.map((column) => ({ ...valueCell(column), columnName: column.columnName, ...cell })) },
   ]);
+}
+
+/**
+ * Rows of one new, empty document (gridDataNew) in layoutEnum, like those of a document but without checkbox and row buttons: one row (table), one label and value row per
+ * column (stack, not filtered or sorted by the stackbar) or gridRenderFormRows (form; formRows defaults to one form row per column). Every cell also gets cell and its columnName.
+ */
+export function gridRenderNewRows(
+  layoutEnum: GridLayoutEnum | undefined,
+  columns: GridConfigColumnDto[],
+  formRows: GridConfigColumnDto[][] | undefined,
+  valueCell: (column: GridConfigColumnDto) => GridCellDto,
+  cell: GridCellDto,
+): GridRowDto[] {
+  switch (gridLayout(layoutEnum)) {
+    case GridLayoutEnum.Stack:
+      return columns.map((column) => ({
+        cells: [
+          { cellEnum: GridCellEnum.Label, text: gridColumnText(column), columnName: column.columnName, ...cell },
+          { ...valueCell(column), columnName: column.columnName, ...cell },
+        ],
+      }));
+    case GridLayoutEnum.Form:
+      return gridRenderFormRows(formRows ?? columns.map((column) => [column]), valueCell, cell);
+    default:
+      return [{ cells: columns.map((column) => ({ ...valueCell(column), columnName: column.columnName, ...cell })) }];
+  }
 }
 
 /** Whether documents have a multi select checkbox (not rendered by the form layout). */

@@ -4,7 +4,7 @@ import { DbDto } from '../../dto/db/db-dto.js';
 import { dbDelete, dbInsert, dbLoad, dbLoadByIds, dbUpdate } from './util-db.js';
 import { gridCellEditable, gridCellText, gridRowValue, gridCellValue, gridColumns, gridFsp, gridIsCommand, gridModifyRowKey, gridRowValueSet, gridSelectedMultiRowKeys, gridTables } from './util-grid.js';
 import { gridColumnChooserLoad, gridColumnChooserOk, gridFilterMultiLoad, gridFilterMultiOk, gridLookupSet } from './util-grid-lookup.js';
-import { gridRender, gridRenderFormRows } from './util-grid-render.js';
+import { gridRender, gridRenderNewRows } from './util-grid-render.js';
 import { titleCase } from './util-main.js';
 
 // Generic data grid of the DbDto documents of one type (like the db functions of util-db.ts: sector by sectorKeyProjectDb, or sectorKeyDb if not isProject).
@@ -232,34 +232,24 @@ export function gridDataDeleteConfirm(rowKeys: unknown): GridDto {
 }
 
 /**
- * Appends one empty, editable new row (one cell per rendered column) to the data table (GridDto.tables[1]). A column of newValues (e.g. the master values of a
- * content view detail grid, set by its Save insert) is a label with its value instead. With formRows (GridConfigDto.formRows of a grid in the form layout) the new
- * row is an empty form (gridRenderFormRows) instead, its rowIndex after the documents of the page.
+ * Appends one empty, editable new row to the data table (GridDto.tables[1]) of a grid rendered by gridRender, in its layout (GridStateDto.layoutEnum, see gridRenderNewRows);
+ * its rowIndex is the one after the documents of the page. A column of newValues (e.g. the master values of a content view detail grid, set by its Save insert) is a label
+ * with its value instead, a read-only column a label with its value of an empty row (e.g. a constant text). formRows is the grid's GridConfigDto.formRows, if set.
  */
 export function gridDataNew(gridDto: GridDto, columns: GridConfigColumnDto[], newValues?: Record<string, string>, formRows?: GridConfigColumnDto[][]): void {
   const dataTable = gridDto.tables?.[GRID_TABLE_INDEX_DATA];
   if (dataTable === undefined) {
     return;
   }
-  const rows = dataTable.rows ?? [];
 
   const newCell = (column: GridConfigColumnDto): GridCellDto => {
     const newValue = column.columnName !== undefined ? newValues?.[column.columnName] : undefined;
-    return newValue !== undefined ? { cellEnum: GridCellEnum.Label, text: newValue } : { ...gridCellEditable({}, column), placeholder: 'New' };
+    if (newValue !== undefined || column.isReadOnly) {
+      return { cellEnum: GridCellEnum.Label, text: newValue ?? gridCellText(gridRowValue({}, column), column) };
+    }
+    return { ...gridCellEditable({}, column), placeholder: 'New' };
   };
 
-  if (formRows !== undefined) {
-    // A read-only column shows its value of an empty row (e.g. a constant text).
-    const formCell = (column: GridConfigColumnDto): GridCellDto =>
-      column.isReadOnly ? { cellEnum: GridCellEnum.Label, text: gridCellText(gridRowValue({}, column), column) } : newCell(column);
-    dataTable.rows = [...rows, ...gridRenderFormRows(formRows, formCell, { rowIndex: gridDto.state?.rowKeys?.length ?? 0, isNew: true })];
-    return;
-  }
-
-  const rowIndex = rows.length;
-  const newRow: GridRowDto = {
-    cells: columns.map((column) => ({ ...newCell(column), columnName: column.columnName, rowIndex, isNew: true })),
-  };
-
-  dataTable.rows = [...rows, newRow];
+  const cell: GridCellDto = { rowIndex: gridDto.state?.rowKeys?.length ?? 0, isNew: true };
+  dataTable.rows = [...(dataTable.rows ?? []), ...gridRenderNewRows(gridDto.state?.layoutEnum, columns, formRows, newCell, cell)];
 }
