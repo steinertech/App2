@@ -425,10 +425,10 @@ export function gridIsAnySelectedMulti(gridDto: GridDto): boolean {
   return (gridDto.state?.selectedMultis ?? []).some((isSelected) => isSelected === true);
 }
 
-/** Returns the GridModifyDto.rowKey of a modify of an existing row (not isNew). Throws if it is missing (e.g. an outdated App.Web), never falling back to rowIndex, which may be another row by now. */
-export function gridModifyRowKey(modify: GridModifyDto): string {
+/** Returns the GridStateDto.rowKeys entry (by GridModifyDto.rowIndex) of a modify of an existing row (not isNew) of gridDto. Throws if it is missing, so a change is never silently dropped. */
+export function gridModifyRowKey(gridDto: GridDto, modify: GridModifyDto): string {
   // Comes from App.Web.
-  const rowKey: unknown = modify.rowKey;
+  const rowKey: unknown = modify.rowIndex !== undefined ? gridDto.state?.rowKeys?.[modify.rowIndex] : undefined;
   if (typeof rowKey !== 'string') {
     throw new Error('Changes could not be saved, please reload the page!');
   }

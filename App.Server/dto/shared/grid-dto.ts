@@ -143,9 +143,8 @@ export interface GridPathSegmentDto {
 export interface GridModifyDto {
   cellEnum?: GridCellEnum;
   columnName?: string;
+  /** Index into the GridStateDto.rowKeys sent with it (not for a new row, isNew, which has no rowKey). Only valid for the load it was modified in, so App.Web discards the modifies on every load. */
   rowIndex?: number;
-  /** GridStateDto.rowKeys entry of the row when it was modified, so Save finds it even if the rows moved since (e.g. sorted); undefined for a new row (isNew). */
-  rowKey?: string;
   text?: string;
   textModified?: string;
   isNew?: boolean;

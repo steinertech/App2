@@ -157,12 +157,12 @@ function gridDataOptionsCheck(saved: GridDataSaved[]): void {
 }
 
 /**
- * Returns the documents of type modified by gridDto's modifies (not isNew; loaded by their GridModifyDto.rowKey with dbLoadByIds) with the modified Edit and
+ * Returns the documents of type modified by gridDto's modifies (not isNew; loaded by their gridModifyRowKey with dbLoadByIds) with the modified Edit and
  * Select cells of the rendered columns (gridColumns(columns)) set by gridCellValue and gridRowValueSet. Throws if a text is not one of its options (gridDataOptionsCheck). Not written.
  */
 export async function gridDataSaveUpdate<T extends DbDto>(request: Request, type: string, gridDto: GridDto, columns: GridConfigColumnDto[], isProject = true): Promise<T[]> {
   const modifies = (gridDto.modifies ?? []).filter((modify) => !modify.isNew);
-  const ids = [...new Set(modifies.map(gridModifyRowKey))];
+  const ids = [...new Set(modifies.map((modify) => gridModifyRowKey(gridDto, modify)))];
 
   const dtos = ids.length > 0 ? await dbLoadByIds<T>(request, type, ids, isProject) : [];
 
@@ -175,7 +175,7 @@ export async function gridDataSaveUpdate<T extends DbDto>(request: Request, type
       continue;
     }
 
-    const rowKey = gridModifyRowKey(modify);
+    const rowKey = gridModifyRowKey(gridDto, modify);
     const dto = dtos.find((dto) => dto._id?.toHexString() === rowKey);
     if (dto) {
       gridRowValueSet(dto, column, gridCellValue(modify.textModified, column));

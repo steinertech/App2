@@ -398,7 +398,7 @@ export async function planeDesignPatch(request: Request, gridPlaneDto: GridPlane
 /** Saves the modified propertyValue cells; RowCount, ColumnCount, ColumnSpan and RowSpan must be whole numbers (or empty), IsDistinct a bool (or empty). */
 async function gridDesignBandFormPropertySaveUpdate(request: Request, gridDto: GridDto): Promise<void> {
   const modifies = (gridDto.modifies ?? []).filter((modify) => !modify.isNew);
-  const ids = [...new Set(modifies.map(gridModifyRowKey))];
+  const ids = [...new Set(modifies.map((modify) => gridModifyRowKey(gridDto, modify)))];
 
   const properties = await designBandFormPropertyLoadByIds(request, ids);
 
@@ -407,7 +407,7 @@ async function gridDesignBandFormPropertySaveUpdate(request: Request, gridDto: G
       continue;
     }
 
-    const rowKey = gridModifyRowKey(modify);
+    const rowKey = gridModifyRowKey(gridDto, modify);
     const property = properties.find((property) => property._id?.toHexString() === rowKey);
     if (property) {
       let propertyValue = (modify.textModified ?? '').trim();
