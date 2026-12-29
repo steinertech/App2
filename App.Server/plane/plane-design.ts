@@ -1,11 +1,11 @@
-import { GridCellDto, GridCellEnum, GridCommandEnum, GridDto, GridPatchDto, GridPatchEnum, GridPlaneDto, GridRowDto } from '../dto/shared/grid-dto.js';
+import { GridCellEnum, GridCommandEnum, GridDto, GridPatchDto, GridPatchEnum, GridPlaneDto } from '../dto/shared/grid-dto.js';
 import { designBandDelete, designBandInsert, designBandLoad, designBandLoadByIds, designBandUpdate, designFormCellPropertyLoad, designFormCellPropertySync, designBandPropertyLoad, designBandFormPropertyLoadByIds, designBandPropertySync, designBandFormPropertyUpdate } from '../util/db/util-design.js';
 import { DesignBandColumnDto, DesignBandDto } from '../dto/db/design-band-dto.js';
 import { PropertyDto } from '../dto/db/property-dto.js';
 import { ContentBandEnum } from '../dto/shared/content-dto.js';
-import { GridConfigTypeEnum, GridConfigDto } from '../dto/grid-config-dto.js';
+import { GridConfigColumnDto, GridConfigTypeEnum, GridConfigDto } from '../dto/grid-config-dto.js';
 import { indexToColumnNameExcel } from '../util/core/util-main.js';
-import { gridColumns, gridFsp, gridHeaderCell, gridIsCommand, gridModifyRowKey, gridPatchDeleteMulti, gridTables } from '../util/core/util-grid.js';
+import { gridColumns, gridFsp, gridIsCommand, gridModifyRowKey, gridPatchDeleteMulti } from '../util/core/util-grid.js';
 import { GridLookupMultiRow, gridFilterMultiLoad, gridFilterMultiOk, gridLoadLookupMulti, gridLookup, gridLookupMultiSelected, gridLookupSet } from '../util/core/util-grid-lookup.js';
 import { gridDataLoad } from '../util/core/util-grid-data.js';
 import { gridRender } from '../util/core/util-grid-render.js';
@@ -97,7 +97,16 @@ const DESIGN_PROPERTY_CONFIG: GridConfigDto = {
   setting: { isNewHide: true },
 };
 
-const DESIGN_FORM_CONFIG: GridConfigDto = { title: 'Design Form', setting: { isSelectPatch: true, isSelectColumnPatch: true } };
+// Its columns depend on the ColumnCount property (see gridDesignFormLoad). Read only, so no toolbar, find row, sort and navigator.
+const DESIGN_FORM_CONFIG: GridConfigDto = {
+  title: 'Design Form',
+  rowToKey: (row) => String((row as { rowIndex: number }).rowIndex),
+  isDeleteHide: true,
+  isToolbarHide: true,
+  isFilterSortHide: true,
+  isNavigatorHide: true,
+  setting: { isSelectPatch: true, isSelectColumnPatch: true },
+};
 
 /**
  * Loads the "design" plane: the design band grid (GridPlaneDto.grids[0]),
@@ -158,21 +167,15 @@ async function gridDesignFormSelectedLoad(request: Request, band: DesignBandDto 
 async function gridDesignFormLoad(request: Request, band: DesignBandDto | undefined, gridDto: GridDto): Promise<GridDto> {
   const { columnNames, rowCount } = await gridDesignFormSize(request, band);
 
-  // No columnName on the header cells: clicking them doesn't sort and they have no filter button.
-  const headerRow: GridRowDto = { cells: columnNames.map((columnName) => gridHeaderCell(undefined, undefined, columnName)) };
-  // rowIndex and columnName make a clicked cell selectable; its Select (isSelectPatch, isSelectColumnPatch) shows the cell's properties in the Properties grid.
-  const rows: GridRowDto[] = Array.from({ length: rowCount }, (_, rowIndex) => ({
-    cells: columnNames.map((columnName): GridCellDto => ({ cellEnum: GridCellEnum.Label, text: 'Hello', rowIndex, columnName })),
-  }));
+  // A cell's Select (isSelectPatch, isSelectColumnPatch) shows its properties in the Properties grid.
+  const columns = columnNames.map((columnName): GridConfigColumnDto => ({ columnName, text: columnName, isReadOnly: true, rowToValue: () => 'Hello' }));
+  const rows = Array.from({ length: columns.length > 0 ? rowCount : 0 }, (_, rowIndex) => ({ rowIndex }));
 
   const cell = await gridDesignFormSelectedLoad(request, band, gridDto);
 
-  return {
-    title: DESIGN_FORM_CONFIG.title,
-    tables: gridTables([], columnNames.length > 0 ? [headerRow, ...rows] : []),
-    state: cell !== undefined ? { selectedRowIndex: cell.rowIndex, selectedColumnName: cell.columnName } : {},
-    setting: DESIGN_FORM_CONFIG.setting,
-  };
+  // Of gridDto only the selected cell is kept.
+  const state = cell !== undefined ? { selectedRowIndex: cell.rowIndex, selectedColumnName: cell.columnName } : {};
+  return gridRender({}, rows, columns, state, new Set(), DESIGN_FORM_CONFIG);
 }
 
 /** Returns the properties shown in the Properties grid: those of cell of the Form grid if one is selected, otherwise those of band; none if no band is selected. */

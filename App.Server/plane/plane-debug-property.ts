@@ -1,9 +1,9 @@
 import { userSessionAssert } from '../util/core/util-sector-key.js';
-import { GridCellDto, GridCellEnum, GridCommandEnum, GridDto, GridPatchDto, GridPatchEnum, GridPlaneDto, GridRowDto } from '../dto/shared/grid-dto.js';
+import { GridCommandEnum, GridDto, GridPatchDto, GridPatchEnum, GridPlaneDto } from '../dto/shared/grid-dto.js';
 import { debugContentLoad, debugContentLoadByIds, debugPropertyLoadByOwners, debugPropertyUpdate, debugPropertyInsert, gridDebugPropertyName } from '../util/db/util-debug-property.js';
 import { DebugContentDto, DebugPropertyDto } from '../dto/db/debug-property-dto.js';
 import { GridConfigColumnDto, GridConfigTypeEnum, GridConfigDto } from '../dto/grid-config-dto.js';
-import { gridColumns, gridFsp, gridHeaderCell, gridPatchDeleteMulti, gridTables } from '../util/core/util-grid.js';
+import { gridColumns, gridFsp, gridPatchDeleteMulti } from '../util/core/util-grid.js';
 import { gridColumnChooserLoad, gridFilterMultiLoad, gridFilterMultiOk, gridLookupSet } from '../util/core/util-grid-lookup.js';
 import { gridDataLoad, gridDataNew, gridDataSaveInsert, gridDataSaveUpdate } from '../util/core/util-grid-data.js';
 import { gridRender } from '../util/core/util-grid-render.js';
@@ -27,7 +27,16 @@ const DEBUG_PROPERTY_CONFIG: GridConfigDto = {
   setting: { isReloadPatch: true },
 };
 
-const DEBUG_TABLE_CONFIG: GridConfigDto = { title: 'Debug Table', setting: { isSelectPatch: true, isSelectColumnPatch: true } };
+// Its columns depend on the ColumnCount property (see gridDebugTableLoad). Read only, so no toolbar, find row, sort and navigator.
+const DEBUG_TABLE_CONFIG: GridConfigDto = {
+  title: 'Debug Table',
+  rowToKey: (row) => String((row as { rowIndex: number }).rowIndex),
+  isDeleteHide: true,
+  isToolbarHide: true,
+  isFilterSortHide: true,
+  isNavigatorHide: true,
+  setting: { isSelectPatch: true, isSelectColumnPatch: true },
+};
 
 /**
  * Loads the "debugProperty" plane: the debug content grid (GridPlaneDto.grids[0]), the debug property grid (grids[1])
@@ -135,23 +144,16 @@ async function gridDebugTableLoad(request: Request, gridDto: GridDto, owners: De
   const isValid = rowCount !== undefined && columnCount !== undefined;
 
   const columnNames = Array.from({ length: isValid ? columnCount : 0 }, (_, columnIndex) => indexToColumnNameExcel(columnIndex));
-  // No columnName on the header cells: clicking them doesn't sort and they have no filter button.
-  const headerRow: GridRowDto = { cells: columnNames.map((columnName) => gridHeaderCell(undefined, undefined, columnName)) };
-  // rowIndex and columnName make a clicked cell selectable; its Select (isSelectPatch, isSelectColumnPatch) shows the cell's "CellTable" properties in the debug property grid.
-  const rows: GridRowDto[] = Array.from({ length: isValid ? rowCount : 0 }, (_, rowIndex) => ({
-    cells: columnNames.map((columnName): GridCellDto => ({ cellEnum: GridCellEnum.Label, text: 'Empty', rowIndex, columnName })),
-  }));
+  // A cell's Select (isSelectPatch, isSelectColumnPatch) shows its "CellTable" properties in the debug property grid.
+  const columns = columnNames.map((columnName): GridConfigColumnDto => ({ columnName, text: columnName, isReadOnly: true, rowToValue: () => 'Empty' }));
+  const rows = Array.from({ length: isValid && columns.length > 0 ? rowCount : 0 }, (_, rowIndex) => ({ rowIndex }));
 
   const selectedRowIndex = gridDto.state?.selectedRowIndex;
   const selectedColumnName = gridDto.state?.selectedColumnName;
   const isSelected = selectedRowIndex !== undefined && selectedRowIndex < rows.length && selectedColumnName !== undefined && columnNames.includes(selectedColumnName);
 
-  return {
-    title: DEBUG_TABLE_CONFIG.title,
-    tables: gridTables([], columnNames.length > 0 ? [headerRow, ...rows] : []),
-    state: isSelected ? { selectedRowIndex, selectedColumnName } : {},
-    setting: DEBUG_TABLE_CONFIG.setting,
-  };
+  // Of gridDto only the selected cell is kept.
+  return gridRender({}, rows, columns, isSelected ? { selectedRowIndex, selectedColumnName } : {}, new Set(), DEBUG_TABLE_CONFIG);
 }
 
 async function gridDebugPropertySaveUpdate(request: Request, gridDto: GridDto): Promise<void> {

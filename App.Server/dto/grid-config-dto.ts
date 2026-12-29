@@ -64,6 +64,10 @@ export interface GridConfigDto {
   isSelectMulti?: boolean;
   /** If true, no toolbar (Column Chooser, Delete, Layout and toolbarControls), e.g. a lookup. */
   isToolbarHide?: boolean;
+  /** If true, no filter and sort: no find row and stackbar, and header cells without columnName (clicking them doesn't sort and they have no filter button). */
+  isFilterSortHide?: boolean;
+  /** If true, no navigator (New, Save, Reload, pager), e.g. a read-only preview showing all rows. */
+  isNavigatorHide?: boolean;
   /** Controls of the footer row below the navigator (e.g. a lookup's Ok and Cancel buttons); no footer if not set. */
   footerControls?: GridControlDto[];
 }

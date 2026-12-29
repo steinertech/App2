@@ -48,7 +48,7 @@ export function gridRender<T extends object>(
 
 /**
  * Table layout of gridRender: toolbar (gridRenderToolbarRow), header, find row, one row per document (every column editable unless isReadOnly, and a Command column with its row buttons
- * (gridRenderRowButtons), left out if there are none) and the navigator (New, Save, Reload, pager).
+ * (gridRenderRowButtons), left out if there are none) and the navigator (New, Save, Reload, pager). No find row and a header without sort and filter if config.isFilterSortHide.
  */
 export function gridRenderLayoutTable<T extends object>(
   gridDto: GridDto,
@@ -61,7 +61,9 @@ export function gridRenderLayoutTable<T extends object>(
   const isCommand = gridIsRowButtons(config);
   const headerRow: GridRowDto = {
     cells: [
-      ...columns.map((column) => gridHeaderCell(column.columnName, gridDto.state?.sort, column.text)),
+      ...columns.map((column) =>
+        config.isFilterSortHide ? gridHeaderCell(undefined, undefined, gridColumnText(column)) : gridHeaderCell(column.columnName, gridDto.state?.sort, column.text),
+      ),
       ...(isCommand ? [{ cellEnum: GridCellEnum.Header, text: 'Command' }] : []),
     ],
   };
@@ -79,8 +81,8 @@ export function gridRenderLayoutTable<T extends object>(
       ...(isCommand ? [{ cellEnum: GridCellEnum.Control, controls: gridRenderRowButtons(dto, config, rowIndex), rowIndex }] : []),
     ],
   }));
-  const findRow = gridFindRow([...columns.map((column) => column.columnName), ...(isCommand ? [undefined] : [])]);
-  return gridRenderResult(gridDto, dtos, state, selectedMultiRowKeys, config, [headerRow, findRow, ...rows]);
+  const findRows = config.isFilterSortHide ? [] : [gridFindRow([...columns.map((column) => column.columnName), ...(isCommand ? [undefined] : [])])];
+  return gridRenderResult(gridDto, dtos, state, selectedMultiRowKeys, config, [headerRow, ...findRows, ...rows]);
 }
 
 /**
@@ -90,6 +92,7 @@ export function gridRenderLayoutTable<T extends object>(
  * The stackbar filters and sorts the column/value rows of each document (gridStackFilterSort), not the documents; a document without a matching row keeps its
  * row buttons (and gets the checkbox there). The header rows below the stackbar have no value, so only the stackbar's column filter and sort apply to them.
  * Every document cell carries the document's rowIndex (and its columnName), so a click selects the row and column like in the table layout.
+ * No stackbar and no header rows if config.isFilterSortHide.
  */
 export function gridRenderLayoutStack<T extends object>(
   gridDto: GridDto,
@@ -145,7 +148,8 @@ export function gridRenderLayoutStack<T extends object>(
   const isSelectedColumn = selectedColumns === undefined || selectedColumns.some((column) => column.columnName === gridDto.state?.selectedColumnName);
   const stateStack: GridStateDto = isSelectedColumn ? state : { ...state, selectedColumnName: undefined };
 
-  return gridRenderResult(gridDto, dtos, stateStack, selectedMultiRowKeys, config, [...gridRenderStackbarRows(gridDto.state?.sortStack), ...headerRows, ...rows]);
+  const filterSortRows = config.isFilterSortHide ? [] : [...gridRenderStackbarRows(gridDto.state?.sortStack), ...headerRows];
+  return gridRenderResult(gridDto, dtos, stateStack, selectedMultiRowKeys, config, [...filterSortRows, ...rows]);
 }
 
 /** Column name as displayed by App.Web (see gridHeaderCell). */
@@ -291,7 +295,7 @@ function gridRowKey(dto: object, config: GridConfigDto): string {
 }
 
 /**
- * Returns gridDto with the toolbar (not if config.isToolbarHide), dataRows, the gridNavigatorRow and the footer (config.footerControls) as tables, and the state (rowKeys, multi selection, layoutEnum) and
+ * Returns gridDto with the toolbar (not if config.isToolbarHide), dataRows, the gridNavigatorRow (not if config.isNavigatorHide) and the footer (config.footerControls) as tables, and the state (rowKeys, multi selection, layoutEnum) and
  * setting shared by all layouts.
  */
 function gridRenderResult<T extends object>(
@@ -311,7 +315,7 @@ function gridRenderResult<T extends object>(
     tables: gridTables(
       config.isToolbarHide ? [] : [gridRenderToolbarRow(config, selectedMultis, layoutEnum)],
       dataRows,
-      [gridNavigatorRow()],
+      config.isNavigatorHide ? [] : [gridNavigatorRow()],
       config.footerControls !== undefined ? [{ cells: [{ cellEnum: GridCellEnum.Control, controls: config.footerControls }] }] : undefined,
     ),
     state: { ...gridDto.state, ...state, rowKeys, selectedMultis, layoutEnum },
