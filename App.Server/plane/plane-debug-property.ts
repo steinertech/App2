@@ -3,8 +3,9 @@ import { GridCellDto, GridCellEnum, GridCommandEnum, GridDto, GridPatchDto, Grid
 import { debugContentLoad, debugContentLoadByIds, debugPropertyLoadByOwners, debugPropertyUpdate, debugPropertyInsert, gridDebugPropertyName } from '../util/db/util-debug-property.js';
 import { DebugContentDto, DebugPropertyDto } from '../dto/db/debug-property-dto.js';
 import { GridConfigColumnDto, GridConfigTypeEnum, GridConfigDto } from '../dto/grid-config-dto.js';
-import { gridNavigatorRow, gridCellText, gridColumnChooserLoad, gridColumns, gridFilterMultiLoad, gridFilterMultiOk, gridFindRow, gridFsp, gridHeaderCell, gridLookupSet, gridPatchDeleteMulti, gridTables } from '../util/core/util-grid.js';
+import { gridColumnChooserLoad, gridColumns, gridFilterMultiLoad, gridFilterMultiOk, gridFsp, gridHeaderCell, gridLookupSet, gridPatchDeleteMulti, gridTables } from '../util/core/util-grid.js';
 import { gridDataLoad, gridDataNew, gridDataSaveInsert, gridDataSaveUpdate } from '../util/core/util-grid-data.js';
+import { gridRender } from '../util/core/util-grid-render.js';
 import { indexToColumnNameExcel } from '../util/core/util-main.js';
 
 const DEBUG_CONTENT_CONFIG: GridConfigDto = {
@@ -21,6 +22,7 @@ const DEBUG_PROPERTY_CONFIG: GridConfigDto = {
   columns: (['name', 'ownerName', 'ownerType', 'propertyName', 'propertyValue'] as const satisfies readonly (keyof DebugPropertyDto)[]).map(
     (columnName): GridConfigColumnDto => ({ columnName, typeEnum: GridConfigTypeEnum.Text }),
   ),
+  isDeleteHide: true,
   setting: { isReloadPatch: true },
 };
 
@@ -95,31 +97,8 @@ async function gridDebugPropertyLoad(request: Request, gridDto: GridDto, owners:
   const { rows: properties, state: fspState } = gridFsp(allProperties, DEBUG_PROPERTY_CONFIG.columns ?? [], gridDto.state);
   const columns = gridColumns(DEBUG_PROPERTY_CONFIG.columns ?? []);
 
-  const headerRow: GridRowDto = {
-    cells: columns.map((column) => gridHeaderCell(column.columnName, gridDto.state?.sort, column.text)),
-  };
-  const rows: GridRowDto[] = properties.map((property, rowIndex) => ({
-    cells: columns.map(
-      (column): GridCellDto => ({
-        cellEnum: GridCellEnum.Edit,
-        text: gridCellText(property[column.columnName as keyof DebugPropertyDto], column),
-        rowIndex,
-        columnName: column.columnName,
-      }),
-    ),
-  }));
-
-  // rowKey is the _id (ObjectId hex), since name is editable.
-  const rowKeys: string[] = properties.map((property) => property._id?.toHexString() ?? '');
-  const findRow = gridFindRow(columns.map((column) => column.columnName));
-
-  const result: GridDto = {
-    ...gridDto,
-    title: DEBUG_PROPERTY_CONFIG.title,
-    tables: gridTables([], [headerRow, findRow, ...rows], [gridNavigatorRow()]),
-    state: { ...gridDto.state, ...fspState, rowKeys },
-    setting: DEBUG_PROPERTY_CONFIG.setting,
-  };
+  // No multi select: the grid has no Delete (isDeleteHide).
+  const result = gridRender(gridDto, properties, columns, fspState, new Set(), DEBUG_PROPERTY_CONFIG);
 
   if (gridDto.command?.commandEnum === GridCommandEnum.New) {
     gridDataNew(result, columns);
@@ -235,7 +214,7 @@ export async function planeDebugPropertyPatch(request: Request, gridPlaneDto: Gr
     command: undefined,
     modifies: undefined,
     planes: undefined,
-    state: { ...propertyGridDto.state, selectedRowIndex: undefined, selectedColumnName: undefined, selectedMultis: undefined, pageIndex: 0, sort: undefined, filters: undefined, filterMultis: undefined },
+    state: { ...propertyGridDto.state, selectedRowIndex: undefined, selectedColumnName: undefined, selectedMultis: undefined, pageIndex: 0, sort: undefined, sortStack: undefined, filters: undefined, filterStacks: undefined, filterMultis: undefined },
   };
   if (tableGridDto.command?.commandEnum === GridCommandEnum.Select) {
     // The debug table grid keeps its selection (App.Web keeps the sent state), only the debug property grid is replaced.
