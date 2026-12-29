@@ -133,7 +133,7 @@ async function gridContentViewDetail(
 async function gridContentViewLoad(
   request: Request, gridDto: GridDto, band: ContentBandDto | undefined, isMaster: boolean, detail: GridContentViewDetail | undefined,
 ): Promise<GridDto> {
-  // Replaces any incoming setting (gridDynamicDataLoad keeps gridDto's), so a grid whose band is no longer a master stops sending Select.
+  // Replaces any incoming setting (gridContentFormLoad and gridDynamicDataLoad don't know the band's master role), so a grid whose band is no longer a master stops sending Select.
   const setting = isMaster ? { isSelectPatch: true } : undefined;
   if (band?.bandEnum === ContentBandEnum.Table) {
     const isDistinct = gridContentViewIsDistinct(band);

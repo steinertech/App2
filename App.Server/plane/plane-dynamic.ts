@@ -1,8 +1,8 @@
-import { GridCellDto, GridCellEnum, GridCommandEnum, GridControlEnum, GridDto, GridPatchDto, GridPatchEnum, GridPlaneDto, GridRowDto } from '../dto/shared/grid-dto.js';
+import { GridCommandEnum, GridDto, GridPatchDto, GridPatchEnum, GridPlaneDto } from '../dto/shared/grid-dto.js';
 import { dynamicColumnNameLoad, dynamicInsert, dynamicLoad, dynamicTableLoad, dynamicUpdate } from '../util/db/util-dynamic.js';
 import { DynamicDto, DynamicTableNameDto } from '../dto/db/dynamic-dto.js';
 import { GridConfigColumnDto, GridConfigTypeEnum, GridConfigDto } from '../dto/grid-config-dto.js';
-import { gridNavigatorRow, gridCellText, gridCellValue, gridColumnChooserLoad, gridColumnChooserOk, gridColumns, gridFilterMultiLoad, gridFilterMultiOk, gridFindRow, gridFsp, gridHeaderCell, gridLookupSet, gridRowValue, gridTables } from '../util/core/util-grid.js';
+import { gridCellText, gridCellValue, gridColumnChooserLoad, gridColumnChooserOk, gridColumns, gridFilterMultiLoad, gridFilterMultiOk, gridFsp, gridLookupSet, gridRowValue } from '../util/core/util-grid.js';
 import { gridDataNew, gridDataSaveInsert, gridDataSaveUpdate } from '../util/core/util-grid-data.js';
 import { gridRender } from '../util/core/util-grid-render.js';
 
@@ -18,7 +18,7 @@ const DYNAMIC_TABLE_NAME_CONFIG: GridConfigDto = {
 };
 
 /** The Data grid's columns depend on its table (gridDynamicDataColumns). */
-const DYNAMIC_DATA_CONFIG: GridConfigDto = { title: 'Table Data' };
+const DYNAMIC_DATA_CONFIG: GridConfigDto = { title: 'Table Data', isDeleteHide: true };
 
 /** Static columns of the Data grid: DynamicDto fields. A SchemaDto.columnName with one of these names is skipped, since a grid's column names are unique. */
 const DYNAMIC_STATIC_COLUMN_NAMES: readonly string[] = ['tableName'] satisfies (keyof DynamicDto)[];
@@ -122,35 +122,10 @@ export async function gridDynamicDataLoad(
   // Filter-Sort-Page: dynamics holds only the rows of the current page.
   const { rows: dynamics, state: fspState } = gridFsp(allDynamics, dataColumns, gridDto.state);
 
-  const headerRow: GridRowDto = {
-    cells: columns.map((column) => gridHeaderCell(column.columnName, gridDto.state?.sort)),
-  };
-  const rows: GridRowDto[] = dynamics.map((dynamic, rowIndex) => ({
-    cells: columns.map(
-      (column): GridCellDto => ({
-        // A distinct row stands for all rows of its key group, so it isn't edited.
-        cellEnum: isDistinct ? GridCellEnum.Label : GridCellEnum.Edit,
-        text: gridCellText(gridRowValue(dynamic, column), column),
-        rowIndex,
-        columnName: column.columnName,
-      }),
-    ),
-  }));
-
-  // rowKey is the _id (ObjectId hex); of a distinct row, the _id of any row of its key group (see gridDynamicDataDistinct).
-  const rowKeys: string[] = dynamics.map((dynamic) => dynamic._id?.toHexString() ?? '');
-  const findRow = gridFindRow(columns.map((column) => column.columnName));
-
-  const toolbarRows: GridRowDto[] = isColumnChooser
-    ? [{ cells: [{ cellEnum: GridCellEnum.Control, controls: [{ text: 'Column Chooser', name: 'ColumnChooser', controlEnum: GridControlEnum.ButtonColumnChooser }] }] }]
-    : [];
-
-  const result: GridDto = {
-    ...gridDto,
-    title: DYNAMIC_DATA_CONFIG.title,
-    tables: gridTables(toolbarRows, [headerRow, findRow, ...rows], [gridNavigatorRow()]),
-    state: { ...gridDto.state, ...fspState, rowKeys },
-  };
+  // A distinct row stands for all rows of its key group, so it isn't edited; its rowKey is the _id of any row of its key group (see gridDynamicDataDistinct).
+  const renderColumns = isDistinct ? columns.map((column): GridConfigColumnDto => ({ ...column, isReadOnly: true })) : columns;
+  // No multi select: the grid has no Delete (isDeleteHide).
+  const result = gridRender(gridDto, dynamics, renderColumns, fspState, new Set(), { ...DYNAMIC_DATA_CONFIG, isColumnChooser });
 
   if (gridDto.command?.commandEnum === GridCommandEnum.New) {
     gridDataNew(result, columns, newValues);
