@@ -32,16 +32,21 @@ const PLANE_LOADERS: Record<string, GridPlaneLoader> = {
   [CONTENT_VIEW_PLANE_NAME]: planeContentViewLoad,
 };
 
+/** Applies a Sort or SortStack command of the root grids to their state, before the plane's loader or patcher (GridSettingDto.isReloadPatch) runs. */
+function gridPlaneCommandSort(gridPlaneDto: GridPlaneDto): void {
+  (gridPlaneDto.grids ?? []).forEach((gridDto) => {
+    gridCommandSort(gridDto);
+    gridCommandSortStack(gridDto);
+  });
+}
+
 export async function gridLoadApi(request: Request, gridPlaneDto: GridPlaneDto): Promise<GridPlaneDto> {
   const loader = gridPlaneDto.planeName !== undefined ? PLANE_LOADERS[gridPlaneDto.planeName] : undefined;
   if (loader === undefined) {
     return { grids: [] };
   }
 
-  (gridPlaneDto.grids ?? []).forEach((gridDto) => {
-    gridCommandSort(gridDto);
-    gridCommandSortStack(gridDto);
-  });
+  gridPlaneCommandSort(gridPlaneDto);
 
   return gridRenderTimeSet({ grids: (await loader(request, gridPlaneDto)).grids });
 }
@@ -67,6 +72,8 @@ export async function gridPatchApi(request: Request, gridPlaneDto: GridPlaneDto)
   if (patcher === undefined) {
     return { grids: [] };
   }
+
+  gridPlaneCommandSort(gridPlaneDto);
 
   return gridRenderTimeSet({ grids: (await patcher(request, gridPlaneDto)).grids });
 }

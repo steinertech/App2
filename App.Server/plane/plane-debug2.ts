@@ -1,4 +1,4 @@
-import { GridCommandEnum, GridDto, GridLayoutEnum, GridPatchDto, GridPatchEnum, GridPlaneDto } from '../dto/shared/grid-dto.js';
+import { gridCommandIsReload, GridCommandEnum, GridDto, GridLayoutEnum, GridPatchDto, GridPatchEnum, GridPlaneDto } from '../dto/shared/grid-dto.js';
 import { debug2Load, debug2LoadByIds } from '../util/db/util-debug.js';
 import { Debug2Dto } from '../dto/db/debug2-dto.js';
 import { GridConfigColumnDto, GridConfigTypeEnum, GridConfigDto } from '../dto/grid-config-dto.js';
@@ -20,14 +20,14 @@ const DEBUG2_CONFIG: GridConfigDto = {
   setting: { isSelectPatch: true },
 };
 
-// Detail grid of the Debug2 Data grid: its selected Debug2Dto row with the same columns, one below the other (Stack). Only edit and Save: no toolbar, find row, sort, New and Delete.
+// Detail grid of the Debug2 Data grid: its selected Debug2Dto row with the same columns, one below the other (Stack). Only edit and Save, with the stackbar (search, sort): no toolbar, New and Delete.
 const DEBUG2_PROPERTY_CONFIG: GridConfigDto = {
   title: 'Debug2 Property',
   columns: DEBUG2_CONFIG.columns,
   layoutEnum: GridLayoutEnum.Stack,
   isDeleteHide: true,
   isToolbarHide: true,
-  setting: { isNewHide: true },
+  setting: { isNewHide: true, isReloadPatch: true },
 };
 
 /**
@@ -76,9 +76,16 @@ async function gridDebug2PropertyLoad(request: Request, gridDto: GridDto, rowKey
  * Patches the "debug2" plane's Debug2 Data grid (GridPlaneDto.grids[0]): GridCommandEnum.Select (isSelectPatch) replaces the Debug2 Property grid (grids[1]) with
  * the newly selected row, GridCommandEnum.ColumnChooser opens the Column Chooser lookup,
  * GridCommandEnum.FilterMulti the Filter Multi lookup (distinct texts of its column); any other command (SelectMulti) enables/disables the DeleteMulti button.
+ * A reload or sort (gridCommandIsReload) of the Debug2 Property grid (isReloadPatch) rebuilds only that grid.
  */
 export async function planeDebug2Patch(request: Request, gridPlaneDto: GridPlaneDto): Promise<GridPlaneDto> {
   const gridDto = gridPlaneDto.grids?.[0] ?? {};
+  const propertyGridDto = gridPlaneDto.grids?.[1] ?? {};
+  // Reload or sort of the Debug2 Property grid (GridSettingDto.isReloadPatch): no other grid depends on it, so only it is rebuilt.
+  if (gridCommandIsReload(propertyGridDto.command?.commandEnum)) {
+    const grid = await gridDebug2PropertyLoad(request, propertyGridDto, debug2SelectedRowKey(gridDto));
+    return { ...gridPlaneDto, grids: [{}, { patches: [{ patchEnum: GridPatchEnum.Grid, grid } satisfies GridPatchDto] }] };
+  }
   if (gridDto.command?.commandEnum === GridCommandEnum.Select) {
     // The incoming state carries the selected row and the rowKeys of the loaded rows.
     const grid = await gridDebug2PropertyLoad(request, {}, debug2SelectedRowKey(gridDto));

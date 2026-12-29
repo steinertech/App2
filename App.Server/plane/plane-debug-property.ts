@@ -1,5 +1,5 @@
 import { userSessionAssert } from '../util/core/util-sector-key.js';
-import { GridCommandEnum, GridDto, GridPatchDto, GridPatchEnum, GridPlaneDto } from '../dto/shared/grid-dto.js';
+import { gridCommandIsReload, GridCommandEnum, GridDto, GridPatchDto, GridPatchEnum, GridPlaneDto } from '../dto/shared/grid-dto.js';
 import { debugContentLoad, debugContentLoadByIds, debugPropertyLoadByOwners, debugPropertyUpdate, debugPropertyInsert, gridDebugPropertyName } from '../util/db/util-debug-property.js';
 import { DebugContentDto, DebugPropertyDto } from '../dto/db/debug-property-dto.js';
 import { GridConfigColumnDto, GridConfigTypeEnum, GridConfigDto } from '../dto/grid-config-dto.js';
@@ -195,8 +195,8 @@ export async function planeDebugPropertyPatch(request: Request, gridPlaneDto: Gr
   // The incoming state of the debug table grid carries its selected cell.
   const tableGridDto = gridPlaneDto.grids?.[2] ?? {};
   const propertyOwners = gridDebugPropertyOwners(owners, tableGridDto);
-  // Reload of the debug property grid (GridSettingDto.isReloadPatch): no other grid depends on it, so only it is rebuilt.
-  if (propertyGridDto.command?.commandEnum === GridCommandEnum.Reload) {
+  // Reload or sort of the debug property grid (GridSettingDto.isReloadPatch): no other grid depends on it, so only it is rebuilt.
+  if (gridCommandIsReload(propertyGridDto.command?.commandEnum)) {
     const grid = await gridDebugPropertyLoad(request, propertyGridDto, propertyOwners);
     const tableGrid = await gridDebugTableLoad(request, tableGridDto, owners);
     return {

@@ -547,12 +547,12 @@ function GridContent({ path }: GridProps) {
     }
     if (gridCell.cellEnum === GridCellEnum.HeaderStack) {
       // Only sorts within each document of the stack layout, so the selection is kept.
-      await sendGridCommand({ command: { commandEnum: GridCommandEnum.SortStack, columnName: gridCell.columnName } });
+      await sendReloadCommand({ commandEnum: GridCommandEnum.SortStack, columnName: gridCell.columnName });
       return;
     }
     resetSelection();
     const gridCommand: GridCommandDto = { commandEnum: GridCommandEnum.Sort, columnName: gridCell.columnName };
-    await sendGridCommand({ command: gridCommand });
+    await sendReloadCommand(gridCommand);
   };
 
   /** Triangle down button of a GridCellEnum.Header: sends GridCommandEnum.FilterMulti for its column to /api/grid-patch (which returns a GridPatchEnum.Lookup patch). */
@@ -565,17 +565,19 @@ function GridContent({ path }: GridProps) {
   };
 
   /**
-   * GridSettingDto.isReloadPatch: reloads only this grid via /api/grid-patch; otherwise the whole plane. Like every load it discards the unsaved modifies (see modifiesGridVersion).
+   * Sends a reload or sort (gridCommandIsReload). GridSettingDto.isReloadPatch: reloads only this grid via /api/grid-patch; otherwise the whole plane. Like every load it discards the unsaved modifies (see modifiesGridVersion).
    */
-  const handleReloadClick = async () => {
+  const sendReloadCommand = async (gridCommand: GridCommandDto) => {
     if (grid?.setting?.isReloadPatch === true) {
-      if ((await sendPatch(path, { command: { commandEnum: GridCommandEnum.Reload }, controlModifies })) !== undefined) {
+      if ((await sendPatch(path, { command: gridCommand, controlModifies })) !== undefined) {
         setControlModifies([]);
       }
       return;
     }
-    await sendGridCommand({ command: { commandEnum: GridCommandEnum.Reload } });
+    await sendGridCommand({ command: gridCommand });
   };
+
+  const handleReloadClick = () => sendReloadCommand({ commandEnum: GridCommandEnum.Reload });
 
   /**
    * Click on a data cell: selects its row and its column (GridStateDto.selectedRowIndex and selectedColumnName, sent with the next command).
