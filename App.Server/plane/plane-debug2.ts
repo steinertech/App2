@@ -20,10 +20,13 @@ const DEBUG2_CONFIG: GridConfigDto = {
   setting: { isSelectPatch: true },
 };
 
-// Detail grid of the Debug2 Data grid: its selected Debug2Dto row with the same columns, one below the other (Stack). Only edit and Save, with the stackbar (search, sort): no toolbar, New and Delete.
+// Detail grid of the Debug2 Data grid: only columns myDynamic and myProp of its selected Debug2Dto row, one below the other (Stack). Only edit and Save, with the stackbar (search, sort): no toolbar, New and Delete.
 const DEBUG2_PROPERTY_CONFIG: GridConfigDto = {
   title: 'Debug2 Property',
-  columns: DEBUG2_CONFIG.columns,
+  columns: [
+    { columnName: 'myDynamic', typeEnum: GridConfigTypeEnum.Text },
+    { columnName: 'myProp', typeEnum: GridConfigTypeEnum.Text },
+  ],
   layoutEnum: GridLayoutEnum.Stack,
   isDeleteHide: true,
   isToolbarHide: true,
@@ -61,7 +64,7 @@ async function gridDebug2Load(request: Request, gridDto: GridDto): Promise<GridD
 }
 
 /**
- * Debug2 Property grid, detail of the Debug2 Data grid: the Debug2Dto of rowKey (its selected row; no rows if undefined) with all columns, also those hidden
+ * Debug2 Property grid, detail of the Debug2 Data grid: the Debug2Dto of rowKey (its selected row; no rows if undefined) with only columns myDynamic and myProp, also if hidden
  * by the Column Chooser. Save updates only this row.
  */
 async function gridDebug2PropertyLoad(request: Request, gridDto: GridDto, rowKey: string | undefined): Promise<GridDto> {
