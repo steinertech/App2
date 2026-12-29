@@ -12,8 +12,9 @@ const DEBUG2_CONFIG: GridConfigDto = {
     ...(['name', 'text'] as const satisfies readonly (keyof Debug2Dto)[]).map(
       (columnName): GridConfigColumnDto => ({ columnName, typeEnum: GridConfigTypeEnum.Text }),
     ),
-    // Dynamic column: not declared in Debug2Dto, read and written directly as row.TextDynamic.
-    { columnName: 'TextDynamic', typeEnum: GridConfigTypeEnum.Text },
+    // Dynamic columns: not declared in Debug2Dto, read and written directly as row.myDynamic and row.myProp.
+    { columnName: 'myDynamic', typeEnum: GridConfigTypeEnum.Text },
+    { columnName: 'myProp', typeEnum: GridConfigTypeEnum.Text },
   ],
   isColumnChooser: true,
 };
