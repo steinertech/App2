@@ -15,6 +15,7 @@ const STORAGE_FILE_CONFIG: GridConfigDto = {
     { columnName: 'dateModified' satisfies keyof StorageFileDto, isReadOnly: true, text: 'Date Modified (UTC)', typeEnum: GridConfigTypeEnum.Text, valueToText: (value) => gridFormatDate(value as string) },
     { columnName: 'isFolder' satisfies keyof StorageFileDto, isReadOnly: true, typeEnum: GridConfigTypeEnum.Text, valueToText: (value) => (value === true ? 'Yes' : 'No') },
     { columnName: 'fileNameOnlySort' satisfies keyof StorageFileDto, typeEnum: GridConfigTypeEnum.Text, isHide: true },
+    { columnName: 'my', typeEnum: GridConfigTypeEnum.Text },
   ],
   // Path relative to the sector key (folders end with "/").
   rowToKey: (row) => (row as StorageFileDto).fileName ?? '',
