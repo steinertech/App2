@@ -52,6 +52,10 @@ export interface GridConfigDto {
   isColumnChooser?: boolean;
   /** Initial GridStateDto.layoutEnum (set by gridRender if not yet set); defaults to GridLayoutEnum.Table. */
   layoutEnum?: GridLayoutEnum;
+  /** Columns of each form row in the form layout, side by side (a column may repeat); defaults to one form row per rendered column. */
+  formRows?: GridConfigColumnDto[][];
+  /** Texts of a header row above the documents in the form layout, one per column of formRows; no header row if not set. */
+  formHeaders?: string[];
   /** Grid setting (GridDto.setting). */
   setting?: GridSettingDto;
   /** Extra toolbar controls, rendered after the standard ones (Column Chooser, Delete and Layout). */

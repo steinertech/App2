@@ -192,8 +192,8 @@ function gridStackFilterSort(columns: GridConfigColumnDto[], state: GridStateDto
 }
 
 /**
- * Form layout of gridRender: toolbar (gridRenderToolbarRow), then per document two rows per column, its label cell (the column's text) and below it its editable value
- * cell, and the navigator (New, Save, Reload, pager). Every cell carries the document's rowIndex and its columnName, so a click selects the row and column like in the table layout.
+ * Form layout of gridRender: toolbar (gridRenderToolbarRow), the header row (config.formHeaders, if set), then per document two rows per form row (config.formRows, default one
+ * per column), the label cells of its columns (the column's text) and below them their editable value cells, and the navigator (New, Save, Reload, pager). Every cell carries the document's rowIndex and its columnName, so a click selects the row and column like in the table layout.
  */
 export function gridRenderLayoutForm<T extends object>(
   gridDto: GridDto,
@@ -203,13 +203,21 @@ export function gridRenderLayoutForm<T extends object>(
   selectedMultiRowKeys: Set<string>,
   config: GridConfigDto,
 ): GridDto {
-  const rows: GridRowDto[] = dtos.flatMap((dto, rowIndex) =>
-    columns.flatMap((column): GridRowDto[] => [
-      { cells: [{ cellEnum: GridCellEnum.Label, text: gridColumnText(column), rowIndex, columnName: column.columnName }] },
-      { cells: [{ ...gridCellEditable(dto, column), text: gridCellText(gridRowValue(dto, column), column), rowIndex, columnName: column.columnName }] },
-    ]),
+  const formRows = config.formRows ?? columns.map((column) => [column]);
+  // No columnName on the header cells: clicking them doesn't sort and they have no filter button.
+  const headerRows: GridRowDto[] = config.formHeaders !== undefined ? [{ cells: config.formHeaders.map((text) => gridHeaderCell(undefined, undefined, text)) }] : [];
+  const rows = dtos.flatMap((dto, rowIndex) =>
+    gridRenderFormRows(formRows, (column) => ({ ...gridCellEditable(dto, column), text: gridCellText(gridRowValue(dto, column), column) }), { rowIndex }),
   );
-  return gridRenderResult(gridDto, dtos, state, selectedMultiRowKeys, config, rows);
+  return gridRenderResult(gridDto, dtos, state, selectedMultiRowKeys, config, [...headerRows, ...rows]);
+}
+
+/** Rows of one document in the form layout: per form row its label cells, then its value cells (valueCell); every cell also gets cell (e.g. the document's rowIndex) and its columnName. */
+export function gridRenderFormRows(formRows: GridConfigColumnDto[][], valueCell: (column: GridConfigColumnDto) => GridCellDto, cell: GridCellDto): GridRowDto[] {
+  return formRows.flatMap((formRow): GridRowDto[] => [
+    { cells: formRow.map((column) => ({ cellEnum: GridCellEnum.Label, text: gridColumnText(column), columnName: column.columnName, ...cell })) },
+    { cells: formRow.map((column) => ({ ...valueCell(column), columnName: column.columnName, ...cell })) },
+  ]);
 }
 
 /** Whether documents have a multi select checkbox (not rendered by the form layout). */

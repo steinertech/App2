@@ -1,5 +1,6 @@
-import { GridCellDto, GridCellEnum, GridCommandEnum, GridDto, GridPatchDto, GridPatchEnum, GridPlaneDto, GridRowDto } from '../dto/shared/grid-dto.js';
+import { GridCommandEnum, GridDto, GridPatchDto, GridPatchEnum, GridLayoutEnum, GridPlaneDto } from '../dto/shared/grid-dto.js';
 import { CONTENT_VIEW_CONTEXT_BAND_NAME, ContentBandDto, ContentBandEnum, contentBandPropertyValue } from '../dto/shared/content-dto.js';
+import { GridConfigColumnDto, GridConfigDto } from '../dto/grid-config-dto.js';
 import { DynamicDto } from '../dto/db/dynamic-dto.js';
 import { contentViewBandLoad } from '../util/db/util-content-view.js';
 import { designFormCellPropertyLoadAll, designFormCellPropertyOwner } from '../util/db/util-design.js';
@@ -7,8 +8,9 @@ import { DesignMasterDetailDto } from '../dto/db/design-master-detail-dto.js';
 import { designMasterDetailBands, designMasterDetailLoad } from '../util/db/util-design-master-detail.js';
 import { dynamicInsert, dynamicLoad, dynamicLoadByIds, dynamicUpdate } from '../util/db/util-dynamic.js';
 import { indexToColumnNameExcel } from '../util/core/util-main.js';
-import { gridNavigatorRow, gridCellText, gridFsp, gridHeaderCell, gridTables } from '../util/core/util-grid.js';
-import { gridDataSaveInsert, gridDataSaveUpdate } from '../util/core/util-grid-data.js';
+import { gridCellText, gridFsp } from '../util/core/util-grid.js';
+import { gridDataNew, gridDataSaveInsert, gridDataSaveUpdate } from '../util/core/util-grid-data.js';
+import { gridRender } from '../util/core/util-grid-render.js';
 import { designFormCount } from './plane-design.js';
 import { gridDynamicDataColumn, gridDynamicDataColumnChooserLoad, gridDynamicDataFilterMultiLoad, gridDynamicDataLoad } from './plane-dynamic.js';
 
@@ -249,6 +251,7 @@ async function gridContentViewPatch(request: Request, gridDtos: GridDto[], gridI
  * Data grid of the "dynamic" plane), only those of detail's rowFilter (all if undefined). Like the Debug Data grid (gridDataNew), New appends one empty form repetition
  * (isNew text boxes, rowIndex after the page's rows; a FieldName of detail's newValues a label with its master value instead), and Save writes the modified text boxes
  * into their DynamicDto rows and inserts the new repetitions as DynamicDto rows with that TableName and detail's newValues.
+ * Rendered by gridRender, always in the form layout (no toolbar, so no Layout button).
  */
 async function gridContentFormLoad(request: Request, gridDto: GridDto, band: ContentBandDto, detail: GridContentViewDetail | undefined): Promise<GridDto> {
   const rowCount = designFormCount(contentBandPropertyValue(band, 'RowCount'));
@@ -260,30 +263,19 @@ async function gridContentFormLoad(request: Request, gridDto: GridDto, band: Con
     const { ownerName } = designFormCellPropertyOwner(band.name, rowIndex, columnName);
     return cellProperties.find((property) => property.ownerName === ownerName && property.propertyName === 'FieldName')?.propertyValue || undefined;
   };
-  // Value row cell: a text box with the dynamic row's value of the cell's FieldName ("" if missing), or the label "Empty" if the cell has no FieldName.
-  // The text box's columnName is its FieldName (not A, B, ...): a modify is identified by rowIndex and columnName, and A, B, ... repeat for every form row
-  // of a repetition. Text boxes with the same FieldName show the same value anyway.
-  // A new repetition (dynamic undefined) has empty isNew text boxes, like gridDataNew; a FieldName set by the master grid (detail's newValues) is a label with its value.
-  const valueCell = (dynamic: DynamicDto | undefined, formRowIndex: number, columnName: string, rowIndex: number): GridCellDto => {
+  // A value cell's columnName is its FieldName (not A, B, ...): a modify is identified by rowIndex and columnName, and A, B, ... repeat for every form row
+  // of a repetition. Text boxes with the same FieldName show the same value anyway. A cell without FieldName is the label "Cell" with the value "Empty".
+  const isForm = columnNames.length > 0 && rowCount > 0;
+  const formRows = Array.from({ length: isForm ? rowCount : 0 }, (_, formRowIndex) => columnNames.map((columnName): GridConfigColumnDto => {
     const name = fieldName(formRowIndex, columnName);
-    if (name === undefined) {
-      return { cellEnum: GridCellEnum.Label, text: 'Empty', rowIndex, columnName, ...(dynamic === undefined && { isNew: true }) };
-    }
-    const newValue = detail?.newValues[name];
-    if (dynamic === undefined && newValue !== undefined) {
-      return { cellEnum: GridCellEnum.Label, text: newValue, rowIndex, columnName: name, isNew: true };
-    }
-    return dynamic !== undefined
-      ? { cellEnum: GridCellEnum.Edit, text: gridCellText(dynamic.values?.[name], {}), rowIndex, columnName: name }
-      : { cellEnum: GridCellEnum.Edit, placeholder: 'New', rowIndex, columnName: name, isNew: true };
-  };
+    return name !== undefined ? { ...gridDynamicDataColumn(name), text: name } : { columnName, text: 'Cell', isReadOnly: true, rowToValue: () => 'Empty' };
+  }));
+  // One column per FieldName (each a dynamic column, DynamicDto.values), so only the form's FieldNames are saved.
+  const columns = [...new Map(formRows.flat().filter((column) => !column.isReadOnly).map((column) => [column.columnName, column])).values()];
 
   const tableName = gridContentViewTableName(band);
 
   if (gridDto.command?.commandEnum === GridCommandEnum.Save) {
-    const fieldNames = new Set(columnNames.flatMap((columnName) => Array.from({ length: rowCount }, (_, formRowIndex) => fieldName(formRowIndex, columnName) ?? []).flat()));
-    // Only the form's FieldNames are saved, each a dynamic column (DynamicDto.values).
-    const columns = [...fieldNames].map((name) => gridDynamicDataColumn(name));
     await dynamicUpdate(request, await gridDataSaveUpdate<DynamicDto>(request, 'DynamicDto', gridDto, columns));
     // New repetitions are inserted with tableName (none if undefined); the master values (detail's newValues) win over a modify of the same field, so the row is shown by the detail grid.
     const inserts = gridDataSaveInsert<DynamicDto>(gridDto, columns, () => (tableName !== undefined ? { tableName } : {}));
@@ -294,27 +286,21 @@ async function gridContentFormLoad(request: Request, gridDto: GridDto, band: Con
   // Filter-Sort-Page: no columns, so no filter or sort. Its selectedRowIndex (the first row of the page if none is selected) is the rowIndex of a form repetition.
   const { rows: pageDynamics, state: fspState } = gridFsp(dynamics, [], gridDto.state);
 
-  // No columnName on the header cells: clicking them doesn't sort and they have no filter button.
-  const headerRow: GridRowDto = { cells: columnNames.map((columnName) => gridHeaderCell(undefined, undefined, columnName)) };
-  // One form repetition: each form row renders as two rows, its FieldNames ("Cell" if missing), then their values; all its cells get rowIndex
-  // (so the whole repetition is selected together).
-  const repetitionRows = (dynamic: DynamicDto | undefined, rowIndex: number): GridRowDto[] => Array.from({ length: rowCount }, (_, formRowIndex) => [
-    { cells: columnNames.map((columnName): GridCellDto => ({ cellEnum: GridCellEnum.Label, text: fieldName(formRowIndex, columnName) ?? 'Cell', rowIndex, columnName, ...(dynamic === undefined && { isNew: true }) })) },
-    { cells: columnNames.map((columnName) => valueCell(dynamic, formRowIndex, columnName, rowIndex)) },
-  ]).flat();
-  // The form is repeated for each dynamic row of the page (rowIndex its index on the page); New appends one empty repetition with rowIndex after them.
-  const rows: GridRowDto[] = [
-    ...pageDynamics.flatMap((dynamic, rowIndex) => repetitionRows(dynamic, rowIndex)),
-    ...(gridDto.command?.commandEnum === GridCommandEnum.New ? repetitionRows(undefined, pageDynamics.length) : []),
-  ];
-
-  // rowKey is the _id (ObjectId hex) of the form repetition's dynamic row, its rowIndex being the index into rowKeys.
-  const rowKeys: string[] = pageDynamics.map((dynamic) => dynamic._id?.toHexString() ?? '');
-
-  // Command (e.g. New or Save of the navigator) is transient: not sent back, so it isn't re-processed on a later request. context (the band name) is kept.
-  const isForm = columnNames.length > 0 && rowCount > 0;
-  return {
-    tables: gridTables([], isForm ? [headerRow, ...rows] : [], [gridNavigatorRow()]),
-    state: { ...fspState, selectedRowIndex: isForm ? fspState.selectedRowIndex : undefined, rowKeys, context: gridDto.state?.context },
+  const config: GridConfigDto = {
+    title: gridContentViewTitle(band) ?? '',
+    layoutEnum: GridLayoutEnum.Form,
+    formRows,
+    formHeaders: isForm ? columnNames : undefined,
+    isDeleteHide: true,
+    isToolbarHide: true,
   };
+  // Of the incoming state only context (the band name) is kept, and no command (e.g. New or Save of the navigator), so it isn't re-processed on a later request.
+  const state = { ...fspState, selectedRowIndex: isForm ? fspState.selectedRowIndex : undefined };
+  const result = gridRender({ state: { context: gridDto.state?.context } }, pageDynamics, columns, state, new Set(), config);
+
+  if (gridDto.command?.commandEnum === GridCommandEnum.New) {
+    gridDataNew(result, columns, detail?.newValues, formRows);
+  }
+
+  return result;
 }
