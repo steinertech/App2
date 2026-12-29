@@ -1,7 +1,7 @@
-import { GridCellDto, GridCellEnum, GridCommandEnum, GridControlDto, GridControlEnum, GridDto, GridLayoutEnum, GridPlaneDto, GridRowDto, GridSortDto, GridStateDto } from '../../dto/shared/grid-dto.js';
+import { GridCellDto, GridCellEnum, GridCommandEnum, GridControlDto, GridControlEnum, GridDto, GridLayoutEnum, GridPatchEnum, GridPlaneDto, GridRowDto, GridSortDto, GridStateDto } from '../../dto/shared/grid-dto.js';
 import { GridConfigColumnDto, GridConfigDto } from '../../dto/grid-config-dto.js';
 import { DbDto } from '../../dto/db/db-dto.js';
-import { gridNavigatorRow, gridCellEditable, gridCellText, gridFindRow, gridFspCompare, gridHeaderCell, gridRowValue, gridTables } from './util-grid.js';
+import { GRID_LOAD_TIME_PLACEHOLDER, gridNavigatorRow, gridCellEditable, gridCellText, gridFindRow, gridFspCompare, gridHeaderCell, gridRowValue, gridTables } from './util-grid.js';
 import { titleCase } from './util-main.js';
 
 // Render of a data grid (e.g. the generic one, gridDataLoad of util-grid-data.ts): turns the already loaded, filtered and paged rows (documents or any other DTO) into the GridDto tables.
@@ -319,27 +319,28 @@ function gridRowKey(dto: object, config: GridConfigDto): string {
   return rowKey;
 }
 
-/** Local time of date with milliseconds, e.g. "22:06:45.001" (render time in the grid title). */
-function gridRenderTime(date: Date): string {
+/** Local time of date with milliseconds, e.g. "22:06:45.001" (load time in GridDto.titleDebug). */
+function gridLoadTime(date: Date): string {
   return `${date.toTimeString().slice(0, 8)}.${String(date.getMilliseconds()).padStart(3, '0')}`;
 }
 
-/** Placeholder of the render time in GridDto.title, replaced by gridRenderTimeSet once the whole response is rendered. */
-const GRID_RENDER_TIME_PLACEHOLDER = '{renderTime}';
-
-/** Returns gridPlaneDto with the current time as render time in all grid titles, incl. nested planes and patches, so all grids of a response show the same time. */
-export function gridRenderTimeSet(gridPlaneDto: GridPlaneDto): GridPlaneDto {
-  const renderTime = gridRenderTime(new Date());
-  const planeSet = (plane: GridPlaneDto): GridPlaneDto => ({ ...plane, ...(plane.grids && { grids: plane.grids.map(gridSet) }) });
-  const gridSet = (grid: GridDto): GridDto => ({
+/**
+ * Returns gridPlaneDto with the current time and label (e.g. "Time 22:06:45.001 Load") in GridDto.titleDebug of all grids, incl. nested planes and patches, so all grids of a response show the same time.
+ * A patched grid also shows the GridPatchEnum name of its patch, e.g. "Time 22:06:45.001 Patch Control".
+ */
+export function gridLoadTimeSet(gridPlaneDto: GridPlaneDto, label: 'Load' | 'Patch'): GridPlaneDto {
+  const loadTime = `Time ${gridLoadTime(new Date())} ${label}`;
+  // patchEnum: the patch that carries the grid (Grid, Lookup), otherwise the grid's own first patch (Control).
+  const planeSet = (plane: GridPlaneDto, patchEnum?: GridPatchEnum): GridPlaneDto => ({ ...plane, ...(plane.grids && { grids: plane.grids.map((grid) => gridSet(grid, patchEnum ?? grid.patches?.[0]?.patchEnum)) }) });
+  const gridSet = (grid: GridDto, patchEnum?: GridPatchEnum): GridDto => ({
     ...grid,
-    ...(grid.title !== undefined && { title: grid.title.replace(GRID_RENDER_TIME_PLACEHOLDER, renderTime) }),
-    ...(grid.planes && { planes: grid.planes.map((plane) => plane && planeSet(plane)) }),
+    ...(grid.titleDebug !== undefined && { titleDebug: grid.titleDebug.replace(GRID_LOAD_TIME_PLACEHOLDER, patchEnum !== undefined ? `${loadTime} ${GridPatchEnum[patchEnum]}` : loadTime) }),
+    ...(grid.planes && { planes: grid.planes.map((plane) => plane && planeSet(plane, patchEnum)) }),
     ...(grid.patches && {
       patches: grid.patches.map((patch) => ({
         ...patch,
-        ...(patch.grid && { grid: gridSet(patch.grid) }),
-        ...(patch.lookup && { lookup: gridSet(patch.lookup) }),
+        ...(patch.grid && { grid: gridSet(patch.grid, patch.patchEnum) }),
+        ...(patch.lookup && { lookup: gridSet(patch.lookup, patch.patchEnum) }),
       })),
     }),
   });
@@ -363,7 +364,8 @@ function gridRenderResult<T extends object>(
   const selectedMultis = rowKeys.map((rowKey) => selectedMultiRowKeys.has(rowKey));
   return {
     ...gridDto,
-    title: `${config.title} (Render ${GRID_RENDER_TIME_PLACEHOLDER})`,
+    title: config.title,
+    titleDebug: GRID_LOAD_TIME_PLACEHOLDER,
     tables: gridTables(
       config.isToolbarHide ? [] : [gridRenderToolbarRow(config, selectedMultis, layoutEnum)],
       dataRows,

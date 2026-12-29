@@ -129,7 +129,7 @@ async function gridContentViewDetail(
 /**
  * Builds a content view grid from band: a Table as the Data grid of the "dynamic" plane with the rows of its TableName and a Column Chooser (without the columns hidden by
  * DesignBandColumnDto.isVisible), only its distinct rows (read only, no New) if its IsDistinct property is "true", a Form by gridContentFormLoad, both titled by
- * gridContentViewTitle, with only the rows of detail and its values on inserted rows (see gridContentViewDetail; all rows if undefined) and, if isMaster (band is the
+ * gridContentViewTitle (without titleDebug), with only the rows of detail and its values on inserted rows (see gridContentViewDetail; all rows if undefined) and, if isMaster (band is the
  * master band of a Design Master Detail), with setting isSelectPatch; otherwise (or band not found) an empty grid.
  */
 async function gridContentViewLoad(
@@ -141,10 +141,10 @@ async function gridContentViewLoad(
     const isDistinct = gridContentViewIsDistinct(band);
     const grid = await gridDynamicDataLoad(request, gridDto, gridContentViewTableName(band), detail?.rowFilter, detail?.newValues, true, band.hiddenColumnNames, isDistinct);
     // Distinct rows are read only, so no New either.
-    return { ...grid, title: gridContentViewTitle(band), setting: isDistinct ? { ...setting, isNewHide: true } : setting };
+    return { ...grid, title: gridContentViewTitle(band), titleDebug: undefined, setting: isDistinct ? { ...setting, isNewHide: true } : setting };
   }
   if (band?.bandEnum === ContentBandEnum.Form) {
-    return { ...await gridContentFormLoad(request, gridDto, band, detail), title: gridContentViewTitle(band), setting };
+    return { ...await gridContentFormLoad(request, gridDto, band, detail), title: gridContentViewTitle(band), titleDebug: undefined, setting };
   }
   // context is kept, so the grid is still built from its band on a later request.
   return { state: { context: gridDto.state?.context } };

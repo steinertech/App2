@@ -50,10 +50,11 @@ export function resolveGrid(rootGrids: GridDto[] | undefined, path: number[]): G
   return resolveGrid(grid?.planes?.[planesIndex]?.grids,[nestedGridIndex, ...rest]);
 }
 
-/** Rebuilds a GridDto for sending to the server: strips tables, setting and patches (the server always recomputes them; title is kept and sent back) and, recursively, applies any override addressed at this node or one nested under it. */
+/** Rebuilds a GridDto for sending to the server: strips titleDebug, tables, setting and patches (the server always recomputes them; title is kept and sent back) and, recursively, applies any override addressed at this node or one nested under it. */
 function buildOutgoingGrid(existingGrid: GridDto, path: number[], entries: GridOverrideEntry[]): GridDto {
   const entry = entries.find((candidate) => samePath(candidate.path, path));
   const grid: GridDto = { ...existingGrid, ...entry?.override };
+  delete grid.titleDebug;
   delete grid.tables;
   delete grid.setting;
   delete grid.patches;
@@ -73,10 +74,13 @@ function buildOutgoingGrid(existingGrid: GridDto, path: number[], entries: GridO
 }
 
 /**
- * Applies responseGrid.patches to grid, then recurses into planes (the response mirrors the request's structure):
+ * Applies responseGrid.titleDebug (if set, e.g. the patch time) and responseGrid.patches to grid, then recurses into planes (the response mirrors the request's structure):
  * GridPatchEnum.Control copies isDisabled onto each GridControlDto whose name matches; GridPatchEnum.Lookup sets GridPatchDto.lookup as the only grid of grid.planes[0] (with GridPatchDto.planeName).
  */
 function applyPatches(grid: GridDto, responseGrid: GridDto): void {
+  if (responseGrid.titleDebug !== undefined) {
+    grid.titleDebug = responseGrid.titleDebug;
+  }
   for (const patch of responseGrid.patches ?? []) {
     if (patch.patchEnum === GridPatchEnum.Lookup) {
       const planes = [...(grid.planes ?? [])];

@@ -2,6 +2,9 @@ import { GRID_PAGE_ROW_COUNT_DEFAULT, GRID_PAGE_ROW_COUNT_MAX, GRID_TABLE_INDEX_
 import { titleCase } from './util-main.js';
 import { GridConfigColumnDto, GridConfigTypeEnum } from '../../dto/grid-config-dto.js';
 
+/** Placeholder of the load or patch time (with its label) in GridDto.titleDebug, replaced by gridLoadTimeSet once the whole response is rendered. */
+export const GRID_LOAD_TIME_PLACEHOLDER = '{loadTime}';
+
 /** Returns GridDto.tables: tables[0] toolbarRows, tables[1] dataRows, tables[2] navigatorRows and, if given, tables[3] footerRows (e.g. a dialog's Ok and Cancel buttons). */
 export function gridTables(toolbarRows: GridRowDto[], dataRows: GridRowDto[], navigatorRows: GridRowDto[] = [], footerRows?: GridRowDto[]): GridTableDto[] {
   const result: GridTableDto[] = [];
@@ -283,5 +286,9 @@ export function gridSelectedMultiRowKeys(gridDto: GridDto): string[] {
 
 /** Enables the DeleteMulti button if one or more rows are selected. */
 export async function gridPatchDeleteMulti(request: Request, gridDto: GridDto): Promise<GridDto> {
-  return { patches: [{ patchEnum: GridPatchEnum.Control, name: 'DeleteMulti', isDisabled: !gridIsAnySelectedMulti(gridDto) } satisfies GridPatchDto] };
+  return {
+    // Shows the patch time on the loaded grid.
+    titleDebug: GRID_LOAD_TIME_PLACEHOLDER,
+    patches: [{ patchEnum: GridPatchEnum.Control, name: 'DeleteMulti', isDisabled: !gridIsAnySelectedMulti(gridDto) } satisfies GridPatchDto],
+  };
 }

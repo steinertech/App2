@@ -1,7 +1,7 @@
 import type { GridPlaneDto } from '../../dto/shared/grid-dto.js';
 import { CONTENT_VIEW_PLANE_NAME } from '../../dto/shared/content-dto.js';
 import { gridCommandSort, gridCommandSortStack } from '../core/util-grid.js';
-import { gridRenderTimeSet } from '../core/util-grid-render.js';
+import { gridLoadTimeSet } from '../core/util-grid-render.js';
 import { planeProjectLoad, planeProjectPatch } from '../../plane/plane-project.js';
 import { planeDebugLoad, planeDebugPatch } from '../../plane/plane-debug.js';
 import { planeDebug2Load, planeDebug2Patch } from '../../plane/plane-debug2.js';
@@ -48,7 +48,7 @@ export async function gridLoadApi(request: Request, gridPlaneDto: GridPlaneDto):
 
   gridPlaneCommandSort(gridPlaneDto);
 
-  return gridRenderTimeSet({ grids: (await loader(request, gridPlaneDto)).grids });
+  return gridLoadTimeSet({ grids: (await loader(request, gridPlaneDto)).grids }, 'Load');
 }
 
 /** Returns the plane's patches: GridPlaneDto.grids[i] carries GridDto.patches for the incoming grids[i]. */
@@ -75,5 +75,5 @@ export async function gridPatchApi(request: Request, gridPlaneDto: GridPlaneDto)
 
   gridPlaneCommandSort(gridPlaneDto);
 
-  return gridRenderTimeSet({ grids: (await patcher(request, gridPlaneDto)).grids });
+  return gridLoadTimeSet({ grids: (await patcher(request, gridPlaneDto)).grids }, 'Patch');
 }

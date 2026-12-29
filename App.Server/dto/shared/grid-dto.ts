@@ -253,6 +253,8 @@ export interface GridSettingDto {
 export interface GridDto {
   /** Heading shown above the grid. Unlike setting, it is sent back to the server with every request. */
   title?: string;
+  /** Debug text (e.g. the load or patch time) shown below title in small caps (nothing if undefined). Not sent back to the server (stripped by App.Web). */
+  titleDebug?: string;
   /** Rendered as one html table each, in this order (see GRID_TABLE_INDEX_TOOLBAR, _DATA, _NAVIGATOR and _FOOTER): tables[0] toolbar rows, tables[1] data rows (header and find rows (in the stack layout instead the stackbar, GridCellEnum.HeaderStack and SearchStack) and data rows; or a dialog's content), tables[2] GridControlEnum.Navigator rows, optional tables[3] footer rows (e.g. a dialog's Ok and Cancel buttons). */
   tables?: GridTableDto[];
   state?: GridStateDto;
