@@ -346,7 +346,13 @@ function GridContent({ path }: GridProps) {
 
   const grid = resolveGrid(gridPlaneDto.grids, path);
   const gridTables = grid?.tables ?? [];
-  const [modifies, setModifies] = useState<GridModifyDto[]>(grid?.modifies ?? []);
+  const [modifies, setModifies] = useState<GridModifyDto[]>([]);
+  // Every load renders the inputs from the server's texts again and may change the rowIndex of the rows: discard the unsaved modifies. A failed call (e.g. a rejected Save) doesn't change gridVersion and keeps them.
+  const [modifiesGridVersion, setModifiesGridVersion] = useState(gridVersion);
+  if (modifiesGridVersion !== gridVersion) {
+    setModifiesGridVersion(gridVersion);
+    setModifies([]);
+  }
   const [controlModifies, setControlModifies] = useState<GridControlModifyDto[]>(grid?.controlModifies ?? []);
   // Read from the store (not local state) so they follow server changes, e.g. cleared after DeleteMulti, or the first row selected by the server.
   const rowIndexSelected = grid?.state?.selectedRowIndex;
@@ -367,7 +373,7 @@ function GridContent({ path }: GridProps) {
   };
 
   const handleTextChange = (gridCell: GridCellDto, textModified: string) => {
-    // An existing row is identified by its rowKey, since its rowIndex changes (e.g. on sort) while modifies are kept; a new row has none.
+    // An existing row is identified by its rowKey, since the rows on the server may have changed since the load; a new row has none.
     const rowKey = gridCell.isNew !== true && gridCell.rowIndex !== undefined ? grid?.state?.rowKeys?.[gridCell.rowIndex] : undefined;
     setModifies((prev) => {
       const filtered = prev.filter(
@@ -564,20 +570,16 @@ function GridContent({ path }: GridProps) {
   };
 
   /**
-   * GridSettingDto.isReloadPatch: reloads only this grid via /api/grid-patch; otherwise the whole plane. If it succeeded, the inputs show the server's texts again,
-   * so the unsaved modifies are discarded (e.g. those of a rejected Save).
+   * GridSettingDto.isReloadPatch: reloads only this grid via /api/grid-patch; otherwise the whole plane. Like every load it discards the unsaved modifies (see modifiesGridVersion).
    */
   const handleReloadClick = async () => {
     if (grid?.setting?.isReloadPatch === true) {
       if ((await sendPatch(path, { command: { commandEnum: GridCommandEnum.Reload }, controlModifies })) !== undefined) {
         setControlModifies([]);
-        setModifies([]);
       }
       return;
     }
-    if (await sendGridCommand({ command: { commandEnum: GridCommandEnum.Reload } })) {
-      setModifies([]);
-    }
+    await sendGridCommand({ command: { commandEnum: GridCommandEnum.Reload } });
   };
 
   /**
@@ -623,10 +625,8 @@ function GridContent({ path }: GridProps) {
   };
 
   const handleSaveClick = async () => {
-    if (await sendGridCommand({ command: { commandEnum: GridCommandEnum.Save }, modifies })) {
-      // Saved: clear modifies so the next Save doesn't send (and e.g. insert) them again. A rejected Save keeps them, like the inputs keep their text.
-      setModifies([]);
-    }
+    // If saved, the load clears modifies, so the next Save doesn't send (and e.g. insert) them again. A rejected Save keeps them, like the inputs keep their text.
+    await sendGridCommand({ command: { commandEnum: GridCommandEnum.Save }, modifies });
   };
 
   const handleNewClick = async () => {
