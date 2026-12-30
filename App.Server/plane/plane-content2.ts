@@ -3,7 +3,9 @@ import { GridConfigDto, GridConfigTypeEnum } from '../dto/grid-config-dto.js';
 import { DynamicDto } from '../dto/db/dynamic-dto.js';
 import { Design2BandEnum, Design2Dto } from '../dto/db/design2-dto.js';
 import { design2Load, design2LoadByIds } from '../util/db/util-design2.js';
-import { gridFspCompare } from '../util/core/util-grid.js';
+import { design2MasterDetailIsEffective, design2MasterDetailLoad } from '../util/db/util-design2-master-detail.js';
+import { dynamicIsColumnName, dynamicLoadByIds } from '../util/db/util-dynamic.js';
+import { gridCellText, gridFspCompare, gridRowValue } from '../util/core/util-grid.js';
 import { gridRender } from '../util/core/util-grid-render.js';
 import { gridDynamicDataColumnChooserLoad, gridDynamicDataFilterMultiLoad, gridDynamicDataLoad } from './plane-dynamic.js';
 
@@ -46,54 +48,190 @@ function design2Title(design2Dto: Design2Dto): string | undefined {
   return titles[design2Dto.bandEnum ?? Design2BandEnum.None] || design2TableName(design2Dto) || design2Dto.bandName;
 }
 
+/** An effective Design2 Master Detail (design2MasterDetailIsEffective) between two grids of the plane, by grid index. */
+interface Content2MasterDetail {
+  masterIndex: number;
+  fieldNameMaster: string;
+  detailIndex: number;
+  fieldNameDetail: string;
+}
+
 /**
- * Loads the "content2" plane: one Data grid of the "dynamic" plane per Design2Dto row of the project (any bandEnum), ordered by sort (rows without sort last), with the
- * DynamicDto rows of its table (design2TableName) and titled by design2Title. A row without table name loads no data and shows only its title. An incoming grid is matched to its row by GridStateDto.context, not by its index.
+ * Returns the effective Design2 Master Details of the project between the grids of design2Dtos (the row of each grid, undefined if not found). One whose master or detail band
+ * is missing or loads no data (no design2TableName), or that is its own master, is ignored.
+ */
+async function content2MasterDetailsLoad(request: Request, design2Dtos: (Design2Dto | undefined)[]): Promise<Content2MasterDetail[]> {
+  const bandIndex = (bandName: string | undefined): number =>
+    design2Dtos.findIndex((design2Dto) => design2Dto !== undefined && (design2Dto.bandName ?? '') === (bandName ?? '') && design2TableName(design2Dto) !== undefined);
+  return (await design2MasterDetailLoad(request))
+    .filter(design2MasterDetailIsEffective)
+    .map((masterDetail): Content2MasterDetail => ({
+      masterIndex: bandIndex(masterDetail.bandNameMaster),
+      fieldNameMaster: masterDetail.fieldNameMaster ?? '',
+      detailIndex: bandIndex(masterDetail.bandNameDetail),
+      fieldNameDetail: masterDetail.fieldNameDetail ?? '',
+    }))
+    .filter(({ masterIndex, detailIndex }) => masterIndex !== -1 && detailIndex !== -1 && masterIndex !== detailIndex);
+}
+
+/**
+ * Returns the order (grid indexes) to build gridCount grids in: firstIndex (if not -1), then every master grid before its detail grids, so they read its reloaded selection;
+ * otherwise in band order (also the fallback for a cycle, rejected on Save but e.g. left by a band rename).
+ */
+function content2BuildOrder(gridCount: number, masterDetails: Content2MasterDetail[], firstIndex: number): number[] {
+  const result: number[] = firstIndex !== -1 ? [firstIndex] : [];
+  while (result.length < gridCount) {
+    const remaining = [...Array(gridCount).keys()].filter((gridIndex) => !result.includes(gridIndex));
+    result.push(remaining.find((gridIndex) => masterDetails.every(({ masterIndex, detailIndex }) => detailIndex !== gridIndex || result.includes(masterIndex))) ?? remaining[0]);
+  }
+  return result;
+}
+
+/** The master values of a detail grid (see content2DetailLoad). */
+interface Content2Detail {
+  /** Only the DynamicDto rows the detail grid shows. */
+  rowFilter: (dynamic: DynamicDto) => boolean;
+  /** fieldNameDetail → master value, set on every row inserted by the detail grid (New); without the fields whose master grid has no row selected or that can't be written (dynamicIsColumnName). */
+  newValues: Record<string, string>;
+}
+
+/**
+ * Returns the master values of the grid gridIndex of gridDtos: for each of masterDetails it is the detail of, the fieldNameMaster value of the master grid's selected row, loaded by id.
+ * The grid shows only the rows whose fieldNameDetail equals it (no rows if a master grid has no row selected) and sets it on its inserted rows. undefined (all rows) if it is no detail grid.
+ */
+async function content2DetailLoad(request: Request, masterDetails: Content2MasterDetail[], gridIndex: number, gridDtos: GridDto[]): Promise<Content2Detail | undefined> {
+  // fieldNameDetail and its master value, undefined if the master grid has no row selected.
+  const detailValues: [string, string | undefined][] = [];
+  for (const { masterIndex, fieldNameMaster, fieldNameDetail } of masterDetails.filter(({ detailIndex }) => detailIndex === gridIndex)) {
+    const state = gridDtos[masterIndex].state;
+    const rowKey = state?.selectedRowIndex !== undefined ? state.rowKeys?.[state.selectedRowIndex] : undefined;
+    const [masterDynamic] = rowKey ? await dynamicLoadByIds(request, [rowKey]) : [];
+    detailValues.push([fieldNameDetail, masterDynamic !== undefined ? gridCellText(gridRowValue(masterDynamic, { columnName: fieldNameMaster }), {}) : undefined]);
+  }
+  if (detailValues.length === 0) {
+    return undefined;
+  }
+  return {
+    rowFilter: (dynamic) => detailValues.every(([fieldNameDetail, value]) => value !== undefined && gridCellText(gridRowValue(dynamic, { columnName: fieldNameDetail }), {}) === value),
+    newValues: Object.fromEntries(detailValues.filter((detailValue): detailValue is [string, string] => detailValue[1] !== undefined && dynamicIsColumnName(detailValue[0]))),
+  };
+}
+
+/**
+ * Builds the grid gridIndex of gridDtos from its row design2Dto: the Data grid of the "dynamic" plane with the DynamicDto rows of its table (design2TableName), as a detail grid only
+ * those of its master values (content2DetailLoad), as a master grid with isSelectPatch; without table name no data. Titled by design2Title.
+ */
+async function gridContent2Load(request: Request, design2Dto: Design2Dto, masterDetails: Content2MasterDetail[], gridIndex: number, gridDtos: GridDto[]): Promise<GridDto> {
+  const gridDto = gridDtos[gridIndex];
+  const title = design2Title(design2Dto);
+  const tableName = design2TableName(design2Dto);
+  if (tableName === undefined) {
+    // No data: only the context is kept, not e.g. an open lookup or unsaved modifies from before the Design2Dto row changed.
+    return { ...gridRender({ state: { context: gridDto.state?.context } }, [], [], {}, new Set(), CONTENT2_NO_DATA_CONFIG), title };
+  }
+  const detail = await content2DetailLoad(request, masterDetails, gridIndex, gridDtos);
+  const isColumnChooser = design2Dto.bandEnum === Design2BandEnum.Table;
+  const grid = await gridDynamicDataLoad(request, gridDto, tableName, detail?.rowFilter, detail?.newValues, isColumnChooser, design2HiddenColumnNames(design2Dto));
+  const isMaster = masterDetails.some(({ masterIndex }) => masterIndex === gridIndex);
+  return { ...grid, title, setting: isMaster ? { ...grid.setting, isSelectPatch: true } : grid.setting };
+}
+
+/**
+ * Loads the "content2" plane: one grid (gridContent2Load) per Design2Dto row of the project (any bandEnum), ordered by sort (rows without sort last).
+ * An incoming grid is matched to its row by GridStateDto.context, not by its index.
  */
 export async function planeContent2Load(request: Request, gridPlaneDto: GridPlaneDto): Promise<GridPlaneDto> {
   const design2Dtos = (await design2Load(request)).sort((a, b) => gridFspCompare(a.sort, b.sort, GridConfigTypeEnum.Number, 1));
-  const items = design2Dtos.map((design2Dto) => {
+  const gridDtos = design2Dtos.map((design2Dto): GridDto => {
     const id = design2Dto._id?.toHexString();
-    const gridDto: GridDto = gridPlaneDto.grids?.find((gridDto) => gridContent2Design2Id(gridDto) === id) ?? { state: { context: { [CONTENT2_CONTEXT_DESIGN2_ID]: id } } };
-    return { design2Dto, gridDto };
+    return gridPlaneDto.grids?.find((gridDto) => gridContent2Design2Id(gridDto) === id) ?? { state: { context: { [CONTENT2_CONTEXT_DESIGN2_ID]: id } } };
   });
+  const masterDetails = await content2MasterDetailsLoad(request, design2Dtos);
 
-  // The grid with a command first: its Save can change the rows of the other grids.
-  const buildOrder = [...items.keys()].sort((a, b) => Number(items[b].gridDto.command !== undefined) - Number(items[a].gridDto.command !== undefined));
-  const grids: GridDto[] = [];
-  for (const gridIndex of buildOrder) {
-    const { design2Dto, gridDto } = items[gridIndex];
-    // No data: only the context is kept, not e.g. an open lookup or unsaved modifies from before the Design2Dto row changed.
-    const tableName = design2TableName(design2Dto);
-    const grid = tableName !== undefined
-      ? await gridDynamicDataLoad(request, gridDto, tableName, undefined, undefined, design2Dto.bandEnum === Design2BandEnum.Table, design2HiddenColumnNames(design2Dto))
-      : gridRender({ state: { context: gridDto.state?.context } }, [], [], {}, new Set(), CONTENT2_NO_DATA_CONFIG);
-    grids[gridIndex] = { ...grid, title: design2Title(design2Dto) };
+  // The grid with a command first: its Save can change the rows of the other grids. As a detail grid it reads the master selection sent by App.Web, which its rows were shown for.
+  const commandIndex = gridDtos.findIndex((gridDto) => gridDto.command !== undefined);
+  // Each built grid replaces the incoming one, so its detail grids read its reloaded selection.
+  for (const gridIndex of content2BuildOrder(gridDtos.length, masterDetails, commandIndex)) {
+    gridDtos[gridIndex] = await gridContent2Load(request, design2Dtos[gridIndex], masterDetails, gridIndex, gridDtos);
+  }
+  return { ...gridPlaneDto, grids: gridDtos };
+}
+
+/**
+ * Patches the "content2" plane's Data grids: GridCommandEnum.FilterMulti opens the Filter Multi lookup (distinct texts of its column, for a detail grid only of the rows it shows),
+ * for a Table row GridCommandEnum.ColumnChooser the Column Chooser lookup of the grid that sent it, and GridCommandEnum.Select of a master grid (isSelectPatch) replaces its detail
+ * grids (gridContent2SelectPatch).
+ */
+export async function planeContent2Patch(request: Request, gridPlaneDto: GridPlaneDto): Promise<GridPlaneDto> {
+  const gridDtos = gridPlaneDto.grids ?? [];
+  const grids = gridDtos.map((): GridDto => ({}));
+  const gridIndex = gridDtos.findIndex((gridDto) => gridDto.command !== undefined);
+  const commandEnum = gridDtos[gridIndex]?.command?.commandEnum;
+  if (commandEnum !== GridCommandEnum.FilterMulti && commandEnum !== GridCommandEnum.ColumnChooser && commandEnum !== GridCommandEnum.Select) {
+    return { ...gridPlaneDto, grids };
+  }
+  // The row of each grid, undefined if deleted meanwhile.
+  const design2DtosLoaded = await design2LoadByIds(request, gridDtos.map(gridContent2Design2Id).filter((id) => id !== undefined));
+  const design2Dtos = gridDtos.map((gridDto) => design2DtosLoaded.find((design2Dto) => design2Dto._id?.toHexString() === gridContent2Design2Id(gridDto)));
+  const design2Dto = design2Dtos[gridIndex];
+  const tableName = design2Dto !== undefined ? design2TableName(design2Dto) : undefined;
+  if (design2Dto === undefined || tableName === undefined || (commandEnum === GridCommandEnum.ColumnChooser && design2Dto.bandEnum !== Design2BandEnum.Table)) {
+    return { ...gridPlaneDto, grids };
+  }
+  const gridDto = gridDtos[gridIndex];
+  const hiddenColumnNames = design2HiddenColumnNames(design2Dto);
+  if (commandEnum === GridCommandEnum.ColumnChooser) {
+    grids[gridIndex] = gridContent2LookupPatch(await gridDynamicDataColumnChooserLoad(request, gridDto, tableName, hiddenColumnNames));
+    return { ...gridPlaneDto, grids };
+  }
+  const masterDetails = await content2MasterDetailsLoad(request, design2Dtos);
+  if (commandEnum === GridCommandEnum.FilterMulti) {
+    const detail = await content2DetailLoad(request, masterDetails, gridIndex, gridDtos);
+    grids[gridIndex] = gridContent2LookupPatch(await gridDynamicDataFilterMultiLoad(request, gridDto, tableName, detail?.rowFilter, hiddenColumnNames));
+    return { ...gridPlaneDto, grids };
+  }
+  for (const [detailIndex, grid] of await gridContent2SelectPatch(request, design2Dtos, masterDetails, gridIndex, gridDtos)) {
+    grids[detailIndex] = { patches: [{ patchEnum: GridPatchEnum.Grid, grid } satisfies GridPatchDto] };
   }
   return { ...gridPlaneDto, grids };
 }
 
+/** Returns the patch opening lookupPlane. */
+function gridContent2LookupPatch(lookupPlane: GridPlaneDto | undefined): GridDto {
+  return { patches: [{ patchEnum: GridPatchEnum.Lookup, planeName: lookupPlane?.planeName, lookup: lookupPlane?.grids?.[0] } satisfies GridPatchDto] };
+}
+
 /**
- * Patches the "content2" plane's Data grids: GridCommandEnum.FilterMulti opens the Filter Multi lookup (distinct texts of its column) and, for a Table row,
- * GridCommandEnum.ColumnChooser the Column Chooser lookup of the grid that sent it.
+ * Returns the detail grids (by grid index) of the master grid selectIndex, whose selected row changed, rebuilt with its new selection, and recursively the detail grids of these.
+ * Each starts on the first page with no selection, sort or filter (gridFsp then selects its first row).
  */
-export async function planeContent2Patch(request: Request, gridPlaneDto: GridPlaneDto): Promise<GridPlaneDto> {
-  const grids: GridDto[] = [];
-  for (const gridDto of gridPlaneDto.grids ?? []) {
-    const id = gridContent2Design2Id(gridDto);
-    const commandEnum = gridDto.command?.commandEnum;
-    const isColumnChooser = commandEnum === GridCommandEnum.ColumnChooser;
-    const [design2Dto] = (commandEnum === GridCommandEnum.FilterMulti || isColumnChooser) && id !== undefined ? await design2LoadByIds(request, [id]) : [];
-    const tableName = design2Dto && design2TableName(design2Dto);
-    if (tableName === undefined || (isColumnChooser && design2Dto.bandEnum !== Design2BandEnum.Table)) {
-      grids.push({});
+async function gridContent2SelectPatch(
+  request: Request, design2Dtos: (Design2Dto | undefined)[], masterDetails: Content2MasterDetail[], selectIndex: number, gridDtos: GridDto[],
+): Promise<Map<number, GridDto>> {
+  // A Set iterates also the indexes added meanwhile, each once (also for a cycle).
+  const gridIndexes = new Set([selectIndex]);
+  for (const gridIndex of gridIndexes) {
+    masterDetails.filter(({ masterIndex }) => masterIndex === gridIndex).forEach(({ detailIndex }) => gridIndexes.add(detailIndex));
+  }
+  const gridDtosCurrent = [...gridDtos];
+  const result = new Map<number, GridDto>();
+  for (const gridIndex of content2BuildOrder(gridDtos.length, masterDetails, selectIndex)) {
+    const design2Dto = design2Dtos[gridIndex];
+    // The selected grid itself keeps its rows.
+    if (gridIndex === selectIndex || !gridIndexes.has(gridIndex) || design2Dto === undefined) {
       continue;
     }
-    const hiddenColumnNames = design2HiddenColumnNames(design2Dto);
-    const lookupPlane = isColumnChooser
-      ? await gridDynamicDataColumnChooserLoad(request, gridDto, tableName, hiddenColumnNames)
-      : await gridDynamicDataFilterMultiLoad(request, gridDto, tableName, undefined, hiddenColumnNames);
-    grids.push({ patches: [{ patchEnum: GridPatchEnum.Lookup, planeName: lookupPlane?.planeName, lookup: lookupPlane?.grids?.[0] } satisfies GridPatchDto] });
+    // Other rows are shown: drop also the pending command, unsaved modifies and an open lookup.
+    const gridDto = gridDtosCurrent[gridIndex];
+    gridDtosCurrent[gridIndex] = {
+      ...gridDto,
+      command: undefined,
+      modifies: undefined,
+      planes: undefined,
+      state: { ...gridDto.state, selectedRowIndex: undefined, selectedColumnName: undefined, selectedMultis: undefined, pageIndex: 0, sort: undefined, sortStack: undefined, filters: undefined, filterStacks: undefined, filterMultis: undefined },
+    };
+    gridDtosCurrent[gridIndex] = await gridContent2Load(request, design2Dto, masterDetails, gridIndex, gridDtosCurrent);
+    result.set(gridIndex, gridDtosCurrent[gridIndex]);
   }
-  return { ...gridPlaneDto, grids };
+  return result;
 }

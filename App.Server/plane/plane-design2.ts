@@ -7,7 +7,7 @@ import { gridFilterMultiLoad } from '../util/core/util-grid-lookup.js';
 import { gridDataLoad } from '../util/core/util-grid-data.js';
 import { gridRender } from '../util/core/util-grid-render.js';
 import { indexToColumnNameExcel } from '../util/core/util-main.js';
-import { designFormCount } from './plane-design.js';
+import { gridDesign2MasterDetailFilterMultiLoad, gridDesign2MasterDetailLoad } from './plane-design2-master-detail.js';
 
 /** The names of Design2BandEnum, e.g. "Header". */
 const DESIGN2_BAND_ENUM_NAMES = Object.keys(Design2BandEnum).filter((key) => isNaN(Number(key)));
@@ -102,13 +102,14 @@ const DESIGN2_FORM_CONFIG: GridConfigDto = {
 };
 
 /**
- * Loads the "design2" plane: the Design2 grid (GridPlaneDto.grids[0]), its detail Design2 Property grid (grids[1], the selected row, or the cell selected in grids[2])
- * and, if the selected row is a Design2BandEnum.Form, the Design2 Form grid (grids[2]) previewing it.
+ * Loads the "design2" plane: the Design2 grid (GridPlaneDto.grids[0]), its detail Design2 Property grid (grids[1], the selected row, or the cell selected in grids[3]),
+ * the Design2 Master Detail grid (grids[2], on which no other grid depends) and, if the selected row is a Design2BandEnum.Form, the Design2 Form grid (grids[3]) previewing it.
+ * The Design2 Form grid must stay the last one, since App.Web moves up the grids after a removed one.
  */
 export async function planeDesign2Load(request: Request, gridPlaneDto: GridPlaneDto): Promise<GridPlaneDto> {
   const gridDtoIn = gridPlaneDto.grids?.[0] ?? {};
   const propertyGridDtoIn = gridPlaneDto.grids?.[1] ?? {};
-  const formGridDtoIn = gridPlaneDto.grids?.[2] ?? {};
+  const formGridDtoIn = gridPlaneDto.grids?.[3] ?? {};
   const rowKeyIn = design2SelectedRowKey(gridDtoIn);
   // A command of the Design2 Property grid (e.g. Save) applies to the row (or form cell) it showed and runs first.
   const propertyGridDto = propertyGridDtoIn.command !== undefined ? await gridDesign2PropertyLoad(request, propertyGridDtoIn, rowKeyIn, formGridDtoIn) : undefined;
@@ -122,9 +123,15 @@ export async function planeDesign2Load(request: Request, gridPlaneDto: GridPlane
   const formGridDtoSelected = rowKey === rowKeyIn ? formGridDtoIn : {};
   // Built last: it reads the counts the Design2 Property grid may have saved.
   const formGridDto = await gridDesign2FormLoad(request, rowKey, formGridDtoSelected);
+  const masterDetailGridDto = await gridDesign2MasterDetailLoad(request, gridPlaneDto.grids?.[2] ?? {});
   return {
     ...gridPlaneDto,
-    grids: [gridDto, isPropertyLoaded ? propertyGridDto : await gridDesign2PropertyLoad(request, {}, rowKey, formGridDtoSelected), ...(formGridDto !== undefined ? [formGridDto] : [])],
+    grids: [
+      gridDto,
+      isPropertyLoaded ? propertyGridDto : await gridDesign2PropertyLoad(request, {}, rowKey, formGridDtoSelected),
+      masterDetailGridDto,
+      ...(formGridDto !== undefined ? [formGridDto] : []),
+    ],
   };
 }
 
@@ -147,13 +154,18 @@ async function gridDesign2Load(request: Request, gridDto: GridDto): Promise<Grid
   });
 }
 
-/** Returns the column names (A, B, C, ... by indexToColumnNameExcel) and the row count of the form of design2Dto, each count clamped by designFormCount; none if it is not a Design2BandEnum.Form. */
+/** Clamps a formRowCount or formColumnCount to 0..50 (not set or not a whole number is 0). */
+function design2FormCount(count: number | null | undefined): number {
+  return typeof count === 'number' && Number.isInteger(count) ? Math.min(Math.max(count, 0), 50) : 0;
+}
+
+/** Returns the column names (A, B, C, ... by indexToColumnNameExcel) and the row count of the form of design2Dto, each count clamped by design2FormCount; none if it is not a Design2BandEnum.Form. */
 function design2FormSize(design2Dto: Design2Dto | undefined): { columnNames: string[]; rowCount: number } {
   if (design2Dto?.bandEnum !== Design2BandEnum.Form) {
     return { columnNames: [], rowCount: 0 };
   }
-  const columnNames = Array.from({ length: designFormCount(design2Dto.formColumnCount?.toString()) }, (_, columnIndex) => indexToColumnNameExcel(columnIndex));
-  return { columnNames, rowCount: columnNames.length > 0 ? designFormCount(design2Dto.formRowCount?.toString()) : 0 };
+  const columnNames = Array.from({ length: design2FormCount(design2Dto.formColumnCount) }, (_, columnIndex) => indexToColumnNameExcel(columnIndex));
+  return { columnNames, rowCount: columnNames.length > 0 ? design2FormCount(design2Dto.formRowCount) : 0 };
 }
 
 /** Position of a cell of the Design2 Form grid. */
@@ -251,41 +263,50 @@ async function gridDesign2FormLoad(request: Request, rowKey: string | undefined,
 
 /**
  * Patches the "design2" plane's Design2 grid (GridPlaneDto.grids[0]): GridCommandEnum.Select (isSelectPatch, isSelectColumnPatch) replaces the Design2 Property grid (grids[1]) with the
- * newly selected row and adds, replaces or removes the Design2 Form grid (grids[2], only for a Form row; no cell selected), GridCommandEnum.FilterMulti opens the Filter Multi lookup (distinct texts of its column); any other command (SelectMulti) enables/disables
+ * newly selected row and adds, replaces or removes the Design2 Form grid (grids[3], only for a Form row; no cell selected), GridCommandEnum.FilterMulti opens the Filter Multi lookup (distinct texts of its column); any other command (SelectMulti) enables/disables
  * the DeleteMulti button. A reload or sort (gridCommandIsReload) of the Design2 Property grid (isReloadPatch) rebuilds only that grid.
  * GridCommandEnum.Select of a Design2 Form grid cell replaces the Design2 Property grid with the properties of that cell.
+ * The Design2 Master Detail grid (grids[2]) answers FilterMulti and SelectMulti like the Design2 grid.
  */
 export async function planeDesign2Patch(request: Request, gridPlaneDto: GridPlaneDto): Promise<GridPlaneDto> {
   const gridDto = gridPlaneDto.grids?.[0] ?? {};
   const propertyGridDto = gridPlaneDto.grids?.[1] ?? {};
-  const formGridDto = gridPlaneDto.grids?.[2] ?? {};
+  const masterDetailGridDto = gridPlaneDto.grids?.[2] ?? {};
+  const formGridDto = gridPlaneDto.grids?.[3] ?? {};
   if (gridCommandIsReload(propertyGridDto.command?.commandEnum)) {
     const grid = await gridDesign2PropertyLoad(request, propertyGridDto, design2SelectedRowKey(gridDto), formGridDto);
-    return { ...gridPlaneDto, grids: [{}, { patches: [{ patchEnum: GridPatchEnum.Grid, grid } satisfies GridPatchDto] }] };
+    return { ...gridPlaneDto, grids: [{}, { patches: [{ patchEnum: GridPatchEnum.Grid, grid } satisfies GridPatchDto] }, {}] };
   }
   if (formGridDto.command?.commandEnum === GridCommandEnum.Select) {
     // The Design2 Form grid keeps its selection (App.Web keeps the sent state), only the Design2 Property grid is replaced.
     const grid = await gridDesign2PropertyLoad(request, {}, design2SelectedRowKey(gridDto), formGridDto);
-    return { ...gridPlaneDto, grids: [{}, { patches: [{ patchEnum: GridPatchEnum.Grid, grid } satisfies GridPatchDto] }, {}] };
+    return { ...gridPlaneDto, grids: [{}, { patches: [{ patchEnum: GridPatchEnum.Grid, grid } satisfies GridPatchDto] }, {}, {}] };
   }
   if (gridDto.command?.commandEnum === GridCommandEnum.Select) {
     // The incoming state carries the selected row and the rowKeys of the loaded rows.
     const rowKey = design2SelectedRowKey(gridDto);
     // Only the column changed and no form cell is selected: the row's properties are already shown, so keep them (and their unsaved changes).
     if (rowKey !== undefined && propertyGridDto.state?.context?.[DESIGN2_CONTEXT_ROW_KEY] === rowKey && formGridDto.state?.selectedColumnName === undefined) {
-      return { ...gridPlaneDto, grids: [{}, {}] };
+      return { ...gridPlaneDto, grids: [{}, {}, {}] };
     }
     const grid = await gridDesign2PropertyLoad(request, {}, rowKey, {});
     // Undefined (not a Form row) removes the grid.
     const formGrid = await gridDesign2FormLoad(request, rowKey, {});
     return {
       ...gridPlaneDto,
-      grids: [{}, { patches: [{ patchEnum: GridPatchEnum.Grid, grid } satisfies GridPatchDto] }, { patches: [{ patchEnum: GridPatchEnum.Grid, grid: formGrid } satisfies GridPatchDto] }],
+      grids: [{}, { patches: [{ patchEnum: GridPatchEnum.Grid, grid } satisfies GridPatchDto] }, {}, { patches: [{ patchEnum: GridPatchEnum.Grid, grid: formGrid } satisfies GridPatchDto] }],
     };
   }
   if (gridDto.command?.commandEnum === GridCommandEnum.FilterMulti) {
     const lookupPlane = gridFilterMultiLoad(gridDto, DESIGN2_CONFIG.columns ?? [], await design2Load(request));
-    return { ...gridPlaneDto, grids: [{ patches: [{ patchEnum: GridPatchEnum.Lookup, planeName: lookupPlane?.planeName, lookup: lookupPlane?.grids?.[0] } satisfies GridPatchDto] }, {}] };
+    return { ...gridPlaneDto, grids: [{ patches: [{ patchEnum: GridPatchEnum.Lookup, planeName: lookupPlane?.planeName, lookup: lookupPlane?.grids?.[0] } satisfies GridPatchDto] }, {}, {}] };
   }
-  return { ...gridPlaneDto, grids: [await gridPatchDeleteMulti(request, gridDto), {}] };
+  if (masterDetailGridDto.command?.commandEnum === GridCommandEnum.FilterMulti) {
+    const lookupPlane = await gridDesign2MasterDetailFilterMultiLoad(request, masterDetailGridDto);
+    return { ...gridPlaneDto, grids: [{}, {}, { patches: [{ patchEnum: GridPatchEnum.Lookup, planeName: lookupPlane?.planeName, lookup: lookupPlane?.grids?.[0] } satisfies GridPatchDto] }] };
+  }
+  if (masterDetailGridDto.command !== undefined) {
+    return { ...gridPlaneDto, grids: [{}, {}, await gridPatchDeleteMulti(request, masterDetailGridDto)] };
+  }
+  return { ...gridPlaneDto, grids: [await gridPatchDeleteMulti(request, gridDto), {}, {}] };
 }
