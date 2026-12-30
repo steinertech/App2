@@ -1,5 +1,6 @@
 import { GridCommandEnum, GridDto, GridPatchDto, GridPatchEnum, GridPlaneDto } from '../dto/shared/grid-dto.js';
 import { GridConfigDto, GridConfigTypeEnum } from '../dto/grid-config-dto.js';
+import { DynamicDto } from '../dto/db/dynamic-dto.js';
 import { Design2BandEnum, Design2Dto } from '../dto/db/design2-dto.js';
 import { design2Load, design2LoadByIds } from '../util/db/util-design2.js';
 import { gridFspCompare } from '../util/core/util-grid.js';
@@ -28,6 +29,11 @@ function design2TableName(design2Dto: Design2Dto): string | undefined {
     default:
       return undefined;
   }
+}
+
+/** Returns the columns not shown in the row's grid: tableName for a Table row, since all its rows have the same one (still set on inserted rows). */
+function design2HiddenColumnNames(design2Dto: Design2Dto): string[] {
+  return design2Dto.bandEnum === Design2BandEnum.Table ? ['tableName' satisfies keyof DynamicDto] : [];
 }
 
 /** Returns the title property of the row's bandEnum (for a Table or Form row its table name if empty, see design2TableName), its bandName if empty. */
@@ -60,7 +66,7 @@ export async function planeContent2Load(request: Request, gridPlaneDto: GridPlan
     // No data: only the context is kept, not e.g. an open lookup or unsaved modifies from before the Design2Dto row changed.
     const tableName = design2TableName(design2Dto);
     const grid = tableName !== undefined
-      ? await gridDynamicDataLoad(request, gridDto, tableName)
+      ? await gridDynamicDataLoad(request, gridDto, tableName, undefined, undefined, undefined, design2HiddenColumnNames(design2Dto))
       : gridRender({ state: { context: gridDto.state?.context } }, [], [], {}, new Set(), CONTENT2_NO_DATA_CONFIG);
     grids[gridIndex] = { ...grid, title: design2Title(design2Dto) };
   }
@@ -78,7 +84,7 @@ export async function planeContent2Patch(request: Request, gridPlaneDto: GridPla
       grids.push({});
       continue;
     }
-    const lookupPlane = await gridDynamicDataFilterMultiLoad(request, gridDto, tableName);
+    const lookupPlane = await gridDynamicDataFilterMultiLoad(request, gridDto, tableName, undefined, design2HiddenColumnNames(design2Dto));
     grids.push({ patches: [{ patchEnum: GridPatchEnum.Lookup, planeName: lookupPlane?.planeName, lookup: lookupPlane?.grids?.[0] } satisfies GridPatchDto] });
   }
   return { ...gridPlaneDto, grids };
