@@ -1,0 +1,8 @@
+import { DbDto } from './db-dto.js';
+
+export interface Design2Dto extends DbDto {
+  /** "BandName/<bandName>/", set by the backend on insert and update (see design2Name). Not shown in App.Web. */
+  name?: `BandName/${string}/`;
+  bandName?: string;
+  sort?: number;
+}
