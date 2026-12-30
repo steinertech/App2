@@ -35,6 +35,9 @@ export interface GridConfigColumnDto {
    * is a text box (GridCellEnum.Edit). A new row has no document yet: row is then an empty object.
    */
   rowToOptions?: (row: object) => string[] | undefined;
+  /** Only in GridConfigDto.formRows: form columns and form rows the cell covers (default 1); the covered cells must be left out of formRows. */
+  columnSpan?: number;
+  rowSpan?: number;
 }
 
 export interface GridConfigDto {

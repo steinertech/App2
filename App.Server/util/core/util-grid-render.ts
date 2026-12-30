@@ -203,11 +203,12 @@ export function gridRenderLayoutForm<T extends object>(
   return gridRenderResult(gridDto, dtos, state, selectedMultiRowKeys, config, [...headerRows, ...rows]);
 }
 
-/** Rows of one document in the form layout: per form row its label cells, then its value cells (valueCell); every cell also gets cell (e.g. the document's rowIndex) and its columnName. */
+/** Rows of one document in the form layout: per form row its label cells, then its value cells (valueCell); every cell also gets cell (e.g. the document's rowIndex), its columnName and columnSpan. The value cell covers the further rows of rowSpan. */
 function gridRenderFormRows(formRows: GridConfigColumnDto[][], valueCell: (column: GridConfigColumnDto) => GridCellDto, cell: GridCellDto): GridRowDto[] {
   return formRows.flatMap((formRow): GridRowDto[] => [
-    { cells: formRow.map((column) => ({ cellEnum: GridCellEnum.Label, text: gridColumnText(column), columnName: column.columnName, ...cell })) },
-    { cells: formRow.map((column) => ({ ...valueCell(column), columnName: column.columnName, ...cell })) },
+    { cells: formRow.map((column) => ({ cellEnum: GridCellEnum.Label, text: gridColumnText(column), columnName: column.columnName, columnSpan: column.columnSpan, ...cell })) },
+    // Two table rows (label and value) per form row, the first label excluded.
+    { cells: formRow.map((column) => ({ ...valueCell(column), columnName: column.columnName, columnSpan: column.columnSpan, rowSpan: column.rowSpan !== undefined ? column.rowSpan * 2 - 1 : undefined, ...cell })) },
   ]);
 }
 

@@ -117,6 +117,9 @@ export interface GridCellDto {
   isNew?: boolean;
   /** If true, show checkbox */
   isSelectMulti?: boolean;
+  /** Table columns and rows the cell covers (colSpan and rowSpan of its td; default 1); the cells it covers are not in GridRowDto.cells. */
+  columnSpan?: number;
+  rowSpan?: number;
   /** Texts to choose from in a GridCellEnum.Select cell (may differ per row). App.Web adds an empty entry, and text if it is not one of them. */
   options?: string[];
 }

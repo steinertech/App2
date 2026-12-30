@@ -1,7 +1,7 @@
 import { GridCommandEnum, GridDto, GridLayoutEnum, GridPatchDto, GridPatchEnum, GridPlaneDto } from '../dto/shared/grid-dto.js';
 import { GridConfigColumnDto, GridConfigDto, GridConfigTypeEnum } from '../dto/grid-config-dto.js';
 import { DynamicDto } from '../dto/db/dynamic-dto.js';
-import { Design2BandEnum, Design2Dto } from '../dto/db/design2-dto.js';
+import { Design2BandEnum, Design2Dto, Design2FormCellDto } from '../dto/db/design2-dto.js';
 import { design2Load, design2LoadByIds } from '../util/db/util-design2.js';
 import { design2MasterDetailIsEffective, design2MasterDetailLoad } from '../util/db/util-design2-master-detail.js';
 import { dynamicInsert, dynamicIsColumnName, dynamicLoad, dynamicLoadByIds, dynamicUpdate } from '../util/db/util-dynamic.js';
@@ -138,21 +138,44 @@ async function gridContent2Load(request: Request, design2Dto: Design2Dto, master
 }
 
 /**
+ * Returns per form row the shown cells of a form of columnNames and rowCount: its formCells entry (one without properties if missing) with the effective formColumnSpan and
+ * formRowSpan (at least 1; cut off at the edge of the form and, to the right, at a cell reaching down from a row above). A cell covered by the span of another one (above or to
+ * the left) is left out, so its field is not shown.
+ */
+function content2FormCells(formCells: Design2FormCellDto[], columnNames: string[], rowCount: number): Design2FormCellDto[][] {
+  // Per form row: whether each column is covered by an already placed cell.
+  const covered = Array.from({ length: rowCount }, () => columnNames.map(() => false));
+  return covered.map((coveredRow, rowIndex) => columnNames.flatMap((columnName, columnIndex): Design2FormCellDto[] => {
+    if (coveredRow[columnIndex]) {
+      return [];
+    }
+    const formCell = formCells.find((formCell) => formCell.rowIndex === rowIndex && formCell.columnName === columnName);
+    const coveredIndex = coveredRow.indexOf(true, columnIndex);
+    const columnSpanMax = (coveredIndex !== -1 ? coveredIndex : columnNames.length) - columnIndex;
+    const formColumnSpan = Math.min(Math.max(formCell?.formColumnSpan ?? 1, 1), columnSpanMax);
+    const formRowSpan = Math.min(Math.max(formCell?.formRowSpan ?? 1, 1), rowCount - rowIndex);
+    covered.slice(rowIndex, rowIndex + formRowSpan).forEach((row) => row.fill(true, columnIndex, columnIndex + formColumnSpan));
+    return [{ ...formCell, rowIndex, columnName, formColumnSpan, formRowSpan }];
+  }));
+}
+
+/**
  * Builds the grid of the Form row design2Dto, always in the form layout (no toolbar, so no Layout button): the header columns A, B, C, ... and the rows of design2FormSize, each cell
  * its formFieldName ("Cell" if empty) above a text box with that field of the DynamicDto row (the label "Empty" if formFieldName is empty or not allowed by dynamicIsColumnName),
  * the whole form repeated for each DynamicDto row of the current page (every cell's rowIndex being that row's index on the page), followed by the navigator.
  * Only the rows of tableName and detail are shown. New appends one empty form; Save writes the text boxes into their rows and inserts new ones with tableName and detail's newValues.
- * formColumnSpan and formRowSpan are not applied.
+ * A cell covers formColumnSpan columns and formRowSpan rows (content2FormCells).
  */
 async function gridContent2FormLoad(request: Request, gridDto: GridDto, design2Dto: Design2Dto, tableName: string, detail: Content2Detail | undefined): Promise<GridDto> {
   const { columnNames, rowCount } = design2FormSize(design2Dto);
   const isForm = rowCount > 0;
   // A text box's columnName is its formFieldName (not A, B, ..., which repeat for every form row, while a modify is identified by its rowIndex and columnName).
-  const formRows = Array.from({ length: rowCount }, (_, rowIndex) => columnNames.map((columnName): GridConfigColumnDto => {
-    const fieldName = design2Dto.formCells?.find((formCell) => formCell.rowIndex === rowIndex && formCell.columnName === columnName)?.formFieldName?.trim() || undefined;
+  const formRows = content2FormCells(design2Dto.formCells ?? [], columnNames, rowCount).map((formCells) => formCells.map((formCell): GridConfigColumnDto => {
+    const fieldName = formCell.formFieldName?.trim() || undefined;
+    const span = { columnSpan: formCell.formColumnSpan, rowSpan: formCell.formRowSpan };
     return fieldName !== undefined && dynamicIsColumnName(fieldName)
-      ? { ...gridDynamicDataColumn(fieldName), text: fieldName }
-      : { columnName, text: fieldName ?? 'Cell', isReadOnly: true, rowToValue: () => 'Empty' };
+      ? { ...gridDynamicDataColumn(fieldName), text: fieldName, ...span }
+      : { columnName: formCell.columnName, text: fieldName ?? 'Cell', isReadOnly: true, rowToValue: () => 'Empty', ...span };
   }));
   // One column per field name, so only the fields of the form are saved.
   const columns = [...new Map(formRows.flat().filter((column) => !column.isReadOnly).map((column) => [column.columnName, column])).values()];

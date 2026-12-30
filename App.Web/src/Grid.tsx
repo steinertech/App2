@@ -704,6 +704,8 @@ function GridContent({ path }: GridProps) {
                 {(gridRow.cells ?? []).map((gridCell, cellIndex) => (
                   <td
                     key={cellIndex}
+                    colSpan={gridCell.columnSpan}
+                    rowSpan={gridCell.rowSpan}
                     className={gridCellClassName(
                       gridCell,
                       gridCell.rowIndex !== undefined && gridCell.rowIndex === rowIndexSelected,
