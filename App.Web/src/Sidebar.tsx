@@ -3,7 +3,7 @@ import { languageFromPathname, stripLanguagePrefix, withLanguagePrefix } from '.
 import { sidebarClassName, sidebarLinkActiveClassName, sidebarLinkClassName } from './style.ts';
 
 export interface SidebarLink {
-  to: string; // Language neutral path, e.g. '/debug/debug-dynamic'.
+  to: string; // Language neutral path, e.g. '/debug-dynamic'.
   label: string;
 }
 

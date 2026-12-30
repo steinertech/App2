@@ -18,7 +18,7 @@ import Dynamic from './page/Dynamic.tsx';
 import Design from './page/Design.tsx';
 import ContentPage from './page/Content.tsx';
 
-export const routePaths = ['', 'about', 'debug', 'debug/debug-dynamic', 'debug-component', 'sign-up', 'sign-in', 'sign-out', 'project', 'storage', 'schema', 'dynamic', 'design', 'content'];
+export const routePaths = ['', 'about', 'debug', 'debug-dynamic', 'debug-component', 'sign-up', 'sign-in', 'sign-out', 'project', 'storage', 'schema', 'dynamic', 'design', 'content'];
 
 function pageRoutes() {
   return (
@@ -27,7 +27,7 @@ function pageRoutes() {
       <Route path="about" element={<About />} />
       <Route element={<DebugLayout />}>
         <Route path="debug" element={<Debug />} />
-        <Route path="debug/debug-dynamic" element={<DebugDynamic />} />
+        <Route path="debug-dynamic" element={<DebugDynamic />} />
         <Route path="debug-component" element={<DebugComponent />} />
       </Route>
       <Route path="sign-up" element={<SignUp />} />

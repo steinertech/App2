@@ -4,7 +4,7 @@ import { container } from '../style.ts';
 
 export const linkList: SidebarLink[] = [
   { to: '/debug', label: 'Debug' },
-  { to: '/debug/debug-dynamic', label: 'Debug Dynamic' },
+  { to: '/debug-dynamic', label: 'Debug Dynamic' },
   { to: '/debug-component', label: 'Debug Component' },
 ];
 
