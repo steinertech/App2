@@ -30,11 +30,11 @@ function design2TableName(design2Dto: Design2Dto): string | undefined {
   }
 }
 
-/** Returns the title property of the row's bandEnum, its bandName if empty. */
+/** Returns the title property of the row's bandEnum (for a Table row its tableName if empty), its bandName if empty. */
 function design2Title(design2Dto: Design2Dto): string | undefined {
   const titles: Partial<Record<Design2BandEnum, string>> = {
     [Design2BandEnum.Header]: design2Dto.headerTitle,
-    [Design2BandEnum.Table]: design2Dto.tableTitle,
+    [Design2BandEnum.Table]: design2Dto.tableTitle || design2Dto.tableName,
     [Design2BandEnum.Form]: design2Dto.formTitle,
   };
   return titles[design2Dto.bandEnum ?? Design2BandEnum.None] || design2Dto.bandName;

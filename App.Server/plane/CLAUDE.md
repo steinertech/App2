@@ -16,7 +16,7 @@ The Design2 plane (`plane-design2.ts`, page `Design2.tsx`): a grid of the projec
 
 ## Content2 plane
 
-The Content2 plane (`plane-content2.ts`, page `Content2.tsx`): one grid per `Design2Dto` row of the project (any `bandEnum`), ordered by `sort` (none last), each with a table name the Dynamic page's "Table Data" grid (`gridDynamicDataLoad`) with the rows of its `tableName` (Table) or `formTableName` (Form); titled by `headerTitle`/`tableTitle`/`formTitle`, its `bandName` if empty. All others (None, Header, or an empty table name) load no data and show only their title (`design2TableName`, `CONTENT2_NO_DATA_CONFIG`: no toolbar and navigator). The server decides the number of grids; each carries its row's `_id` in `GridStateDto.context`, so it keeps its state if `Design2Dto` rows are added, deleted or reordered.
+The Content2 plane (`plane-content2.ts`, page `Content2.tsx`): one grid per `Design2Dto` row of the project (any `bandEnum`), ordered by `sort` (none last), each with a table name the Dynamic page's "Table Data" grid (`gridDynamicDataLoad`) with the rows of its `tableName` (Table) or `formTableName` (Form); titled by `headerTitle`/`tableTitle` (`tableName` if empty)/`formTitle`, its `bandName` if empty. All others (None, Header, or an empty table name) load no data and show only their title (`design2TableName`, `CONTENT2_NO_DATA_CONFIG`: no toolbar and navigator). The server decides the number of grids; each carries its row's `_id` in `GridStateDto.context`, so it keeps its state if `Design2Dto` rows are added, deleted or reordered.
 
 ## Content and the contentView plane
 
