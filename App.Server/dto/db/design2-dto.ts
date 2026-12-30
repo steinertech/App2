@@ -7,6 +7,16 @@ export enum Design2BandEnum {
   Form = 3,
 }
 
+/** Properties of a cell of a Design2BandEnum.Form row (see Design2Dto.formCells). */
+export interface Design2FormCellDto {
+  /** Position in the form: 0-based row and column A, B, C, ... (indexToColumnNameExcel). */
+  rowIndex?: number;
+  columnName?: string;
+  formFieldName?: string;
+  formColumnSpan?: number;
+  formRowSpan?: number;
+}
+
 export interface Design2Dto extends DbDto {
   /** "BandName/<bandName>/", set by the backend on insert and update (see design2Name). Not shown in App.Web. */
   name?: `BandName/${string}/`;
@@ -23,4 +33,6 @@ export interface Design2Dto extends DbDto {
   formTableName?: string;
   formRowCount?: number;
   formColumnCount?: number;
+  /** Only the cells with a saved property. Cells outside of formRowCount and formColumnCount are kept but not shown. */
+  formCells?: Design2FormCellDto[];
 }

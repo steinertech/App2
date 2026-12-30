@@ -26,7 +26,7 @@ export default function Design2() {
           {/* Design2 Form of the selected row, only returned by the server for a Form band. */}
           {gridPlaneDto.grids?.[2] !== undefined && <Grid path={[2]} />}
         </div>
-        {/* Properties of the selected row. */}
+        {/* Properties of the selected row, or of the selected Design2 Form cell. */}
         <aside className={sidebarRightClassName}>
           <Grid path={[1]} />
         </aside>
