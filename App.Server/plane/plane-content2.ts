@@ -6,8 +6,8 @@ import { gridFspCompare } from '../util/core/util-grid.js';
 import { gridRender } from '../util/core/util-grid-render.js';
 import { gridDynamicDataFilterMultiLoad, gridDynamicDataLoad } from './plane-dynamic.js';
 
-/** Grid of a Header row: only its title, no data. */
-const CONTENT2_HEADER_CONFIG: GridConfigDto = { title: 'Header', isToolbarHide: true, isNavigatorHide: true, isFilterSortHide: true, isDeleteHide: true };
+/** Grid of a row without data (see design2IsData): only its title. */
+const CONTENT2_NO_DATA_CONFIG: GridConfigDto = { title: 'No Data', isToolbarHide: true, isNavigatorHide: true, isFilterSortHide: true, isDeleteHide: true };
 
 /** GridStateDto.context key holding the _id (ObjectId hex) of the Design2Dto a "content2" grid is built from, so a grid keeps its state if the Design2Dto rows change. */
 const CONTENT2_CONTEXT_DESIGN2_ID = 'design2Id';
@@ -18,7 +18,19 @@ function gridContent2Design2Id(gridDto: GridDto): string | undefined {
   return typeof id === 'string' ? id : undefined;
 }
 
-/** Returns the table name of a Table or Form row, or undefined (all DynamicDto rows) if empty or for another bandEnum. */
+/** Whether the row's grid loads data: not for a Header row, nor for a Table row without tableName. */
+function design2IsData(design2Dto: Design2Dto): boolean {
+  switch (design2Dto.bandEnum) {
+    case Design2BandEnum.Header:
+      return false;
+    case Design2BandEnum.Table:
+      return !!design2Dto.tableName;
+    default:
+      return true;
+  }
+}
+
+/** Returns the table name of a Table or Form row, or undefined (all DynamicDto rows, if design2IsData) if empty or for another bandEnum. */
 function design2TableName(design2Dto: Design2Dto): string | undefined {
   switch (design2Dto.bandEnum) {
     case Design2BandEnum.Table:
@@ -42,7 +54,7 @@ function design2Title(design2Dto: Design2Dto): string | undefined {
 
 /**
  * Loads the "content2" plane: one Data grid of the "dynamic" plane per Design2Dto row of the project (any bandEnum), ordered by sort (rows without sort last), with the
- * DynamicDto rows of its table (design2TableName) and titled by design2Title. A Header grid loads no data and shows only its title. An incoming grid is matched to its row by GridStateDto.context, not by its index.
+ * DynamicDto rows of its table (design2TableName) and titled by design2Title. A grid without data (design2IsData) shows only its title. An incoming grid is matched to its row by GridStateDto.context, not by its index.
  */
 export async function planeContent2Load(request: Request, gridPlaneDto: GridPlaneDto): Promise<GridPlaneDto> {
   const design2Dtos = (await design2Load(request)).sort((a, b) => gridFspCompare(a.sort, b.sort, GridConfigTypeEnum.Number, 1));
@@ -57,10 +69,10 @@ export async function planeContent2Load(request: Request, gridPlaneDto: GridPlan
   const grids: GridDto[] = [];
   for (const gridIndex of buildOrder) {
     const { design2Dto, gridDto } = items[gridIndex];
-    // Header: only the context is kept, not e.g. an open lookup or unsaved modifies from before its bandEnum changed.
-    const grid = design2Dto.bandEnum === Design2BandEnum.Header
-      ? gridRender({ state: { context: gridDto.state?.context } }, [], [], {}, new Set(), CONTENT2_HEADER_CONFIG)
-      : await gridDynamicDataLoad(request, gridDto, design2TableName(design2Dto));
+    // No data: only the context is kept, not e.g. an open lookup or unsaved modifies from before the Design2Dto row changed.
+    const grid = design2IsData(design2Dto)
+      ? await gridDynamicDataLoad(request, gridDto, design2TableName(design2Dto))
+      : gridRender({ state: { context: gridDto.state?.context } }, [], [], {}, new Set(), CONTENT2_NO_DATA_CONFIG);
     grids[gridIndex] = { ...grid, title: design2Title(design2Dto) };
   }
   return { ...gridPlaneDto, grids };
@@ -72,7 +84,7 @@ export async function planeContent2Patch(request: Request, gridPlaneDto: GridPla
   for (const gridDto of gridPlaneDto.grids ?? []) {
     const id = gridContent2Design2Id(gridDto);
     const [design2Dto] = gridDto.command?.commandEnum === GridCommandEnum.FilterMulti && id !== undefined ? await design2LoadByIds(request, [id]) : [];
-    if (design2Dto === undefined || design2Dto.bandEnum === Design2BandEnum.Header) {
+    if (design2Dto === undefined || !design2IsData(design2Dto)) {
       grids.push({});
       continue;
     }
