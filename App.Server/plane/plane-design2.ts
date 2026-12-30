@@ -159,8 +159,8 @@ function design2FormCount(count: number | null | undefined): number {
   return typeof count === 'number' && Number.isInteger(count) ? Math.min(Math.max(count, 0), 50) : 0;
 }
 
-/** Returns the column names (A, B, C, ... by indexToColumnNameExcel) and the row count of the form of design2Dto, each count clamped by design2FormCount; none if it is not a Design2BandEnum.Form. */
-function design2FormSize(design2Dto: Design2Dto | undefined): { columnNames: string[]; rowCount: number } {
+/** Returns the column names (A, B, C, ... by indexToColumnNameExcel) and the row count of the form of design2Dto, each count clamped by design2FormCount; none if it is not a Design2BandEnum.Form. Also used by the "content2" plane. */
+export function design2FormSize(design2Dto: Design2Dto | undefined): { columnNames: string[]; rowCount: number } {
   if (design2Dto?.bandEnum !== Design2BandEnum.Form) {
     return { columnNames: [], rowCount: 0 };
   }
