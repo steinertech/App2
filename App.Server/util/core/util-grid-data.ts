@@ -233,7 +233,7 @@ export function gridDataDeleteConfirm(rowKeys: unknown): GridDto {
 
 /**
  * Appends one empty, editable new row to the data table (GridDto.tables[1]) of a grid rendered by gridRender, in its layout (GridStateDto.layoutEnum, see gridRenderNewRows);
- * its rowIndex is the one after the documents of the page. A column of newValues (e.g. the master values of a content view detail grid, set by its Save insert) is a label
+ * its rowIndex is the one after the documents of the page. A column of newValues (e.g. the master values of a "content2" detail grid, set by its Save insert) is a label
  * with its value instead, a read-only column a label with its value of an empty row (e.g. a constant text). formRows is the grid's GridConfigDto.formRows, if set.
  */
 export function gridDataNew(gridDto: GridDto, columns: GridConfigColumnDto[], newValues?: Record<string, string>, formRows?: GridConfigColumnDto[][]): void {

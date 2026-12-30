@@ -3,7 +3,7 @@ import client, { DB_NAME } from "./util-db-client.js";
 import { DbDto } from "../../dto/db/db-dto.js";
 import { sectorKeyDb, sectorKeyProjectDb } from "./util-sector-key.js";
 
-/** Loads all documents (except isDeleted ones) of type (the DTO interface name, e.g. 'PropertyDto') in its project (sectorKeyProjectDb, default) or, if not isProject, global (sectorKeyDb) sector. */
+/** Loads all documents (except isDeleted ones) of type (the DTO interface name, e.g. 'Design2Dto') in its project (sectorKeyProjectDb, default) or, if not isProject, global (sectorKeyDb) sector. */
 export async function dbLoad<T extends DbDto>(request: Request, type: string, isProject = true): Promise<T[]> {
   return dbLoadByFilter<T>(request, type, {}, isProject);
 }

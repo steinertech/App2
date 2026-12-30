@@ -15,12 +15,10 @@ import Storage from './page/Storage.tsx';
 import Schema from './page/Schema.tsx';
 import SchemaLayout from './page/SchemaLayout.tsx';
 import Dynamic from './page/Dynamic.tsx';
-import Design from './page/Design.tsx';
 import Design2 from './page/Design2.tsx';
-import ContentPage from './page/Content.tsx';
 import Content2 from './page/Content2.tsx';
 
-export const routePaths = ['', 'about', 'debug', 'debug-dynamic', 'debug-component', 'sign-up', 'sign-in', 'sign-out', 'project', 'storage', 'schema', 'dynamic', 'design', 'design2', 'content', 'content2'];
+export const routePaths = ['', 'about', 'debug', 'debug-dynamic', 'debug-component', 'sign-up', 'sign-in', 'sign-out', 'project', 'storage', 'schema', 'dynamic', 'design2', 'content2'];
 
 function pageRoutes() {
   return (
@@ -40,9 +38,7 @@ function pageRoutes() {
       <Route element={<SchemaLayout />}>
         <Route path="schema" element={<Schema />} />
         <Route path="dynamic" element={<Dynamic />} />
-        <Route path="design" element={<Design />} />
         <Route path="design2" element={<Design2 />} />
-        <Route path="content" element={<ContentPage />} />
         <Route path="content2" element={<Content2 />} />
       </Route>
     </>

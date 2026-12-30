@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository. More detail loads from `App.Server/CLAUDE.md`, `App.Server/plane/CLAUDE.md` (planes, grids, Design, Content) and `App.Web/CLAUDE.md` when working in those folders.
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository. More detail loads from `App.Server/CLAUDE.md`, `App.Server/plane/CLAUDE.md` (planes, grids, Design2, Content2) and `App.Web/CLAUDE.md` when working in those folders.
 
 ## Project
 SPA deployed as two independent Vercel projects in one git repo:
@@ -17,7 +17,7 @@ They are glued together only by `vercel.json` rewrites: `App.Web/vercel.json` re
 
 ## Data conventions
 - **Single MongoDB collection** `'myCollection'`: every persisted DTO extends `DbDto` (`_id`, `sectorKey`, `type`, `name`) and is disambiguated by `type` (the DTO interface name). A new entity = a new DTO interface + `type`, never a new collection. `name` is unique per `sectorKey` (unique index `{ sectorKey: 1, name: 1 }`); every derived DTO redeclares `name` with a comment on how it is built.
-- Backend-built names are paths of description/value pairs, each followed by `/` (e.g. `ContentName/A/BandName/Header/`); a name built on another name appends further pairs, so it must end with `/`; a user-entered name embedded in a path gets its own segment (`Name/<name>/`).
+- Backend-built names are paths of description/value pairs, each followed by `/` (e.g. `BandNameMaster/Customer/FieldNameMaster/Id/`); a name built on another name appends further pairs, so it must end with `/`; a user-entered name embedded in a path gets its own segment (`Name/<name>/`).
 - `DynamicDto` keeps user-defined column values as fields of the document, next to its static fields; only write column names allowed by `dynamicIsColumnName` (`util/db/util-dynamic.ts`), so they never overwrite a `DbDto` field (e.g. `name`, `isDeleted`).
 - Always `client.db(DB_NAME)`, never `client.db()` (that would use the `MONGODB_URI` path or `test`). Go through the `db*` helpers of `util/core/util-db.ts`.
 - **Never build sector keys by hand**: use `sectorKeyDb`/`sectorKeyProjectDb` (MongoDB) or `sectorKeyProjectStorage` (blobs). The project variants enforce sign-in and a selected project.

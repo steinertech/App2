@@ -1,5 +1,4 @@
 import type { GridPlaneDto } from '../../dto/shared/grid-dto.js';
-import { CONTENT_VIEW_PLANE_NAME } from '../../dto/shared/content-dto.js';
 import { gridCommandSort, gridCommandSortStack } from '../core/util-grid.js';
 import { gridLoadTimeSet } from '../core/util-grid-render.js';
 import { planeProjectLoad, planeProjectPatch } from '../../plane/plane-project.js';
@@ -9,10 +8,8 @@ import { planeDebugDynamicLoad, planeDebugDynamicPatch } from '../../plane/plane
 import { planeStorageLoad, planeStoragePatch } from '../../plane/plane-storage.js';
 import { planeSchemaLoad, planeSchemaPatch } from '../../plane/plane-schema.js';
 import { planeDynamicLoad, planeDynamicPatch } from '../../plane/plane-dynamic.js';
-import { planeDesignLoad, planeDesignPatch } from '../../plane/plane-design.js';
 import { planeDesign2Load, planeDesign2Patch } from '../../plane/plane-design2.js';
 import { planeContent2Load, planeContent2Patch } from '../../plane/plane-content2.js';
-import { planeContentViewLoad, planeContentViewPatch } from '../../plane/plane-content-view.js';
 
 type GridPlaneLoader = (request: Request, gridPlaneDto: GridPlaneDto) => Promise<GridPlaneDto>;
 
@@ -28,10 +25,8 @@ const PLANE_LOADERS: Record<string, GridPlaneLoader> = {
   storage: planeStorageLoad,
   schema: planeSchemaLoad,
   dynamic: planeDynamicLoad,
-  design: planeDesignLoad,
   design2: planeDesign2Load,
   content2: planeContent2Load,
-  [CONTENT_VIEW_PLANE_NAME]: planeContentViewLoad,
 };
 
 /** Applies a Sort or SortStack command of the root grids to their state, before the plane's loader or patcher (GridSettingDto.isReloadPatch) runs. */
@@ -64,10 +59,8 @@ const PLANE_GRID_PATCHERS: Record<string, GridPlanePatcher> = {
   storage: planeStoragePatch,
   schema: planeSchemaPatch,
   dynamic: planeDynamicPatch,
-  design: planeDesignPatch,
   design2: planeDesign2Patch,
   content2: planeContent2Patch,
-  [CONTENT_VIEW_PLANE_NAME]: planeContentViewPatch,
 };
 
 export async function gridPatchApi(request: Request, gridPlaneDto: GridPlaneDto): Promise<GridPlaneDto> {

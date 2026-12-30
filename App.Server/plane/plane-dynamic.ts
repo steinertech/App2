@@ -28,9 +28,9 @@ const DYNAMIC_STATIC_COLUMN_NAMES: readonly string[] = ['tableName'] satisfies (
  * Columns of the Data grid: the static columns (DYNAMIC_STATIC_COLUMN_NAMES, DynamicDto fields), then the dynamic ones (further DynamicDto fields):
  * the SchemaDto.columnName list of tableName, or the standard columns A, B if no tableName is selected.
  * Column names not allowed by dynamicIsColumnName (e.g. name) or that are static column names are skipped.
- * Also used by the Design Band grid's Columns lookup (DesignBandDto.columns of a Table band). hiddenColumnNames (e.g. of a content view Table band) get isHide.
+ * hiddenColumnNames (e.g. of a "content2" Table grid) get isHide.
  */
-export async function gridDynamicDataColumns(request: Request, tableName: string | undefined, hiddenColumnNames?: string[]): Promise<GridConfigColumnDto[]> {
+async function gridDynamicDataColumns(request: Request, tableName: string | undefined, hiddenColumnNames?: string[]): Promise<GridConfigColumnDto[]> {
   const columnNames =
     tableName !== undefined
       ? (await dynamicColumnNameLoad(request, tableName)).filter((columnName) => !DYNAMIC_STATIC_COLUMN_NAMES.includes(columnName) && dynamicIsColumnName(columnName))
@@ -42,7 +42,7 @@ export async function gridDynamicDataColumns(request: Request, tableName: string
   ];
 }
 
-/** Dynamic column columnName of a DynamicDto grid: its value is the DynamicDto field columnName, which must be allowed by dynamicIsColumnName; also used by the content view Form grid. */
+/** Dynamic column columnName of a DynamicDto grid: its value is the DynamicDto field columnName, which must be allowed by dynamicIsColumnName; also used by the "content2" Form grid. */
 export function gridDynamicDataColumn(columnName: string, isHide?: boolean): GridConfigColumnDto {
   return { columnName, typeEnum: GridConfigTypeEnum.Text, isHide };
 }
@@ -86,12 +86,12 @@ async function gridDynamicLoad(request: Request, gridDto: GridDto): Promise<Grid
 }
 
 /**
- * Builds the Data grid. tableName (the selected row of the dynamic grid, or the TableName of a content view Table band) filters the rows and is the default tableName
- * of inserted rows; undefined shows all rows. rowFilter (e.g. the detail filter of a content view grid) further filters the rows, if set. newValues (e.g. the master
- * values of a content view detail grid) are set on every inserted row and shown as labels in the New row. isColumnChooser (e.g. a content view Table band) adds the
+ * Builds the Data grid. tableName (the selected row of the dynamic grid, or the tableName of a "content2" Table grid) filters the rows and is the default tableName
+ * of inserted rows; undefined shows all rows. rowFilter (e.g. the detail filter of a "content2" grid) further filters the rows, if set. newValues (e.g. the master
+ * values of a "content2" detail grid) are set on every inserted row and shown as labels in the New row. isColumnChooser (e.g. a "content2" Table grid) adds the
  * toolbar's Column Chooser button (opened by gridDynamicDataColumnChooserLoad), showing only the chosen columns (GridStateDto.columnNames). hiddenColumnNames (e.g. of a
- * content view Table band, see DesignBandColumnDto.isVisible) are never shown, nor offered by the Column Chooser; newValues are still set on them. isDistinct (e.g. the
- * IsDistinct property of a content view Table band) shows one read-only row per distinct combination of the shown columns' texts (see gridDynamicDataDistinct).
+ * "content2" Table grid) are never shown, nor offered by the Column Chooser; newValues are still set on them. isDistinct (not used by any
+ * plane yet) shows one read-only row per distinct combination of the shown columns' texts (see gridDynamicDataDistinct).
  */
 export async function gridDynamicDataLoad(
   request: Request, gridDto: GridDto, tableName: string | undefined, rowFilter?: (dynamic: DynamicDto) => boolean, newValues?: Record<string, string>,
@@ -212,7 +212,7 @@ async function gridDynamicDataSaveInsert(
   const dynamics = gridDataSaveInsert<DynamicDto>(gridDto, dataColumns, () => (tableName !== undefined ? { tableName } : {}));
   const columns = gridColumns(dataColumns);
 
-  // newValues (DynamicDto fields, like the fields a content view detail filters by) win over a modify of the same column (its value from text like a modify if it is a column).
+  // newValues (DynamicDto fields, like the fields a "content2" detail grid filters by) win over a modify of the same column (its value from text like a modify if it is a column).
   const values = Object.fromEntries(Object.entries(newValues ?? {}).map(([columnName, text]) => {
     const column = columns.find((column) => column.columnName === columnName);
     return [columnName, column !== undefined ? gridCellValue(text, column) : text];

@@ -76,7 +76,7 @@ export async function sectorKeyDb(request: Request, type: string): Promise<strin
   return (await sectorKey(request, false)) + 'Type' + '/' + type + '/';
 }
 
-/** sectorKey(request, true) plus "Type/<type>/", type being the name of a DbDto derived interface (e.g. 'PropertyDto'). Requires sign-in and a selected project like sectorKey. */
+/** sectorKey(request, true) plus "Type/<type>/", type being the name of a DbDto derived interface (e.g. 'Design2Dto'). Requires sign-in and a selected project like sectorKey. */
 export async function sectorKeyProjectDb(request: Request, type: string): Promise<string> {
   return (await sectorKey(request, true)) + 'Type' + '/' + type + '/';
 }
