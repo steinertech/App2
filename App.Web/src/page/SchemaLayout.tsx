@@ -8,6 +8,7 @@ export const linkList: SidebarLink[] = [
   { to: '/design', label: 'Design' },
   { to: '/design2', label: 'Design2' },
   { to: '/content', label: 'Content' },
+  { to: '/content2', label: 'Content2' },
 ];
 
 // Schema page and its subpages (keeping their own paths), with a Sidebar for the second level navigation.
