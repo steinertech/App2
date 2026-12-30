@@ -54,16 +54,25 @@ const DESIGN2_CONFIG: GridConfigDto = {
   setting: { isSelectPatch: true },
 };
 
-// Detail grid of the Design2 grid: the properties of its selected Design2Dto row, one below the other (Stack). Only edit and Save, with the stackbar (search, sort): no toolbar, New and Delete.
-const DESIGN2_PROPERTY_CONFIG: GridConfigDto = {
-  title: 'Design2 Property',
-  columns: [
-    ...(['headerTitle', 'tableTitle', 'tableName', 'formTitle', 'formTableName'] as const satisfies readonly (keyof Design2Dto)[]).map(
-      (columnName): GridConfigColumnDto => ({ columnName, typeEnum: GridConfigTypeEnum.Text }),
-    ),
+/** Columns of the Design2 Property grid for each Design2BandEnum of the selected row. */
+const DESIGN2_PROPERTY_COLUMNS: Record<Design2BandEnum, GridConfigColumnDto[]> = {
+  [Design2BandEnum.None]: [],
+  [Design2BandEnum.Header]: [{ columnName: 'headerTitle' satisfies keyof Design2Dto, typeEnum: GridConfigTypeEnum.Text }],
+  [Design2BandEnum.Table]: [
+    { columnName: 'tableTitle' satisfies keyof Design2Dto, typeEnum: GridConfigTypeEnum.Text },
+    { columnName: 'tableName' satisfies keyof Design2Dto, typeEnum: GridConfigTypeEnum.Text },
+  ],
+  [Design2BandEnum.Form]: [
+    { columnName: 'formTitle' satisfies keyof Design2Dto, typeEnum: GridConfigTypeEnum.Text },
+    { columnName: 'formTableName' satisfies keyof Design2Dto, typeEnum: GridConfigTypeEnum.Text },
     { columnName: 'formRowCount' satisfies keyof Design2Dto, typeEnum: GridConfigTypeEnum.Number, valueFromText: (text) => design2WholeNumberFromText('Form Row Count', text) },
     { columnName: 'formColumnCount' satisfies keyof Design2Dto, typeEnum: GridConfigTypeEnum.Number, valueFromText: (text) => design2WholeNumberFromText('Form Column Count', text) },
   ],
+};
+
+// Detail grid of the Design2 grid: the properties of its selected Design2Dto row (columns by its bandEnum, see DESIGN2_PROPERTY_COLUMNS), one below the other (Stack). Only edit and Save, with the stackbar (search, sort): no toolbar, New and Delete.
+const DESIGN2_PROPERTY_CONFIG: GridConfigDto = {
+  title: 'Design2 Property',
   layoutEnum: GridLayoutEnum.Stack,
   isDeleteHide: true,
   isToolbarHide: true,
@@ -105,12 +114,17 @@ async function gridDesign2Load(request: Request, gridDto: GridDto): Promise<Grid
   });
 }
 
-/** Design2 Property grid, detail of the Design2 grid: the properties of the Design2Dto of rowKey (its selected row; no rows if undefined). Save updates only this row. */
+/**
+ * Design2 Property grid, detail of the Design2 grid: the properties of the Design2Dto of rowKey (its selected row; no rows if undefined) that apply to its saved
+ * bandEnum (DESIGN2_PROPERTY_COLUMNS; none if not set). Save updates only this row and these properties; the ones of another bandEnum keep their value.
+ */
 async function gridDesign2PropertyLoad(request: Request, gridDto: GridDto, rowKey: string | undefined): Promise<GridDto> {
+  const load = async (): Promise<Design2Dto[]> => (rowKey !== undefined ? design2LoadByIds(request, [rowKey]) : []);
+  const bandEnum = (await load())[0]?.bandEnum ?? Design2BandEnum.None;
   return gridDataLoad<Design2Dto>(request, 'Design2Dto', gridDto, {
     ...DESIGN2_PROPERTY_CONFIG,
-    columns: DESIGN2_PROPERTY_CONFIG.columns ?? [],
-    load: async () => (rowKey !== undefined ? design2LoadByIds(request, [rowKey]) : []),
+    columns: DESIGN2_PROPERTY_COLUMNS[bandEnum] ?? [],
+    load,
     // No New (isNewHide), so inserts are ignored.
     save: async (updates) => {
       await design2Update(request, updates);
