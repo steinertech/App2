@@ -11,6 +11,7 @@ import { planeSchemaLoad, planeSchemaPatch } from '../../plane/plane-schema.js';
 import { planeDynamicLoad, planeDynamicPatch } from '../../plane/plane-dynamic.js';
 import { planeDesignLoad, planeDesignPatch } from '../../plane/plane-design.js';
 import { planeDesign2Load, planeDesign2Patch } from '../../plane/plane-design2.js';
+import { planeContent2Load, planeContent2Patch } from '../../plane/plane-content2.js';
 import { planeContentViewLoad, planeContentViewPatch } from '../../plane/plane-content-view.js';
 
 type GridPlaneLoader = (request: Request, gridPlaneDto: GridPlaneDto) => Promise<GridPlaneDto>;
@@ -29,6 +30,7 @@ const PLANE_LOADERS: Record<string, GridPlaneLoader> = {
   dynamic: planeDynamicLoad,
   design: planeDesignLoad,
   design2: planeDesign2Load,
+  content2: planeContent2Load,
   [CONTENT_VIEW_PLANE_NAME]: planeContentViewLoad,
 };
 
@@ -64,6 +66,7 @@ const PLANE_GRID_PATCHERS: Record<string, GridPlanePatcher> = {
   dynamic: planeDynamicPatch,
   design: planeDesignPatch,
   design2: planeDesign2Patch,
+  content2: planeContent2Patch,
   [CONTENT_VIEW_PLANE_NAME]: planeContentViewPatch,
 };
 
