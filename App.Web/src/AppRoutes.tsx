@@ -16,9 +16,10 @@ import Schema from './page/Schema.tsx';
 import SchemaLayout from './page/SchemaLayout.tsx';
 import Dynamic from './page/Dynamic.tsx';
 import Design from './page/Design.tsx';
+import Design2 from './page/Design2.tsx';
 import ContentPage from './page/Content.tsx';
 
-export const routePaths = ['', 'about', 'debug', 'debug-dynamic', 'debug-component', 'sign-up', 'sign-in', 'sign-out', 'project', 'storage', 'schema', 'dynamic', 'design', 'content'];
+export const routePaths = ['', 'about', 'debug', 'debug-dynamic', 'debug-component', 'sign-up', 'sign-in', 'sign-out', 'project', 'storage', 'schema', 'dynamic', 'design', 'design2', 'content'];
 
 function pageRoutes() {
   return (
@@ -39,6 +40,7 @@ function pageRoutes() {
         <Route path="schema" element={<Schema />} />
         <Route path="dynamic" element={<Dynamic />} />
         <Route path="design" element={<Design />} />
+        <Route path="design2" element={<Design2 />} />
         <Route path="content" element={<ContentPage />} />
       </Route>
     </>

@@ -6,6 +6,7 @@ export const linkList: SidebarLink[] = [
   { to: '/schema', label: 'Schema' },
   { to: '/dynamic', label: 'Dynamic (Data)' },
   { to: '/design', label: 'Design' },
+  { to: '/design2', label: 'Design2' },
   { to: '/content', label: 'Content' },
 ];
 
