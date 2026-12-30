@@ -18,19 +18,21 @@ function gridContent2Design2Id(gridDto: GridDto): string | undefined {
   return typeof id === 'string' ? id : undefined;
 }
 
-/** Whether the row's grid loads data: not for a Header row, nor for a Table row without tableName. */
+/** Whether the row's grid loads data: not for a Header row, nor for a Table row without tableName or a Form row without formTableName. */
 function design2IsData(design2Dto: Design2Dto): boolean {
   switch (design2Dto.bandEnum) {
     case Design2BandEnum.Header:
       return false;
     case Design2BandEnum.Table:
       return !!design2Dto.tableName;
+    case Design2BandEnum.Form:
+      return !!design2Dto.formTableName;
     default:
       return true;
   }
 }
 
-/** Returns the table name of a Table or Form row, or undefined (all DynamicDto rows, if design2IsData) if empty or for another bandEnum. */
+/** Returns the table name of a Table or Form row, or undefined if empty (no data, see design2IsData) or for another bandEnum (all DynamicDto rows, except Header). */
 function design2TableName(design2Dto: Design2Dto): string | undefined {
   switch (design2Dto.bandEnum) {
     case Design2BandEnum.Table:
