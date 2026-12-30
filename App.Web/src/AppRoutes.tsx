@@ -6,7 +6,7 @@ import About from './page/About.tsx';
 import Debug from './page/Debug.tsx';
 import DebugLayout from './page/DebugLayout.tsx';
 import DebugDynamic from './page/DebugDynamic.tsx';
-import Debug2 from './page/Debug2.tsx';
+import DebugComponent from './page/DebugComponent.tsx';
 import SignUp from './page/SignUp.tsx';
 import SignIn from './page/SignIn.tsx';
 import SignOut from './page/SignOut.tsx';
@@ -18,17 +18,17 @@ import Dynamic from './page/Dynamic.tsx';
 import Design from './page/Design.tsx';
 import ContentPage from './page/Content.tsx';
 
-export const routePaths = ['', 'about', 'debug', 'debug/debug-dynamic', 'debug/debug2', 'sign-up', 'sign-in', 'sign-out', 'project', 'storage', 'schema', 'dynamic', 'design', 'content'];
+export const routePaths = ['', 'about', 'debug', 'debug/debug-dynamic', 'debug-component', 'sign-up', 'sign-in', 'sign-out', 'project', 'storage', 'schema', 'dynamic', 'design', 'content'];
 
 function pageRoutes() {
   return (
     <>
       <Route index element={<App />} />
       <Route path="about" element={<About />} />
-      <Route path="debug" element={<DebugLayout />}>
-        <Route index element={<Debug />} />
-        <Route path="debug-dynamic" element={<DebugDynamic />} />
-        <Route path="debug2" element={<Debug2 />} />
+      <Route element={<DebugLayout />}>
+        <Route path="debug" element={<Debug />} />
+        <Route path="debug/debug-dynamic" element={<DebugDynamic />} />
+        <Route path="debug-component" element={<DebugComponent />} />
       </Route>
       <Route path="sign-up" element={<SignUp />} />
       <Route path="sign-in" element={<SignIn />} />

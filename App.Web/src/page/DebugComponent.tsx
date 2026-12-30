@@ -4,11 +4,11 @@ import { resolveGrid, useGridStore } from '../GridStore.tsx';
 import { GRID_PLANE_INDEX_DIALOG } from '../../../App.Server/dto/shared/grid-dto.ts';
 
 // Subpage of Debug.
-export default function Debug2() {
+export default function DebugComponent() {
   const { gridPlaneDto, load } = useGridStore();
 
   useEffectOnce(() => {
-    void load('debug2');
+    void load('debugComponent');
   }, [load]);
 
   // Delete confirmation, opened by the server at GridPlaneDto.grids[0].planes[1].grids[0].
@@ -17,7 +17,7 @@ export default function Debug2() {
 
   return (
     <div>
-      <h1>Debug2</h1>
+      <h1>Debug Component</h1>
       <div className="mt-4">
         <Grid path={[0]} />
       </div>

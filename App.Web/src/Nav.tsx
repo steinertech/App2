@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { languageFromPathname, stripLanguagePrefix, translate, withLanguagePrefix, type Language } from './util/util-i18n.ts';
 import { useAppState } from './AppState.tsx';
+import { linkList as debugLinkList } from './page/DebugLayout.tsx';
 import { linkList as schemaLinkList } from './page/SchemaLayout.tsx';
 import { buttonNavClassName, buttonNavPrimaryClassName } from './style.ts';
 
@@ -13,7 +14,7 @@ const linkList: { to: string; key: string; label: string; isSignIn?: boolean; su
   { to: '/storage', key: 'storage', label: 'Storage', isSignIn: true },
   { to: '/schema', key: 'schema', label: 'Schema', isSignIn: true, subPaths: schemaLinkList.map((link) => link.to) },
   { to: '/project', key: 'project', label: 'Project', isSignIn: true },
-  { to: '/debug', key: 'debug', label: 'Debug', isSignIn: true },
+  { to: '/debug', key: 'debug', label: 'Debug', isSignIn: true, subPaths: debugLinkList.map((link) => link.to) },
   { to: '/about', key: 'about', label: 'About' },
 ];
 

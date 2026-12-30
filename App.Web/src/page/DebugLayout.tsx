@@ -2,10 +2,10 @@ import { Outlet } from 'react-router-dom';
 import Sidebar, { type SidebarLink } from '../Sidebar.tsx';
 import { container } from '../style.ts';
 
-const linkList: SidebarLink[] = [
+export const linkList: SidebarLink[] = [
   { to: '/debug', label: 'Debug' },
   { to: '/debug/debug-dynamic', label: 'Debug Dynamic' },
-  { to: '/debug/debug2', label: 'Debug2' },
+  { to: '/debug-component', label: 'Debug Component' },
 ];
 
 // Debug page and its subpages, with a Sidebar for the second level navigation.
