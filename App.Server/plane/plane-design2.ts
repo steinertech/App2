@@ -1,10 +1,27 @@
 import { gridCommandIsReload, GridCommandEnum, GridDto, GridLayoutEnum, GridPatchDto, GridPatchEnum, GridPlaneDto } from '../dto/shared/grid-dto.js';
 import { design2Delete, design2Insert, design2Load, design2LoadByIds, design2Update } from '../util/db/util-design2.js';
-import { Design2Dto } from '../dto/db/design2-dto.js';
+import { Design2BandEnum, Design2Dto } from '../dto/db/design2-dto.js';
 import { GridConfigColumnDto, GridConfigTypeEnum, GridConfigDto } from '../dto/grid-config-dto.js';
 import { gridPatchDeleteMulti } from '../util/core/util-grid.js';
 import { gridFilterMultiLoad } from '../util/core/util-grid-lookup.js';
 import { gridDataLoad } from '../util/core/util-grid-data.js';
+
+/** The names of Design2BandEnum, e.g. "Header". */
+const DESIGN2_BAND_ENUM_NAMES = Object.keys(Design2BandEnum).filter((key) => isNaN(Number(key)));
+
+/** Parses a Design2BandEnum name (case-insensitive, e.g. "header") or number (e.g. "1"). "" is Design2BandEnum.None. */
+function design2BandEnumFromText(text: string): Design2BandEnum {
+  const value = text.trim();
+  if (value === '') {
+    return Design2BandEnum.None;
+  }
+  const name = DESIGN2_BAND_ENUM_NAMES.find((name) => name.toLowerCase() === value.toLowerCase());
+  const result = name !== undefined ? Design2BandEnum[name as keyof typeof Design2BandEnum] : Number(value);
+  if (!Number.isInteger(result) || Design2BandEnum[result] === undefined) {
+    throw new Error(`Band "${text}" is not one of: ${DESIGN2_BAND_ENUM_NAMES.join(', ')}!`);
+  }
+  return result;
+}
 
 /** Parses a whole number, label naming the column in the error. Empty clears the value (null, since MongoDB's $set would skip or keep an undefined one). */
 function design2WholeNumberFromText(label: string, text: string): number | null {
@@ -24,6 +41,14 @@ const DESIGN2_CONFIG: GridConfigDto = {
   title: 'Design2',
   columns: [
     { columnName: 'bandName' satisfies keyof Design2Dto, text: 'Band Name', typeEnum: GridConfigTypeEnum.Text },
+    {
+      columnName: 'bandEnum' satisfies keyof Design2Dto,
+      text: 'Band Enum',
+      typeEnum: GridConfigTypeEnum.Number,
+      valueToText: (value) => Design2BandEnum[value as Design2BandEnum] ?? String(value),
+      valueFromText: design2BandEnumFromText,
+      rowToOptions: () => DESIGN2_BAND_ENUM_NAMES,
+    },
     { columnName: 'sort' satisfies keyof Design2Dto, typeEnum: GridConfigTypeEnum.Number, valueFromText: (text) => design2WholeNumberFromText('Sort', text) },
   ],
   setting: { isSelectPatch: true },
