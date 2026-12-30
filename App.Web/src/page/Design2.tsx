@@ -23,6 +23,8 @@ export default function Design2() {
       <div className="flex flex-col gap-4 lg:flex-row lg:gap-6">
         <div className="min-w-0 flex-1">
           <Grid path={[0]} />
+          {/* Design2 Form of the selected row, only returned by the server for a Form band. */}
+          {gridPlaneDto.grids?.[2] !== undefined && <Grid path={[2]} />}
         </div>
         {/* Properties of the selected row. */}
         <aside className={sidebarRightClassName}>
