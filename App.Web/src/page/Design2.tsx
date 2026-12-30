@@ -2,6 +2,7 @@ import { useEffectOnce } from '../util/util-main.ts';
 import Grid from '../Grid.tsx';
 import { resolveGrid, useGridStore } from '../GridStore.tsx';
 import { GRID_PLANE_INDEX_DIALOG } from '../../../App.Server/dto/shared/grid-dto.ts';
+import { sidebarRightClassName } from '../style.ts';
 
 // Subpage of Schema.
 export default function Design2() {
@@ -19,7 +20,15 @@ export default function Design2() {
   return (
     <div>
       <h1>Design2</h1>
-      <Grid path={[0]} />
+      <div className="flex flex-col gap-4 lg:flex-row lg:gap-6">
+        <div className="min-w-0 flex-1">
+          <Grid path={[0]} />
+        </div>
+        {/* Properties of the selected row. */}
+        <aside className={sidebarRightClassName}>
+          <Grid path={[1]} />
+        </aside>
+      </div>
       {isModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-gray-900/50 p-4" role="dialog" aria-modal="true">
           <div className="w-full max-w-md rounded-lg bg-white p-6 shadow-xl">

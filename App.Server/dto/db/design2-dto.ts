@@ -5,4 +5,11 @@ export interface Design2Dto extends DbDto {
   name?: `BandName/${string}/`;
   bandName?: string;
   sort?: number;
+  headerTitle?: string;
+  tableTitle?: string;
+  tableName?: string;
+  formTitle?: string;
+  formTableName?: string;
+  formRowCount?: number;
+  formColumnCount?: number;
 }

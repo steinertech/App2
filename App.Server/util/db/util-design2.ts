@@ -1,10 +1,15 @@
-import { dbDelete, dbInsert, dbLoad, dbUpdate } from '../core/util-db.js';
+import { dbDelete, dbInsert, dbLoad, dbLoadByIds, dbUpdate } from '../core/util-db.js';
 import { Design2Dto } from '../../dto/db/design2-dto.js';
 
 // Design2 rows are per project: sectorKeyProjectDb (the default of the db functions; like sectorKey(request, true)) also asserts the user is signed in (redirects to /sign-in otherwise).
 
 export async function design2Load(request: Request): Promise<Design2Dto[]> {
   return dbLoad<Design2Dto>(request, 'Design2Dto');
+}
+
+/** ids are ObjectId hex strings (the grid's rowKeys); invalid ones are ignored. */
+export async function design2LoadByIds(request: Request, ids: string[]): Promise<Design2Dto[]> {
+  return dbLoadByIds<Design2Dto>(request, 'Design2Dto', ids);
 }
 
 /** Derives a row's name from its band name: "BandName/<bandName>/". */
