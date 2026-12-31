@@ -218,6 +218,25 @@ export function gridFindCommand(gridDto: GridDto, controlName: string): GridDto 
   return gridPlaneGrids({ grids: [gridDto] }).find((nestedGridDto) => gridIsCommand(nestedGridDto, controlName));
 }
 
+/** Whether gridDto or a GridDto nested under it (e.g. its Delete confirmation or Filter Multi lookup) has a command. */
+export function gridHasCommand(gridDto: GridDto): boolean {
+  return gridPlaneGrids({ grids: [gridDto] }).some((nestedGridDto) => nestedGridDto.command !== undefined);
+}
+
+/**
+ * Returns the detail grid gridDto to be rebuilt with the rows of another master row: on the first page with no selection, sort or filter (gridFsp then selects its first row),
+ * without the pending command, unsaved modifies and an open lookup or dialog.
+ */
+export function gridDetailReset(gridDto: GridDto): GridDto {
+  return {
+    ...gridDto,
+    command: undefined,
+    modifies: undefined,
+    planes: undefined,
+    state: { ...gridDto.state, selectedRowIndex: undefined, selectedColumnName: undefined, selectedMultis: undefined, pageIndex: 0, sort: undefined, sortStack: undefined, filters: undefined, filterStacks: undefined, filterMultis: undefined },
+  };
+}
+
 export function gridIsCommand(gridDto: GridDto, controlName: string): boolean {
   return gridDto.command?.commandEnum === GridCommandEnum.Control && gridDto.command.controlName === controlName;
 }

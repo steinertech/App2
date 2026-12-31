@@ -2,7 +2,7 @@ import { GridCommandEnum, GridDto, GridPatchDto, GridPatchEnum, GridPlaneDto } f
 import { dynamicColumnNameLoad, dynamicInsert, dynamicIsColumnName, dynamicLoad, dynamicTableLoad, dynamicUpdate } from '../util/db/util-dynamic.js';
 import { DynamicDto, DynamicTableNameDto } from '../dto/db/dynamic-dto.js';
 import { GridConfigColumnDto, GridConfigTypeEnum, GridConfigDto } from '../dto/grid-config-dto.js';
-import { gridCellText, gridCellValue, gridColumns, gridFsp, gridRowValue } from '../util/core/util-grid.js';
+import { gridCellText, gridCellValue, gridColumns, gridDetailReset, gridFsp, gridHasCommand, gridRowValue } from '../util/core/util-grid.js';
 import { gridColumnChooserLoad, gridColumnChooserOk, gridFilterMultiLoad, gridFilterMultiOk, gridLookupSet } from '../util/core/util-grid-lookup.js';
 import { gridDataNew, gridDataSaveInsert, gridDataSaveUpdate } from '../util/core/util-grid-data.js';
 import { gridRender } from '../util/core/util-grid-render.js';
@@ -57,9 +57,21 @@ export function gridDynamicDataColumn(columnName: string, isHide?: boolean): Gri
  */
 export async function planeDynamicLoad(request: Request, gridPlaneDto: GridPlaneDto): Promise<GridPlaneDto> {
   // The Data grid depends on the reloaded dynamic grid (its selected row), so it is built afterwards.
-  const gridDto = await gridDynamicLoad(request, gridPlaneDto.grids?.[0] ?? {});
-  const dataGridDto = await gridDynamicDataLoad(request, gridPlaneDto.grids?.[1] ?? {}, gridDynamicSelectedTableName(gridDto));
-  return { ...gridPlaneDto, grids: [gridDto, dataGridDto] };
+  const gridDtoIn = gridPlaneDto.grids?.[0] ?? {};
+  const dataGridDtoIn = gridPlaneDto.grids?.[1] ?? {};
+  if (!gridHasCommand(dataGridDtoIn)) {
+    // The Data grid depends on the reloaded dynamic grid's selected row, so it is built afterwards.
+    const gridDto = await gridDynamicLoad(request, gridDtoIn);
+    return { ...gridPlaneDto, grids: [gridDto, await gridDynamicDataLoad(request, dataGridDtoIn, gridDynamicSelectedTableName(gridDto))] };
+  }
+
+  // A command of the Data grid (e.g. Save) applies to the tableName it showed and runs first: the selection is by rowIndex, so it can be another tableName once the
+  // dynamic grid is reloaded.
+  const tableNameIn = gridDynamicSelectedTableName(gridDtoIn);
+  const dataGridDto = await gridDynamicDataLoad(request, dataGridDtoIn, tableNameIn);
+  const gridDto = await gridDynamicLoad(request, gridDtoIn);
+  const tableName = gridDynamicSelectedTableName(gridDto);
+  return { ...gridPlaneDto, grids: [gridDto, tableName === tableNameIn ? dataGridDto : await gridDynamicDataLoad(request, gridDetailReset(dataGridDtoIn), tableName)] };
 }
 
 /** Returns the tableName of the selected row of the dynamic grid (its rowKey), or undefined if no row is selected. */
@@ -166,15 +178,7 @@ export async function planeDynamicPatch(request: Request, gridPlaneDto: GridPlan
   // The incoming state carries selected and the rowKeys of the loaded rows.
   const tableName = gridDynamicSelectedTableName(gridDto);
   if (gridDto.command?.commandEnum === GridCommandEnum.Select) {
-    // Other rows and columns are shown: start on the first page with no selection, sort or filter, and drop the pending command, unsaved modifies and an open lookup.
-    const dataGridDtoSelect: GridDto = {
-      ...dataGridDto,
-      command: undefined,
-      modifies: undefined,
-      planes: undefined,
-      state: { ...dataGridDto.state, selectedRowIndex: undefined, selectedColumnName: undefined, selectedMultis: undefined, pageIndex: 0, sort: undefined, sortStack: undefined, filters: undefined, filterStacks: undefined, filterMultis: undefined },
-    };
-    const grid = await gridDynamicDataLoad(request, dataGridDtoSelect, tableName);
+    const grid = await gridDynamicDataLoad(request, gridDetailReset(dataGridDto), tableName);
     return { ...gridPlaneDto, grids: [{}, { patches: [{ patchEnum: GridPatchEnum.Grid, grid } satisfies GridPatchDto] }] };
   }
   if (gridDto.command?.commandEnum === GridCommandEnum.FilterMulti) {

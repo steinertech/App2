@@ -8,7 +8,7 @@ import { projectUsersDelete, projectUsersLoadByProjectName, projectUsersSave } f
 import { ProjectDto } from '../dto/db/project-dto.js';
 import { ProjectUserDto } from '../dto/db/project-user-dto.js';
 import { GridConfigColumnDto, GridConfigTypeEnum, GridConfigDto } from '../dto/grid-config-dto.js';
-import { gridPatchDeleteMulti } from '../util/core/util-grid.js';
+import { gridDetailReset, gridHasCommand, gridPatchDeleteMulti } from '../util/core/util-grid.js';
 import { gridFilterMultiLoad } from '../util/core/util-grid-lookup.js';
 import { gridDataLoad } from '../util/core/util-grid-data.js';
 
@@ -35,10 +35,24 @@ const PROJECT_USER_CONFIG: GridConfigDto = {
  */
 export async function planeProjectLoad(request: Request, gridPlaneDto: GridPlaneDto): Promise<GridPlaneDto> {
   await userSessionAssert(request);
-  // The Project User grid depends on the reloaded Project grid's selected row, so it is built afterwards.
-  const projectGridDto = await gridProjectLoad(request, gridPlaneDto.grids?.[0] ?? {});
-  const projectUserGridDto = await gridProjectUserLoad(request, gridPlaneDto.grids?.[1] ?? {}, await projectSelectedName(request, projectGridDto));
-  return { ...gridPlaneDto, grids: [projectGridDto, projectUserGridDto] };
+  const projectGridDtoIn = gridPlaneDto.grids?.[0] ?? {};
+  const projectUserGridDtoIn = gridPlaneDto.grids?.[1] ?? {};
+  if (!gridHasCommand(projectUserGridDtoIn)) {
+    // The Project User grid depends on the reloaded Project grid's selected row, so it is built afterwards.
+    const projectGridDto = await gridProjectLoad(request, projectGridDtoIn);
+    return { ...gridPlaneDto, grids: [projectGridDto, await gridProjectUserLoad(request, projectUserGridDtoIn, await projectSelectedName(request, projectGridDto))] };
+  }
+
+  // A command of the Project User grid (e.g. Save, or Yes of its Delete confirmation) applies to the project it showed and runs first: the selection is by rowIndex,
+  // so it can be another project once the Project grid is reloaded.
+  const projectNameIn = await projectSelectedName(request, projectGridDtoIn);
+  const projectUserGridDto = await gridProjectUserLoad(request, projectUserGridDtoIn, projectNameIn);
+  const projectGridDto = await gridProjectLoad(request, projectGridDtoIn);
+  const projectName = await projectSelectedName(request, projectGridDto);
+  return {
+    ...gridPlaneDto,
+    grids: [projectGridDto, projectName === projectNameIn ? projectUserGridDto : await gridProjectUserLoad(request, gridDetailReset(projectUserGridDtoIn), projectName)],
+  };
 }
 
 /** The name of the Project grid's selected project (its rowKey is the _id), or undefined if none is selected or the user is not one of its project users. */
@@ -77,15 +91,7 @@ export async function planeProjectPatch(request: Request, gridPlaneDto: GridPlan
     };
   }
   if (projectGridDto.command?.commandEnum === GridCommandEnum.Select) {
-    // Other rows are shown in the Project User grid: start on the first page with no selection, sort or filter, and drop the pending command, unsaved modifies and an open lookup.
-    const projectUserGridDtoSelect: GridDto = {
-      ...projectUserGridDto,
-      command: undefined,
-      modifies: undefined,
-      planes: undefined,
-      state: { ...projectUserGridDto.state, selectedRowIndex: undefined, selectedColumnName: undefined, selectedMultis: undefined, pageIndex: 0, sort: undefined, sortStack: undefined, filters: undefined, filterStacks: undefined, filterMultis: undefined },
-    };
-    const grid = await gridProjectUserLoad(request, projectUserGridDtoSelect, projectName);
+    const grid = await gridProjectUserLoad(request, gridDetailReset(projectUserGridDto), projectName);
     return { ...gridPlaneDto, grids: [{}, { patches: [{ patchEnum: GridPatchEnum.Grid, grid } satisfies GridPatchDto] }] };
   }
   return { ...gridPlaneDto, grids: [await gridPatches(gridPlaneDto.grids?.[0] ?? {}, PROJECT_CONFIG.columns ?? [], () => projectsLoad(request)), {}] };
