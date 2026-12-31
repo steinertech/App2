@@ -9,6 +9,8 @@
     { "source": "/de/debug", "destination": "/de/debug/index.html" },
     { "source": "/debug-dynamic", "destination": "/debug-dynamic/index.html" },
     { "source": "/de/debug-dynamic", "destination": "/de/debug-dynamic/index.html" },
+    { "source": "/debug-component", "destination": "/debug-component/index.html" },
+    { "source": "/de/debug-component", "destination": "/de/debug-component/index.html" },
     { "source": "/sign-up", "destination": "/sign-up/index.html" },
     { "source": "/de/sign-up", "destination": "/de/sign-up/index.html" },
     { "source": "/sign-in", "destination": "/sign-in/index.html" },
@@ -19,6 +21,14 @@
     { "source": "/de/project", "destination": "/de/project/index.html" },
     { "source": "/storage", "destination": "/storage/index.html" },
     { "source": "/de/storage", "destination": "/de/storage/index.html" },
+    { "source": "/schema", "destination": "/schema/index.html" },
+    { "source": "/de/schema", "destination": "/de/schema/index.html" },
+    { "source": "/dynamic", "destination": "/dynamic/index.html" },
+    { "source": "/de/dynamic", "destination": "/de/dynamic/index.html" },
+    { "source": "/design2", "destination": "/design2/index.html" },
+    { "source": "/de/design2", "destination": "/de/design2/index.html" },
+    { "source": "/content2", "destination": "/content2/index.html" },
+    { "source": "/de/content2", "destination": "/de/content2/index.html" },
     { "source": "/(.*)", "destination": "/index.html" }
   ]
 }
