@@ -2,7 +2,7 @@ import { GRID_PLANE_INDEX_DIALOG, GridCellEnum, GridCommandEnum, GridControlDto,
 import { storageDelete, storageDownloadUrls, storageFiles, storageNew, storageRename } from '../util/core/util-storage.js';
 import { StorageFileDto } from '../dto/storage-file-dto.js';
 import { GridConfigTypeEnum, GridConfigDto } from '../dto/grid-config-dto.js';
-import { gridColumns, gridFsp, gridIsCommand, gridPatchDeleteMulti, gridSelectedMultiRowKeys, gridTables } from '../util/core/util-grid.js';
+import { gridColumns, gridFsp, gridIsCommand, gridModifyRowKey, gridPatchDeleteMulti, gridSelectedMultiRowKeys, gridTables } from '../util/core/util-grid.js';
 import { gridColumnChooserLoad, gridColumnChooserOk, gridFilterMultiLoad, gridFilterMultiOk, gridLookupSet } from '../util/core/util-grid-lookup.js';
 import { gridDataDelete, gridDataNew } from '../util/core/util-grid-data.js';
 import { gridRender } from '../util/core/util-grid-render.js';
@@ -96,7 +96,7 @@ export async function planeStorageLoad(request: Request, gridPlaneDto: GridPlane
   }
 
   if (gridDto.command?.commandEnum === GridCommandEnum.Save) {
-    // Rename first: its rowIndex values refer to the listing before any new entry is inserted.
+    // Rename first, so a new entry can take the old name of a renamed one.
     await gridStorageSaveRename(request, gridDto);
     await gridStorageSaveInsert(request, gridDto);
   }
@@ -212,28 +212,18 @@ async function gridStorageSaveInsert(request: Request, gridDto: GridDto): Promis
 }
 
 /**
- * Renames (in the current path) every existing file or folder whose fileNameOnly cell was changed.
- * The entry is looked up by rowIndex in the server's own listing (filtered, sorted and paged like the grid; not in client supplied rowKeys); a modify whose
- * original text doesn't match that entry (e.g. the listing changed meanwhile) is skipped.
+ * Renames every existing file or folder whose fileNameOnly cell was changed. The entry is identified by its rowKey (gridModifyRowKey; path relative to the
+ * sector key, folders end with "/"), which comes back from the client; storageRename prepends the caller's sector key. Throws if it no longer exists.
  */
 async function gridStorageSaveRename(request: Request, gridDto: GridDto): Promise<void> {
-  const path = gridStatePath(gridDto.state);
   const renameModifies = (gridDto.modifies ?? []).filter(
-    (modify) => !modify.isNew && modify.cellEnum === GridCellEnum.Edit && modify.columnName === 'fileNameOnly' && modify.rowIndex !== undefined,
+    (modify) => !modify.isNew && modify.cellEnum === GridCellEnum.Edit && modify.columnName === 'fileNameOnly',
   );
-  if (renameModifies.length === 0) {
-    return;
-  }
-
-  const files = gridFsp(await storageFiles(request, path), STORAGE_FILE_CONFIG.columns ?? [], gridDto.state).rows;
   for (const modify of renameModifies) {
-    const file = files[modify.rowIndex as number];
-    const fileNameOnlyModified = modify.textModified?.trim();
-    if (file?.fileNameOnly === undefined || file.fileNameOnly !== modify.text || !fileNameOnlyModified) {
-      continue;
-    }
-    const fileOrFolderName = file.isFolder ? `${file.fileNameOnly}/` : file.fileNameOnly;
-    await storageRename(request, path, fileOrFolderName, fileNameOnlyModified);
+    const rowKey = gridModifyRowKey(gridDto, modify);
+    // Split e.g. "a/b/Docs/" into path "a/b/" and name "Docs/".
+    const nameIndex = rowKey.replace(/\/$/, '').lastIndexOf('/') + 1;
+    await storageRename(request, rowKey.slice(0, nameIndex), rowKey.slice(nameIndex), modify.textModified ?? '');
   }
 }
 

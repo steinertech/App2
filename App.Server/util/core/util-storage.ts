@@ -196,7 +196,7 @@ export async function storageDelete(request: Request, path: string = '', fileOrF
  * Renames one fileOrFolderName of folder path (e.g. "a/b/", or "" for the root) below the sector key to fileOrFolderNameModified (same folder).
  * - Folder name (ends with "/", e.g. "Docs/"): renames the folder marker blob and every blob below it. A trailing "/" on fileOrFolderNameModified is optional.
  * - File name (e.g. "my.txt"): renames the file.
- * Throws if fileOrFolderNameModified is empty, contains "/", or already exists.
+ * Throws if fileOrFolderName does not exist, or if fileOrFolderNameModified is empty, contains "/", or already exists.
  */
 export async function storageRename(request: Request, path: string = '', fileOrFolderName: string, fileOrFolderNameModified: string): Promise<void> {
   [path, fileOrFolderName, fileOrFolderNameModified].forEach(storagePathAssert);
@@ -237,6 +237,10 @@ export async function storageRename(request: Request, path: string = '', fileOrF
     pathnames.push(...result.blobs.map((blob) => blob.pathname));
     cursor = result.hasMore ? result.cursor : undefined;
   } while (cursor);
+
+  if (pathnames.length === 0) {
+    throw new Error('Folder does not exist!');
+  }
 
   // rename() rejects pathnames ending with "/" ("Missing filename in pathname"), so folder marker blobs (of the folder and its
   // sub-folders) are recreated with createFolder() and the old ones deleted, while file blobs are renamed.
