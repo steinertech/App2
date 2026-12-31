@@ -15,12 +15,12 @@ const STORAGE_FILE_CONFIG: GridConfigDto = {
     { columnName: 'dateModified' satisfies keyof StorageFileDto, isReadOnly: true, text: 'Date Modified (UTC)', typeEnum: GridConfigTypeEnum.Text, valueToText: (value) => gridFormatDate(value as string) },
     { columnName: 'isFolder' satisfies keyof StorageFileDto, isReadOnly: true, typeEnum: GridConfigTypeEnum.Text, valueToText: (value) => (value === true ? 'Yes' : 'No') },
     { columnName: 'fileNameOnlySort' satisfies keyof StorageFileDto, typeEnum: GridConfigTypeEnum.Text, isHide: true },
-    { columnName: 'my', typeEnum: GridConfigTypeEnum.Text },
   ],
   // Path relative to the sector key (folders end with "/").
   rowToKey: (row) => (row as StorageFileDto).fileName ?? '',
   isColumnChooser: true,
-  rowButtons: [{ name: 'Select', text: 'Select' }],
+  // Navigates into the folder; a file is selected by clicking its row (Image Preview).
+  rowButtons: [{ name: 'Select', text: 'Select', isVisible: (row) => (row as StorageFileDto).isFolder === true }],
   setting: { isSelectPatch: true },
 };
 
@@ -46,9 +46,6 @@ export async function planeStorageLoad(request: Request, gridPlaneDto: GridPlane
           const pathSegments = [...(gridDto.state?.pathSegments ?? []), { name: folderName, text: folderName }];
           gridDto.state = { ...gridDto.state, pathSegments };
         }
-      } else if (fileName !== undefined) {
-        // TODO: Implement Select button click for fileName.
-        console.log('Storage Select rowKey:', fileName);
       }
     }
   }
