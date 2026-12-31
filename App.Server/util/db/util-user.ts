@@ -4,7 +4,7 @@ import { dbInsert, dbLoadByFilter, dbUpdate } from '../core/util-db.js';
 import { UserDto } from '../../dto/db/user-dto.js';
 import { SessionDto } from '../../dto/db/session-dto.js';
 import { domainName, sessionChangedSet } from '../core/util-main.js';
-import { sectorKeyDb, userSession, userSessionCacheClear } from '../core/util-sector-key.js';
+import { sectorKeyDb, sessionName, userSession, userSessionCacheClear } from '../core/util-sector-key.js';
 import { projectsLoadByEmail } from './util-project.js';
 
 /** Returns UserDto.name: "Domain/<domainName>/Email/<email>/". */
@@ -35,7 +35,7 @@ export async function signIn(request: Request, email: string, password: string) 
   await dbInsert<SessionDto>(
     request,
     'SessionDto',
-    [{ email, isSignIn: true, signInDate: new Date(), sessionId, name: 'SessionId/' + sessionId + '/', projectName }],
+    [{ email, isSignIn: true, signInDate: new Date(), sessionId, name: sessionName(sessionId), projectName }],
     false,
   );
   userSessionCacheClear(request);

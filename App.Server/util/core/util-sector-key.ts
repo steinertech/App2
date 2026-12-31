@@ -28,6 +28,11 @@ export function userSessionCacheClear(request: Request): void {
   userSessionByRequest.delete(request);
 }
 
+/** Returns SessionDto.name: "SessionId/<sessionId>/". */
+export function sessionName(sessionId: string): string {
+  return 'SessionId/' + sessionId + '/';
+}
+
 async function userSessionLoad(request: Request): Promise<SessionDto | null> {
   const cookieHeader = request.headers.get('cookie') ?? '';
   const sessionId = cookieHeader
@@ -45,6 +50,8 @@ async function userSessionLoad(request: Request): Promise<SessionDto | null> {
   return client.db(DB_NAME).collection<SessionDto>('myCollection').findOne({
     sectorKey: key,
     type: 'SessionDto',
+    // Uses the unique index { sectorKey: 1, name: 1 }; sessionId alone is not indexed and would scan every session of the domain.
+    name: sessionName(sessionId),
     sessionId,
     isSignIn: true,
     signInDate: { $gt: new Date(Date.now() - SESSION_MAX_AGE_SECONDS * 1000) },
