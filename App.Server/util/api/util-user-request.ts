@@ -13,6 +13,12 @@ const json = (body: UserResponseDto | null, status = 200, headers: Record<string
 export async function userApi(request: Request, userRequestDto: UserRequestDto): Promise<ApiResult> {
   const { requestEnum, email, password } = userRequestDto;
 
+  // Comes from the client: an object (e.g. { $ne: '' }) would be a query operator in signIn's MongoDB filter and match without the password.
+  if ([email, password].some((value: unknown) => value !== undefined && value !== null && typeof value !== 'string')) {
+    alertAdd(request, AlertEnum.Error, 'Invalid email or password');
+    return json({ success: false }, 400);
+  }
+
   switch (requestEnum) {
     case UserRequestEnum.SignUp: {
       await signUp(request, email ?? '', password ?? '');
