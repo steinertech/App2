@@ -28,17 +28,21 @@ const DYNAMIC_STATIC_COLUMN_NAMES: readonly string[] = ['tableName'] satisfies (
  * Columns of the Data grid: the static columns (DYNAMIC_STATIC_COLUMN_NAMES, DynamicDto fields), then the dynamic ones (further DynamicDto fields):
  * the SchemaDto.columnName list of tableName, or the standard columns A, B if no tableName is selected.
  * Column names not allowed by dynamicIsColumnName (e.g. name) or that are static column names are skipped.
- * hiddenColumnNames (e.g. of a "content2" Table grid) get isHide.
+ * hiddenColumnNames (e.g. of a "content2" grid) get isHide. The editable columns of formRows (e.g. of a "content2" Form grid) are never hidden and are added at the end
+ * if missing in the SchemaDto.columnName list, so all of them are saved.
  */
-async function gridDynamicDataColumns(request: Request, tableName: string | undefined, hiddenColumnNames?: string[]): Promise<GridConfigColumnDto[]> {
+async function gridDynamicDataColumns(
+  request: Request, tableName: string | undefined, hiddenColumnNames?: string[], formRows?: GridConfigColumnDto[][],
+): Promise<GridConfigColumnDto[]> {
+  const formColumnNames = (formRows ?? []).flat().filter((column) => !column.isReadOnly).map((column) => column.columnName).filter((columnName) => columnName !== undefined);
   const columnNames =
     tableName !== undefined
       ? (await dynamicColumnNameLoad(request, tableName)).filter((columnName) => !DYNAMIC_STATIC_COLUMN_NAMES.includes(columnName) && dynamicIsColumnName(columnName))
       : ['A', 'B'];
-  const isHide = (columnName: string): boolean | undefined => hiddenColumnNames?.includes(columnName) || undefined;
+  const isHide = (columnName: string): boolean | undefined => (hiddenColumnNames?.includes(columnName) && !formColumnNames.includes(columnName)) || undefined;
   return [
     ...DYNAMIC_STATIC_COLUMN_NAMES.map((columnName): GridConfigColumnDto => ({ columnName, typeEnum: GridConfigTypeEnum.Text, isHide: isHide(columnName) })),
-    ...[...new Set(columnNames)].map((columnName) => gridDynamicDataColumn(columnName, isHide(columnName))),
+    ...[...new Set([...columnNames, ...formColumnNames.filter((columnName) => !DYNAMIC_STATIC_COLUMN_NAMES.includes(columnName))])].map((columnName) => gridDynamicDataColumn(columnName, isHide(columnName))),
   ];
 }
 
@@ -86,18 +90,19 @@ async function gridDynamicLoad(request: Request, gridDto: GridDto): Promise<Grid
 }
 
 /**
- * Builds the Data grid. tableName (the selected row of the dynamic grid, or the tableName of a "content2" Table grid) filters the rows and is the default tableName
+ * Builds the Data grid. tableName (the selected row of the dynamic grid, or the tableName of a "content2" grid) filters the rows and is the default tableName
  * of inserted rows; undefined shows all rows. rowFilter (e.g. the detail filter of a "content2" grid) further filters the rows, if set. newValues (e.g. the master
- * values of a "content2" detail grid) are set on every inserted row and shown as labels in the New row. isColumnChooser (e.g. a "content2" Table grid) adds the
+ * values of a "content2" detail grid) are set on every inserted row and shown as labels in the New row. isColumnChooser (e.g. a "content2" grid) adds the
  * toolbar's Column Chooser button (opened by gridDynamicDataColumnChooserLoad), showing only the chosen columns (GridStateDto.columnNames). hiddenColumnNames (e.g. of a
- * "content2" Table grid) are never shown, nor offered by the Column Chooser; newValues are still set on them. isDistinct (not used by any
- * plane yet) shows one read-only row per distinct combination of the shown columns' texts (see gridDynamicDataDistinct).
+ * "content2" grid) are never shown, nor offered by the Column Chooser; newValues are still set on them. formRows (e.g. of a "content2" Form grid) is
+ * GridConfigDto.formRows, used in the form layout only and not affected by the Column Chooser; its columns are also part of the other layouts (gridDynamicDataColumns). isDistinct (not used by any
+ * plane yet, not together with formRows) shows one read-only row per distinct combination of the shown columns' texts (see gridDynamicDataDistinct).
  */
 export async function gridDynamicDataLoad(
   request: Request, gridDto: GridDto, tableName: string | undefined, rowFilter?: (dynamic: DynamicDto) => boolean, newValues?: Record<string, string>,
-  isColumnChooser?: boolean, hiddenColumnNames?: string[], isDistinct?: boolean,
+  isColumnChooser?: boolean, hiddenColumnNames?: string[], formRows?: GridConfigColumnDto[][], isDistinct?: boolean,
 ): Promise<GridDto> {
-  const dataColumns = await gridDynamicDataColumns(request, tableName, hiddenColumnNames);
+  const dataColumns = await gridDynamicDataColumns(request, tableName, hiddenColumnNames, formRows);
   // Column Chooser Ok: apply the chosen columns (GridStateDto.columnNames) before the rows are built.
   gridColumnChooserOk(gridDto, dataColumns);
   const columns = gridColumns(dataColumns, gridDto.state);
@@ -118,10 +123,10 @@ export async function gridDynamicDataLoad(
   // A distinct row stands for all rows of its key group, so it isn't edited; its rowKey is the _id of any row of its key group (see gridDynamicDataDistinct).
   const renderColumns = isDistinct ? columns.map((column): GridConfigColumnDto => ({ ...column, isReadOnly: true })) : columns;
   // No multi select: the grid has no Delete (isDeleteHide).
-  const result = gridRender(gridDto, dynamics, renderColumns, fspState, new Set(), { ...DYNAMIC_DATA_CONFIG, isColumnChooser });
+  const result = gridRender(gridDto, dynamics, renderColumns, fspState, new Set(), { ...DYNAMIC_DATA_CONFIG, isColumnChooser, formRows });
 
   if (gridDto.command?.commandEnum === GridCommandEnum.New) {
-    gridDataNew(result, columns, newValues);
+    gridDataNew(result, columns, newValues, formRows);
   }
 
   // Lookup (planes[0]): Column Chooser (opened by gridDynamicDataColumnChooserLoad, kept open while planes[0].planeName is columnChooser)
@@ -185,23 +190,23 @@ export async function planeDynamicPatch(request: Request, gridPlaneDto: GridPlan
 
 /**
  * Returns the Filter Multi lookup plane (see gridFilterMultiLoad) of the Data grid gridDto with the DynamicDto rows of tableName (all rows if undefined), only those of
- * rowFilter if set (see gridDynamicDataLoad), without hiddenColumnNames.
+ * rowFilter if set, without hiddenColumnNames and with the columns of formRows (see gridDynamicDataLoad).
  */
 export async function gridDynamicDataFilterMultiLoad(
-  request: Request, gridDto: GridDto, tableName: string | undefined, rowFilter?: (dynamic: DynamicDto) => boolean, hiddenColumnNames?: string[],
+  request: Request, gridDto: GridDto, tableName: string | undefined, rowFilter?: (dynamic: DynamicDto) => boolean, hiddenColumnNames?: string[], formRows?: GridConfigColumnDto[][],
 ): Promise<GridPlaneDto | undefined> {
   const dynamics = (await dynamicLoad(request, tableName)).filter((dynamic) => rowFilter?.(dynamic) ?? true);
-  return gridFilterMultiLoad(gridDto, await gridDynamicDataColumns(request, tableName, hiddenColumnNames), dynamics);
+  return gridFilterMultiLoad(gridDto, await gridDynamicDataColumns(request, tableName, hiddenColumnNames, formRows), dynamics);
 }
 
 /**
- * Returns the Column Chooser lookup plane (see gridColumnChooserLoad) of the Data grid gridDto with the columns of tableName without hiddenColumnNames
+ * Returns the Column Chooser lookup plane (see gridColumnChooserLoad) of the Data grid gridDto with the columns of tableName without hiddenColumnNames and with those of formRows
  * (see gridDynamicDataLoad's isColumnChooser).
  */
 export async function gridDynamicDataColumnChooserLoad(
-  request: Request, gridDto: GridDto, tableName: string | undefined, hiddenColumnNames?: string[],
+  request: Request, gridDto: GridDto, tableName: string | undefined, hiddenColumnNames?: string[], formRows?: GridConfigColumnDto[][],
 ): Promise<GridPlaneDto | undefined> {
-  return gridColumnChooserLoad(gridDto, await gridDynamicDataColumns(request, tableName, hiddenColumnNames));
+  return gridColumnChooserLoad(gridDto, await gridDynamicDataColumns(request, tableName, hiddenColumnNames, formRows));
 }
 
 /** New rows get tableName (the selected tableName) unless their tableName cell is entered. */

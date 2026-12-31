@@ -1,12 +1,11 @@
-import { GridCommandEnum, GridDto, GridLayoutEnum, GridPatchDto, GridPatchEnum, GridPlaneDto } from '../dto/shared/grid-dto.js';
+import { GridCommandEnum, GridDto, GridPatchDto, GridPatchEnum, GridPlaneDto } from '../dto/shared/grid-dto.js';
 import { GridConfigColumnDto, GridConfigDto, GridConfigTypeEnum } from '../dto/grid-config-dto.js';
 import { DynamicDto } from '../dto/db/dynamic-dto.js';
 import { Design2BandEnum, Design2Dto, Design2FormCellDto } from '../dto/db/design2-dto.js';
 import { design2Load, design2LoadByIds } from '../util/db/util-design2.js';
 import { design2MasterDetailIsEffective, design2MasterDetailLoad } from '../util/db/util-design2-master-detail.js';
-import { dynamicInsert, dynamicIsColumnName, dynamicLoad, dynamicLoadByIds, dynamicUpdate } from '../util/db/util-dynamic.js';
-import { gridCellText, gridFsp, gridFspCompare, gridRowValue } from '../util/core/util-grid.js';
-import { gridDataNew, gridDataSaveInsert, gridDataSaveUpdate } from '../util/core/util-grid-data.js';
+import { dynamicIsColumnName, dynamicLoadByIds } from '../util/db/util-dynamic.js';
+import { gridCellText, gridFspCompare, gridRowValue } from '../util/core/util-grid.js';
 import { gridRender } from '../util/core/util-grid-render.js';
 import { design2FormSize } from './plane-design2.js';
 import { gridDynamicDataColumn, gridDynamicDataColumnChooserLoad, gridDynamicDataFilterMultiLoad, gridDynamicDataLoad } from './plane-dynamic.js';
@@ -35,8 +34,8 @@ function design2TableName(design2Dto: Design2Dto): string | undefined {
   }
 }
 
-/** Columns not shown in the grid of a Table row: tableName, since all its rows have the same one (still set on inserted rows). */
-const CONTENT2_TABLE_HIDDEN_COLUMN_NAMES: string[] = ['tableName' satisfies keyof DynamicDto];
+/** Columns not shown in the grid of a Table or Form row (unless a field of the form): tableName, since all its rows have the same one (still set on inserted rows). */
+const CONTENT2_HIDDEN_COLUMN_NAMES: string[] = ['tableName' satisfies keyof DynamicDto];
 
 /** Returns the title property of the row's bandEnum (for a Table or Form row its table name if empty, see design2TableName), its bandName if empty. */
 function design2Title(design2Dto: Design2Dto): string | undefined {
@@ -118,8 +117,8 @@ async function content2DetailLoad(request: Request, masterDetails: Content2Maste
 }
 
 /**
- * Builds the grid gridIndex of gridDtos from its row design2Dto: for a Table the Data grid of the "dynamic" plane with a Column Chooser, for a Form gridContent2FormLoad, with the
- * DynamicDto rows of its table (design2TableName), as a detail grid only those of its master values (content2DetailLoad), as a master grid with isSelectPatch; without table name no data. Titled by design2Title.
+ * Builds the grid gridIndex of gridDtos from its row design2Dto: for a Table or Form the Data grid of the "dynamic" plane with a Column Chooser, for a Form with
+ * content2FormRows as its form layout (shown once the user switches to it by the Layout button), with the DynamicDto rows of its table (design2TableName), as a detail grid only those of its master values (content2DetailLoad), as a master grid with isSelectPatch; without table name no data. Titled by design2Title.
  */
 async function gridContent2Load(request: Request, design2Dto: Design2Dto, masterDetails: Content2MasterDetail[], gridIndex: number, gridDtos: GridDto[]): Promise<GridDto> {
   const gridDto = gridDtos[gridIndex];
@@ -130,9 +129,7 @@ async function gridContent2Load(request: Request, design2Dto: Design2Dto, master
     return { ...gridRender({ state: { context: gridDto.state?.context } }, [], [], {}, new Set(), CONTENT2_NO_DATA_CONFIG), title };
   }
   const detail = await content2DetailLoad(request, masterDetails, gridIndex, gridDtos);
-  const grid = design2Dto.bandEnum === Design2BandEnum.Form
-    ? await gridContent2FormLoad(request, gridDto, design2Dto, tableName, detail)
-    : await gridDynamicDataLoad(request, gridDto, tableName, detail?.rowFilter, detail?.newValues, true, CONTENT2_TABLE_HIDDEN_COLUMN_NAMES);
+  const grid = await gridDynamicDataLoad(request, gridDto, tableName, detail?.rowFilter, detail?.newValues, true, CONTENT2_HIDDEN_COLUMN_NAMES, content2FormRows(design2Dto));
   const isMaster = masterDetails.some(({ masterIndex }) => masterIndex === gridIndex);
   return { ...grid, title, setting: isMaster ? { ...grid.setting, isSelectPatch: true } : grid.setting };
 }
@@ -160,53 +157,23 @@ function content2FormCells(formCells: Design2FormCellDto[], columnNames: string[
 }
 
 /**
- * Builds the grid of the Form row design2Dto, always in the form layout (no toolbar, so no Layout button): the header columns A, B, C, ... and the rows of design2FormSize, each cell
- * its formFieldName ("Cell" if empty) above a text box with that field of the DynamicDto row (the label "Empty" if formFieldName is empty or not allowed by dynamicIsColumnName),
- * the whole form repeated for each DynamicDto row of the current page (every cell's rowIndex being that row's index on the page), followed by the navigator.
- * Only the rows of tableName and detail are shown. New appends one empty form; Save writes the text boxes into their rows and inserts new ones with tableName and detail's newValues.
- * A cell covers formColumnSpan columns and formRowSpan rows (content2FormCells).
+ * Returns the GridConfigDto.formRows of the Form row design2Dto: the rows and columns of design2FormSize, each cell its formFieldName as label above that field of the DynamicDto row
+ * (the read-only text "Empty" if formFieldName is empty (label "Cell") or not allowed by dynamicIsColumnName), covering formColumnSpan columns and formRowSpan rows (content2FormCells).
+ * undefined (the default form of gridRenderLayoutForm) if a count is 0 or it is not a Form.
  */
-async function gridContent2FormLoad(request: Request, gridDto: GridDto, design2Dto: Design2Dto, tableName: string, detail: Content2Detail | undefined): Promise<GridDto> {
+function content2FormRows(design2Dto: Design2Dto): GridConfigColumnDto[][] | undefined {
   const { columnNames, rowCount } = design2FormSize(design2Dto);
-  const isForm = rowCount > 0;
-  // A text box's columnName is its formFieldName (not A, B, ..., which repeat for every form row, while a modify is identified by its rowIndex and columnName).
-  const formRows = content2FormCells(design2Dto.formCells ?? [], columnNames, rowCount).map((formCells) => formCells.map((formCell): GridConfigColumnDto => {
+  if (rowCount === 0) {
+    return undefined;
+  }
+  return content2FormCells(design2Dto.formCells ?? [], columnNames, rowCount).map((formCells) => formCells.map((formCell): GridConfigColumnDto => {
     const fieldName = formCell.formFieldName?.trim() || undefined;
     const span = { columnSpan: formCell.formColumnSpan, rowSpan: formCell.formRowSpan };
+    // No columnName (A, B, ...) on an "Empty" cell: it could be the name of a field.
     return fieldName !== undefined && dynamicIsColumnName(fieldName)
       ? { ...gridDynamicDataColumn(fieldName), text: fieldName, ...span }
-      : { columnName: formCell.columnName, text: fieldName ?? 'Cell', isReadOnly: true, rowToValue: () => 'Empty', ...span };
+      : { text: fieldName ?? 'Cell', isReadOnly: true, rowToValue: () => 'Empty', ...span };
   }));
-  // One column per field name, so only the fields of the form are saved.
-  const columns = [...new Map(formRows.flat().filter((column) => !column.isReadOnly).map((column) => [column.columnName, column])).values()];
-
-  if (gridDto.command?.commandEnum === GridCommandEnum.Save) {
-    await dynamicUpdate(request, await gridDataSaveUpdate<DynamicDto>(request, 'DynamicDto', gridDto, columns));
-    // The master values win over a modify of the same field, so the detail grid shows the inserted row.
-    const inserts = gridDataSaveInsert<DynamicDto>(gridDto, columns, () => ({ tableName }));
-    await dynamicInsert(request, inserts.map((dynamic): DynamicDto => ({ ...dynamic, ...detail?.newValues })));
-  }
-
-  const dynamics = (await dynamicLoad(request, tableName)).filter((dynamic) => detail?.rowFilter(dynamic) ?? true);
-  // Filter-Sort-Page: no columns, so no filter or sort.
-  const { rows, state } = gridFsp(dynamics, [], gridDto.state);
-
-  const config: GridConfigDto = {
-    title: 'Form',
-    layoutEnum: GridLayoutEnum.Form,
-    formRows,
-    formHeaders: isForm ? columnNames : undefined,
-    isDeleteHide: true,
-    isToolbarHide: true,
-  };
-  // Of the incoming state only context, page and selection are kept, not e.g. the layout from before the row became a Form; the selected column only with its row.
-  const selectedColumnName = gridDto.state?.selectedRowIndex !== undefined ? gridDto.state.selectedColumnName : undefined;
-  const result = gridRender({ state: { context: gridDto.state?.context, selectedColumnName } }, rows, columns, state, new Set(), config);
-
-  if (gridDto.command?.commandEnum === GridCommandEnum.New) {
-    gridDataNew(result, columns, detail?.newValues, formRows);
-  }
-  return result;
 }
 
 /**
@@ -231,7 +198,7 @@ export async function planeContent2Load(request: Request, gridPlaneDto: GridPlan
 }
 
 /**
- * Patches the "content2" plane's grids: for a Table row GridCommandEnum.FilterMulti opens the Filter Multi lookup (distinct texts of its column, for a detail grid only of the rows it
+ * Patches the "content2" plane's grids: for a Table or Form row GridCommandEnum.FilterMulti opens the Filter Multi lookup (distinct texts of its column, for a detail grid only of the rows it
  * shows) and GridCommandEnum.ColumnChooser the Column Chooser lookup of the grid that sent it; GridCommandEnum.Select of a master grid (isSelectPatch) replaces its detail
  * grids (gridContent2SelectPatch).
  */
@@ -248,18 +215,18 @@ export async function planeContent2Patch(request: Request, gridPlaneDto: GridPla
   const design2Dtos = gridDtos.map((gridDto) => design2DtosLoaded.find((design2Dto) => design2Dto._id?.toHexString() === gridContent2Design2Id(gridDto)));
   const design2Dto = design2Dtos[gridIndex];
   const tableName = design2Dto !== undefined ? design2TableName(design2Dto) : undefined;
-  if (design2Dto === undefined || tableName === undefined || (commandEnum !== GridCommandEnum.Select && design2Dto.bandEnum !== Design2BandEnum.Table)) {
+  if (design2Dto === undefined || tableName === undefined) {
     return { ...gridPlaneDto, grids };
   }
   const gridDto = gridDtos[gridIndex];
   if (commandEnum === GridCommandEnum.ColumnChooser) {
-    grids[gridIndex] = gridContent2LookupPatch(await gridDynamicDataColumnChooserLoad(request, gridDto, tableName, CONTENT2_TABLE_HIDDEN_COLUMN_NAMES));
+    grids[gridIndex] = gridContent2LookupPatch(await gridDynamicDataColumnChooserLoad(request, gridDto, tableName, CONTENT2_HIDDEN_COLUMN_NAMES, content2FormRows(design2Dto)));
     return { ...gridPlaneDto, grids };
   }
   const masterDetails = await content2MasterDetailsLoad(request, design2Dtos);
   if (commandEnum === GridCommandEnum.FilterMulti) {
     const detail = await content2DetailLoad(request, masterDetails, gridIndex, gridDtos);
-    grids[gridIndex] = gridContent2LookupPatch(await gridDynamicDataFilterMultiLoad(request, gridDto, tableName, detail?.rowFilter, CONTENT2_TABLE_HIDDEN_COLUMN_NAMES));
+    grids[gridIndex] = gridContent2LookupPatch(await gridDynamicDataFilterMultiLoad(request, gridDto, tableName, detail?.rowFilter, CONTENT2_HIDDEN_COLUMN_NAMES, content2FormRows(design2Dto)));
     return { ...gridPlaneDto, grids };
   }
   for (const [detailIndex, grid] of await gridContent2SelectPatch(request, design2Dtos, masterDetails, gridIndex, gridDtos)) {
