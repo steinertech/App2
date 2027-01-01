@@ -14,9 +14,10 @@ import { gridDataLoad } from '../util/core/util-grid-data.js';
 
 const PROJECT_CONFIG: GridConfigDto = {
   title: 'Project',
-  columns: (['name', 'description'] as const satisfies readonly (keyof ProjectDto)[]).map(
-    (columnName): GridConfigColumnDto => ({ columnName, typeEnum: GridConfigTypeEnum.Text }),
-  ),
+  columns: [
+    { columnName: 'name' satisfies keyof ProjectDto, typeEnum: GridConfigTypeEnum.Text },
+    { columnName: 'description' satisfies keyof ProjectDto, typeEnum: GridConfigTypeEnum.Text },
+  ],
   rowButtons: [{ name: 'Switch', text: 'Switch' }],
   setting: { isSelectPatch: true },
 };
@@ -24,9 +25,9 @@ const PROJECT_CONFIG: GridConfigDto = {
 // Detail grid of the Project grid: its projectName is the selected project's, so it is not a column.
 const PROJECT_USER_CONFIG: GridConfigDto = {
   title: 'Project User',
-  columns: (['email'] as const satisfies readonly (keyof ProjectUserDto)[]).map(
-    (columnName): GridConfigColumnDto => ({ columnName, typeEnum: GridConfigTypeEnum.Text }),
-  ),
+  columns: [
+    { columnName: 'email' satisfies keyof ProjectUserDto, typeEnum: GridConfigTypeEnum.Text },
+  ],
 };
 
 /**

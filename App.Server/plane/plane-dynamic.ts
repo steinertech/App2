@@ -10,9 +10,9 @@ import { gridRender } from '../util/core/util-grid-render.js';
 /** Read-only grid of the distinct table names, so tableName is also its rowKey. */
 const DYNAMIC_TABLE_NAME_CONFIG: GridConfigDto = {
   title: 'Table',
-  columns: (['tableName'] as const satisfies readonly (keyof DynamicTableNameDto)[]).map(
-    (columnName): GridConfigColumnDto => ({ columnName, typeEnum: GridConfigTypeEnum.Text, isReadOnly: true }),
-  ),
+  columns: [
+    { columnName: 'tableName' satisfies keyof DynamicTableNameDto, typeEnum: GridConfigTypeEnum.Text, isReadOnly: true },
+  ],
   rowToKey: (row) => (row as DynamicTableNameDto).tableName,
   isDeleteHide: true,
   setting: { isSelectPatch: true },

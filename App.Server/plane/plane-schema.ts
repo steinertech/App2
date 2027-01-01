@@ -1,16 +1,17 @@
 import { GridCommandEnum, GridDto, GridPatchDto, GridPatchEnum, GridPlaneDto } from '../dto/shared/grid-dto.js';
 import { schemaDelete, schemaLoad, schemaUpdate, schemaInsert } from '../util/db/util-schema.js';
 import { SchemaDto } from '../dto/db/schema-dto.js';
-import { GridConfigColumnDto, GridConfigTypeEnum, GridConfigDto } from '../dto/grid-config-dto.js';
+import { GridConfigTypeEnum, GridConfigDto } from '../dto/grid-config-dto.js';
 import { gridPatchDeleteMulti } from '../util/core/util-grid.js';
 import { gridFilterMultiLoad } from '../util/core/util-grid-lookup.js';
 import { gridDataLoad } from '../util/core/util-grid-data.js';
 
 const SCHEMA_CONFIG: GridConfigDto = {
   title: 'Schema',
-  columns: (['tableName', 'columnName'] as const satisfies readonly (keyof SchemaDto)[]).map(
-    (columnName): GridConfigColumnDto => ({ columnName, typeEnum: GridConfigTypeEnum.Text }),
-  ),
+  columns: [
+    { columnName: 'tableName' satisfies keyof SchemaDto, typeEnum: GridConfigTypeEnum.Text },
+    { columnName: 'columnName' satisfies keyof SchemaDto, typeEnum: GridConfigTypeEnum.Text },
+  ],
 };
 
 /** Loads the "schema" plane: the schema grid (GridPlaneDto.grids[0]). */

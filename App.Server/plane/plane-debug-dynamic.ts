@@ -2,7 +2,7 @@ import { userSessionAssert } from '../util/core/util-sector-key.js';
 import { GridCommandEnum, GridDto, GridPatchDto, GridPatchEnum, GridPlaneDto } from '../dto/shared/grid-dto.js';
 import { debugDynamicSchemaLoad } from '../util/db/util-debug-dynamic-schema.js';
 import { DebugDynamicSchemaDto } from '../dto/db/debug-dynamic-schema-dto.js';
-import { GridConfigColumnDto, GridConfigTypeEnum, GridConfigDto } from '../dto/grid-config-dto.js';
+import { GridConfigTypeEnum, GridConfigDto } from '../dto/grid-config-dto.js';
 import { gridPatchDeleteMulti } from '../util/core/util-grid.js';
 import { gridColumnChooserLoad, gridFilterMultiLoad } from '../util/core/util-grid-lookup.js';
 import { gridDataLoad } from '../util/core/util-grid-data.js';
@@ -22,9 +22,10 @@ function debugDynamicSchemaIsPropertyFromText(text: string): boolean {
 const DEBUG_DYNAMIC_CONFIG: GridConfigDto = {
   title: 'Debug Dynamic Schema',
   columns: [
-    ...(['name', 'text', 'dynamicTableName', 'dynamicColumnName'] as const satisfies readonly (keyof DebugDynamicSchemaDto)[]).map(
-      (columnName): GridConfigColumnDto => ({ columnName, typeEnum: GridConfigTypeEnum.Text }),
-    ),
+    { columnName: 'name' satisfies keyof DebugDynamicSchemaDto, typeEnum: GridConfigTypeEnum.Text },
+    { columnName: 'text' satisfies keyof DebugDynamicSchemaDto, typeEnum: GridConfigTypeEnum.Text },
+    { columnName: 'dynamicTableName' satisfies keyof DebugDynamicSchemaDto, typeEnum: GridConfigTypeEnum.Text },
+    { columnName: 'dynamicColumnName' satisfies keyof DebugDynamicSchemaDto, typeEnum: GridConfigTypeEnum.Text },
     {
       columnName: 'isProperty' satisfies keyof DebugDynamicSchemaDto,
       text: 'Is Property',

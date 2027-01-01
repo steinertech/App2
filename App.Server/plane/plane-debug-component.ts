@@ -1,7 +1,7 @@
 import { gridCommandIsReload, GridCommandEnum, GridDto, GridLayoutEnum, GridPatchDto, GridPatchEnum, GridPlaneDto } from '../dto/shared/grid-dto.js';
 import { debugComponentLoad, debugComponentLoadByIds } from '../util/db/util-debug.js';
 import { DebugComponentDto } from '../dto/db/debug-component-dto.js';
-import { GridConfigColumnDto, GridConfigTypeEnum, GridConfigDto } from '../dto/grid-config-dto.js';
+import { GridConfigTypeEnum, GridConfigDto } from '../dto/grid-config-dto.js';
 import { gridPatchDeleteMulti } from '../util/core/util-grid.js';
 import { gridColumnChooserLoad, gridFilterMultiLoad } from '../util/core/util-grid-lookup.js';
 import { gridDataLoad } from '../util/core/util-grid-data.js';
@@ -9,9 +9,8 @@ import { gridDataLoad } from '../util/core/util-grid-data.js';
 const DEBUG_COMPONENT_CONFIG: GridConfigDto = {
   title: 'Debug Component',
   columns: [
-    ...(['name', 'text'] as const satisfies readonly (keyof DebugComponentDto)[]).map(
-      (columnName): GridConfigColumnDto => ({ columnName, typeEnum: GridConfigTypeEnum.Text }),
-    ),
+    { columnName: 'name' satisfies keyof DebugComponentDto, typeEnum: GridConfigTypeEnum.Text },
+    { columnName: 'text' satisfies keyof DebugComponentDto, typeEnum: GridConfigTypeEnum.Text },
     // Dynamic columns: not declared in DebugComponentDto, read and written directly as row.myDynamic and row.myProp.
     { columnName: 'myDynamic', typeEnum: GridConfigTypeEnum.Text },
     { columnName: 'myProp', typeEnum: GridConfigTypeEnum.Text },
