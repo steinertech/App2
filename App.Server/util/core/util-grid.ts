@@ -1,6 +1,6 @@
 import { GRID_PAGE_ROW_COUNT_DEFAULT, GRID_PAGE_ROW_COUNT_MAX, GRID_TABLE_INDEX_NAVIGATOR, GRID_TABLE_INDEX_DATA, GRID_TABLE_INDEX_FOOTER, GRID_TABLE_INDEX_TOOLBAR, GridCellDto, GridCellEnum, GridCommandEnum, GridControlEnum, GridDto, GridModifyDto, GridPatchDto, GridPatchEnum, gridPlaneGrids, GridRowDto, GridSortDto, GridStateDto, GridTableDto } from '../../dto/shared/grid-dto.js';
 import { titleCase } from './util-main.js';
-import { GridConfigColumnDto } from '../../dto/grid-config-dto.js';
+import { GridConfigColumnDto, GridConfigTypeEnum } from '../../dto/grid-config-dto.js';
 
 /** Placeholder of the load or patch time (with its label) in GridDto.titleDebug, replaced by gridLoadTimeSet once the whole response is rendered. */
 export const GRID_LOAD_TIME_PLACEHOLDER = '{loadTime}';
@@ -122,12 +122,30 @@ export function gridCellEditable(row: object, column: GridConfigColumnDto): Pick
   return options !== undefined ? { cellEnum: GridCellEnum.Select, options } : { cellEnum: GridCellEnum.Edit };
 }
 
-/** Returns the column's raw value of a cell text (e.g. GridModifyDto.textModified): GridConfigColumnDto.valueFromText(text) if set, else text itself. undefined stays undefined. */
+/**
+ * Returns the column's raw value of a cell text (e.g. GridModifyDto.textModified): GridConfigColumnDto.valueFromText(text) if set, else valueFromTextDefault(text)
+ * for a Number or Boolean column, else text itself. undefined stays undefined. Throws if the value of a Number or Boolean column (GridConfigColumnDto.typeEnum) is
+ * of another type; an empty text may give a missing value, which clears the cell.
+ */
 export function gridCellValue(text: string | undefined, column: GridConfigColumnDto): unknown {
   if (text === undefined) {
     return undefined;
   }
-  return column.valueFromText !== undefined ? column.valueFromText(text) : text;
+  const isNumber = column.typeEnum === GridConfigTypeEnum.Number;
+  const isBoolean = column.typeEnum === GridConfigTypeEnum.Boolean;
+  const valueFromText = column.valueFromText ?? (isNumber || isBoolean ? valueFromTextDefault : undefined);
+  const result = valueFromText !== undefined ? valueFromText(text) : text;
+  if (text.trim() === '' && (result === undefined || result === null)) {
+    return result;
+  }
+  const columnText = column.text ?? titleCase(column.columnName) ?? '';
+  if (isNumber && !Number.isFinite(result)) {
+    throw new Error(`${columnText} "${text}" is not a number!`);
+  }
+  if (isBoolean && typeof result !== 'boolean') {
+    throw new Error(`${columnText} "${text}" is not Yes or No!`);
+  }
+  return result;
 }
 
 /** Returns the number a filter operand of a number value stands for (parsed by GridConfigColumnDto.valueFromText if set, e.g. "5.6kg" → 5600), or undefined if it isn't one. */

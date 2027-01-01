@@ -11,6 +11,10 @@ export interface GridConfigColumnDto {
   columnName?: string;
   /** Header text. Defaults to titleCase(columnName). */
   text?: string;
+  /**
+   * Type of the values entered: a text that isn't a number (Number) or Yes or No (Boolean) throws an Error (see gridCellValue); empty clears the value.
+   * None (default) and Text are not checked.
+   */
   typeEnum?: GridConfigTypeEnum;
   /** If true, the column is not sent to App.Web (see gridColumns). */
   isHide?: boolean;
@@ -24,7 +28,8 @@ export interface GridConfigColumnDto {
    */
   valueToText?: (value: unknown) => string;
   /**
-   * Parses a cell text back to the column's raw value, e.g. "5.6kg" → 5600 (see gridCellValue). Defaults to the text itself. Returns undefined
+   * Parses a cell text back to the column's raw value, e.g. "5.6kg" → 5600 (see gridCellValue). Defaults to valueFromTextDefault for a Number or Boolean
+   * column, otherwise to the text itself. Returns undefined
    * if text can't be parsed; may also throw an Error, whose message reaches the user as an alert (see apiHandler).
    * Also used by the filter to parse the operands of a compare ("> 5.6kg") or range ("1kg..2kg").
    */
