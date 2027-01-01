@@ -13,7 +13,7 @@ const STORAGE_FILE_CONFIG: GridConfigDto = {
     { columnName: 'fileNameOnly' satisfies keyof StorageFileDto, text: 'File Name', typeEnum: GridConfigTypeEnum.Text, columnNameSort: 'fileNameOnlySort' satisfies keyof StorageFileDto },
     { columnName: 'size' satisfies keyof StorageFileDto, isReadOnly: true, typeEnum: GridConfigTypeEnum.Number, valueToText: (value) => gridFormatSize(value as number), valueFromText: gridParseSize },
     { columnName: 'dateModified' satisfies keyof StorageFileDto, isReadOnly: true, text: 'Date Modified (UTC)', typeEnum: GridConfigTypeEnum.Text, valueToText: (value) => gridFormatDate(value as string) },
-    { columnName: 'isFolder' satisfies keyof StorageFileDto, isReadOnly: true, typeEnum: GridConfigTypeEnum.Text, valueToText: (value) => (value === true ? 'Yes' : 'No') },
+    { columnName: 'isFolder' satisfies keyof StorageFileDto, isReadOnly: true, typeEnum: GridConfigTypeEnum.Boolean },
     { columnName: 'fileNameOnlySort' satisfies keyof StorageFileDto, typeEnum: GridConfigTypeEnum.Text, isHide: true },
   ],
   // Path relative to the sector key (folders end with "/").

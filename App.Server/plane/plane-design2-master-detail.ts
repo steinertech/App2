@@ -7,31 +7,13 @@ import { gridDataLoad } from '../util/core/util-grid-data.js';
 
 // The Design2 Master Detail grid of the "design2" plane (GridPlaneDto.grids[2], see planeDesign2Load/planeDesign2Patch in plane-design2.ts).
 
-/** Parses an "Is Active" cell text: true/yes/1 → true, false/no/0 or empty → false. */
-function design2MasterDetailIsActiveFromText(text: string): boolean {
-  const value = text.trim().toLowerCase();
-  if (['true', 'yes', '1'].includes(value)) {
-    return true;
-  }
-  if (['', 'false', 'no', '0'].includes(value)) {
-    return false;
-  }
-  throw new Error(`Is Active "${text}" is not true or false!`);
-}
-
 // name is not a column, so it's never sent to App.Web (design2MasterDetailInsert/design2MasterDetailUpdate set it).
 const DESIGN2_MASTER_DETAIL_COLUMNS: GridConfigColumnDto[] = [
   { columnName: 'bandNameMaster' satisfies keyof Design2MasterDetailDto, text: 'Master Band', typeEnum: GridConfigTypeEnum.Text },
   { columnName: 'fieldNameMaster' satisfies keyof Design2MasterDetailDto, text: 'Master Field', typeEnum: GridConfigTypeEnum.Text },
   { columnName: 'bandNameDetail' satisfies keyof Design2MasterDetailDto, text: 'Detail Band', typeEnum: GridConfigTypeEnum.Text },
   { columnName: 'fieldNameDetail' satisfies keyof Design2MasterDetailDto, text: 'Detail Field', typeEnum: GridConfigTypeEnum.Text },
-  {
-    columnName: 'isActive' satisfies keyof Design2MasterDetailDto,
-    text: 'Is Active',
-    typeEnum: GridConfigTypeEnum.Text,
-    valueToText: (value) => (value === true ? 'true' : 'false'),
-    valueFromText: design2MasterDetailIsActiveFromText,
-  },
+  { columnName: 'isActive' satisfies keyof Design2MasterDetailDto, typeEnum: GridConfigTypeEnum.Boolean },
 ];
 
 /** Builds the Design2 Master Detail grid: the Design2MasterDetailDto rows of the project. No other grid depends on it. */

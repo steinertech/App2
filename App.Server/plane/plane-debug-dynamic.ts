@@ -7,18 +7,6 @@ import { gridPatchDeleteMulti } from '../util/core/util-grid.js';
 import { gridColumnChooserLoad, gridFilterMultiLoad } from '../util/core/util-grid-lookup.js';
 import { gridDataLoad } from '../util/core/util-grid-data.js';
 
-/** Parses an "Is Property" cell text: true/yes/1 → true, false/no/0 or empty → false. */
-function debugDynamicSchemaIsPropertyFromText(text: string): boolean {
-  const value = text.trim().toLowerCase();
-  if (['true', 'yes', '1'].includes(value)) {
-    return true;
-  }
-  if (['', 'false', 'no', '0'].includes(value)) {
-    return false;
-  }
-  throw new Error(`Is Property "${text}" is not true or false!`);
-}
-
 const DEBUG_DYNAMIC_CONFIG: GridConfigDto = {
   title: 'Debug Dynamic Schema',
   columns: [
@@ -26,13 +14,7 @@ const DEBUG_DYNAMIC_CONFIG: GridConfigDto = {
     { columnName: 'text' satisfies keyof DebugDynamicSchemaDto, typeEnum: GridConfigTypeEnum.Text },
     { columnName: 'dynamicTableName' satisfies keyof DebugDynamicSchemaDto, typeEnum: GridConfigTypeEnum.Text },
     { columnName: 'dynamicColumnName' satisfies keyof DebugDynamicSchemaDto, typeEnum: GridConfigTypeEnum.Text },
-    {
-      columnName: 'isProperty' satisfies keyof DebugDynamicSchemaDto,
-      text: 'Is Property',
-      typeEnum: GridConfigTypeEnum.Text,
-      valueToText: (value) => (value === true ? 'true' : 'false'),
-      valueFromText: debugDynamicSchemaIsPropertyFromText,
-    },
+    { columnName: 'isProperty' satisfies keyof DebugDynamicSchemaDto, typeEnum: GridConfigTypeEnum.Boolean },
   ],
   isColumnChooser: true,
 };
