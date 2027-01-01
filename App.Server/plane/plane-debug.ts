@@ -2,7 +2,7 @@ import { userSessionAssert } from '../util/core/util-sector-key.js';
 import { GridCommandEnum, GridDto, GridPatchDto, GridPatchEnum, GridPlaneDto } from '../dto/shared/grid-dto.js';
 import { debugLoad } from '../util/db/util-debug.js';
 import { DebugDto } from '../dto/db/debug-dto.js';
-import { GridConfigColumnDto, GridConfigTypeEnum, GridConfigDto } from '../dto/grid-config-dto.js';
+import { GridConfigTypeEnum, GridConfigDto } from '../dto/grid-config-dto.js';
 import { gridPatchDeleteMulti } from '../util/core/util-grid.js';
 import { gridColumnChooserLoad, gridFilterMultiLoad } from '../util/core/util-grid-lookup.js';
 import { gridDataLoad } from '../util/core/util-grid-data.js';
@@ -10,14 +10,9 @@ import { gridDataLoad } from '../util/core/util-grid-data.js';
 const DEBUG_CONFIG: GridConfigDto = {
   title: 'Debug Data',
   columns: [
-    ...(['name', 'text'] as const satisfies readonly (keyof DebugDto)[]).map(
-      (columnName): GridConfigColumnDto => ({ columnName, typeEnum: GridConfigTypeEnum.Text }),
-    ),
-    {
-      columnName: 'color' satisfies keyof DebugDto,
-      typeEnum: GridConfigTypeEnum.Text,
-      rowToOptions: () => ['Red', 'Green', 'Blue'],
-    },
+    { columnName: 'name' satisfies keyof DebugDto, typeEnum: GridConfigTypeEnum.Text },
+    { columnName: 'text' satisfies keyof DebugDto, typeEnum: GridConfigTypeEnum.Text },
+    { columnName: 'color' satisfies keyof DebugDto, typeEnum: GridConfigTypeEnum.Text, rowToOptions: () => ['Red', 'Green', 'Blue'] },
   ],
   isColumnChooser: true,
 };
