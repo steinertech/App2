@@ -6,6 +6,7 @@ import { GridConfigTypeEnum, GridConfigDto } from '../dto/grid-config-dto.js';
 import { gridPatchDeleteMulti } from '../util/core/util-grid.js';
 import { gridColumnChooserLoad, gridFilterMultiLoad } from '../util/core/util-grid-lookup.js';
 import { gridDataLoad } from '../util/core/util-grid-data.js';
+import { valueFromTextDefault } from '../util/core/util-grid.js';
 
 const DEBUG_CONFIG: GridConfigDto = {
   title: 'Debug Data',
@@ -15,7 +16,8 @@ const DEBUG_CONFIG: GridConfigDto = {
     { columnName: 'color' satisfies keyof DebugDto, typeEnum: GridConfigTypeEnum.Text, rowToOptions: () => ['Red', 'Green', 'Blue'] },
     {
       columnName: 'isActive' satisfies keyof DebugDto,
-      typeEnum: GridConfigTypeEnum.Number,
+      typeEnum: GridConfigTypeEnum.Boolean,
+      valueFromText: valueFromTextDefault,
     },
     {
       columnName: 'isActiveJson',

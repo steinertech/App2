@@ -4,6 +4,7 @@ export enum GridConfigTypeEnum {
   None = 0,
   Text = 1,
   Number = 2,
+  Boolean = 3,
 }
 
 export interface GridConfigColumnDto {
@@ -38,6 +39,17 @@ export interface GridConfigColumnDto {
   /** Only in GridConfigDto.formRows: form columns and form rows the cell covers (default 1); the covered cells must be left out of formRows. */
   columnSpan?: number;
   rowSpan?: number;
+  /**
+   * Compares two raw values of the column for sorting, ascending like Array.sort (negative: a before b); the descending direction is applied by gridFspCompare.
+   * Not called for a missing (undefined or null) value, which always comes last. Defaults to valueCompareDefault. Also used to order the Filter Multi lookup.
+   * With columnNameSort, the one of the columnNameSort column is used if set.
+   */
+  valueCompare?: (a: unknown, b: unknown) => number;
+  /**
+   * Returns true if a raw value of the column matches the filter text of the find row (trimmed, not empty; see gridFspFilterMatch). Not called for a missing
+   * (undefined or null) value, which never matches. Defaults to a partial text match, plus compare and range for a number value.
+   */
+  valueFilter?: (value: unknown, filter: string) => boolean;
 }
 
 export interface GridConfigDto {

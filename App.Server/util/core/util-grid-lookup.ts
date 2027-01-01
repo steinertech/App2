@@ -1,5 +1,5 @@
 import { GRID_PLANE_INDEX_LOOKUP, GridCommandEnum, GridControlEnum, GridDto, GridPlaneDto, GridStateDto } from '../../dto/shared/grid-dto.js';
-import { GridConfigColumnDto, GridConfigDto, GridConfigTypeEnum } from '../../dto/grid-config-dto.js';
+import { GridConfigColumnDto, GridConfigDto } from '../../dto/grid-config-dto.js';
 import { gridCellText, gridColumns, gridCommandSort, gridFsp, gridFspCompare, gridRowValue } from './util-grid.js';
 import { gridRender } from './util-grid-render.js';
 import { titleCase } from './util-main.js';
@@ -86,7 +86,7 @@ export function gridColumnChooserLoad(incomingGridDto: GridDto, allColumns: Grid
   const selectedInitial = new Set(lookupRows.map((lookupRow) => lookupRow.rowKey).filter((columnName) => columnNames === undefined || columnNames.includes(columnName)));
   return {
     planeName: GRID_PLANE_COLUMN_CHOOSER,
-    grids: [gridLoadLookupMulti('Column Chooser', 'columnChooser', 'Column Name', GridConfigTypeEnum.Text, lookupRows, selectedInitial, lookupGridDto)],
+    grids: [gridLoadLookupMulti('Column Chooser', 'columnChooser', 'Column Name', undefined, lookupRows, selectedInitial, lookupGridDto)],
   };
 }
 
@@ -105,7 +105,7 @@ function gridFilterMultiRows<T extends object>(rows: T[], column: GridConfigColu
       result.set(text, { rowKey: text, text, value });
     }
   }
-  return [...result.values()].sort((a, b) => gridFspCompare(a.value, b.value, column.typeEnum, 1));
+  return [...result.values()].sort((a, b) => gridFspCompare(a.value, b.value, 1, column.valueCompare));
 }
 
 /**
@@ -162,7 +162,7 @@ export function gridFilterMultiLoad<T extends object>(incomingGridDto: GridDto, 
   return {
     planeName: GRID_PLANE_FILTER_MULTI,
     grids: [
-      gridLoadLookupMulti('Filter Multi', 'filterMulti', column.text ?? titleCase(column.columnName) ?? '', column.typeEnum, lookupRows, selectedInitial, lookupGridDto, {
+      gridLoadLookupMulti('Filter Multi', 'filterMulti', column.text ?? titleCase(column.columnName) ?? '', column.valueCompare, lookupRows, selectedInitial, lookupGridDto, {
         columnName: column.columnName,
       }),
     ],
@@ -170,7 +170,7 @@ export function gridFilterMultiLoad<T extends object>(incomingGridDto: GridDto, 
 }
 
 /**
- * Returns a multi select lookup GridDto rendered by gridRender (title; a single column columnName with header columnText, sorted by GridLookupMultiRow.value as typeEnum) with one row
+ * Returns a multi select lookup GridDto rendered by gridRender (title; a single column columnName with header columnText, sorted by GridLookupMultiRow.value with valueCompare) with one row
  * per lookupRows entry, filtered, sorted and paged (gridFsp) by its own state, plus Ok and Cancel buttons. Used by the Column Chooser (see gridColumnChooserLoad)
  * and the Filter Multi (see gridFilterMultiLoad). Without lookupGridDto (just opened) the rows of selectedInitial are selected; otherwise the selection of the
  * open lookupGridDto is kept (see gridLookupMultiSelected) and its Sort is applied. context is merged into GridStateDto.context.
@@ -179,7 +179,7 @@ export function gridLoadLookupMulti(
   title: string,
   columnName: string,
   columnText: string,
-  typeEnum: GridConfigTypeEnum | undefined,
+  valueCompare: GridConfigColumnDto['valueCompare'],
   lookupRows: GridLookupMultiRow[],
   selectedInitial: Set<string>,
   lookupGridDto: GridDto | undefined,
@@ -192,8 +192,8 @@ export function gridLoadLookupMulti(
 
   // Filter-Sort-Page: pageRows holds only the rows of the current page.
   const columns: GridConfigColumnDto[] = [
-    { columnName, text: columnText, typeEnum: GridConfigTypeEnum.Text, columnNameSort: 'value', isReadOnly: true },
-    { columnName: 'value', typeEnum, isHide: true },
+    { columnName, text: columnText, columnNameSort: 'value', isReadOnly: true },
+    { columnName: 'value', valueCompare, isHide: true },
   ];
   const { rows: pageRows, state: fspState } = gridFsp(
     lookupRows.map((lookupRow) => ({ rowKey: lookupRow.rowKey, [columnName]: lookupRow.text, value: lookupRow.value })),

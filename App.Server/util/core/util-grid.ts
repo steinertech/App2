@@ -1,6 +1,6 @@
 import { GRID_PAGE_ROW_COUNT_DEFAULT, GRID_PAGE_ROW_COUNT_MAX, GRID_TABLE_INDEX_NAVIGATOR, GRID_TABLE_INDEX_DATA, GRID_TABLE_INDEX_FOOTER, GRID_TABLE_INDEX_TOOLBAR, GridCellDto, GridCellEnum, GridCommandEnum, GridControlEnum, GridDto, GridModifyDto, GridPatchDto, GridPatchEnum, gridPlaneGrids, GridRowDto, GridSortDto, GridStateDto, GridTableDto } from '../../dto/shared/grid-dto.js';
 import { titleCase } from './util-main.js';
-import { GridConfigColumnDto, GridConfigTypeEnum } from '../../dto/grid-config-dto.js';
+import { GridConfigColumnDto } from '../../dto/grid-config-dto.js';
 
 /** Placeholder of the load or patch time (with its label) in GridDto.titleDebug, replaced by gridLoadTimeSet once the whole response is rendered. */
 export const GRID_LOAD_TIME_PLACEHOLDER = '{loadTime}';
@@ -52,7 +52,7 @@ export function gridColumns(columns: GridConfigColumnDto[], state?: GridStateDto
  * Filter-Sort-Page: returns the rows of the current page plus the effective paging state (pageIndex, pageCount, pageRowCount, and selectedRowIndex, 0 if unset and the page has rows; merge it into the response's GridStateDto).
  * Only the columns rendered by gridColumns(columns, state) take part, since filters and sort come back from the client:
  * - Filter: every GridStateDto.filters entry must match (see gridFspFilterMatch).
- * - Sort: by GridStateDto.sort, using the column's columnNameSort value if set. Rows without a value come last; equal values keep their original order.
+ * - Sort: by GridStateDto.sort, using the column's columnNameSort value and valueCompare if set. Rows without a value come last; equal values keep their original order.
  * - Page: pageRowCount defaults to 5 (max 10); pageIndex is clamped to the existing pages; pageCount is the number of pages after the filter (at least 1).
  * - Select: selectedRowIndex is kept if set, otherwise 0 (the first row of the page) if the page has rows.
  */
@@ -73,9 +73,9 @@ export function gridFsp<T extends object>(rows: T[], columns: GridConfigColumnDt
   const sortColumn = renderedColumns.find((column) => column.columnName === state?.sort?.columnName);
   if (sortColumn?.columnName !== undefined) {
     const sortColumnName = sortColumn.columnNameSort ?? sortColumn.columnName;
-    const typeEnum = columns.find((column) => column.columnName === sortColumnName)?.typeEnum ?? sortColumn.typeEnum;
+    const valueCompare = columns.find((column) => column.columnName === sortColumnName)?.valueCompare ?? sortColumn.valueCompare;
     const direction = state?.sort?.isSortAsc === false ? -1 : 1;
-    result = [...result].sort((a, b) => gridFspCompare(value(a, sortColumnName), value(b, sortColumnName), typeEnum, direction));
+    result = [...result].sort((a, b) => gridFspCompare(value(a, sortColumnName), value(b, sortColumnName), direction, valueCompare));
   }
 
   // Page
@@ -105,12 +105,12 @@ export function gridRowValueSet(row: object, column: GridConfigColumnDto, value:
   (row as Record<string, unknown>)[column.columnName ?? ''] = value;
 }
 
-/** Returns the cell text of a column's raw value: "" if the value is missing (undefined or null), otherwise GridConfigColumnDto.valueToText(value) if set, else String(value). */
+/** Returns the cell text of a column's raw value: "" if the value is missing (undefined or null), otherwise GridConfigColumnDto.valueToText(value) if set, else valueToTextDefault(value). */
 export function gridCellText(value: unknown, column: GridConfigColumnDto): string {
   if (value === undefined || value === null) {
     return '';
   }
-  return column.valueToText !== undefined ? column.valueToText(value) : String(value);
+  return (column.valueToText ?? valueToTextDefault)(value);
 }
 
 /** Returns the cellEnum and options of column's cell in row: a Label cell if GridConfigColumnDto.isReadOnly, a Select cell if GridConfigColumnDto.rowToOptions(row) returns options, otherwise an Edit cell. */
@@ -130,7 +130,7 @@ export function gridCellValue(text: string | undefined, column: GridConfigColumn
   return column.valueFromText !== undefined ? column.valueFromText(text) : text;
 }
 
-/** Returns the number a Number column's filter operand stands for (parsed by GridConfigColumnDto.valueFromText if set, e.g. "5.6kg" → 5600), or undefined if it isn't one. */
+/** Returns the number a filter operand of a number value stands for (parsed by GridConfigColumnDto.valueFromText if set, e.g. "5.6kg" → 5600), or undefined if it isn't one. */
 function gridFspFilterNumber(text: string, column: GridConfigColumnDto): number | undefined {
   let result: unknown;
   try {
@@ -143,16 +143,19 @@ function gridFspFilterNumber(text: string, column: GridConfigColumnDto): number 
 }
 
 /**
- * Returns true if value matches filter (trimmed, not empty). Rows without a value never match.
+ * Returns true if value matches filter (trimmed, not empty). Rows without a value never match. Decided by GridConfigColumnDto.valueFilter if set, otherwise:
  * Text: case-insensitive partial match on the cell text (see gridCellText, so e.g. "kg" matches a value shown as "5.6kg").
  * Number: ">10", ">=10", "<10", "<=10", "=10" compare, "10..20" is an inclusive range (operands are parsed by the column's valueFromText
- * if set, e.g. ">5.6kg"); anything else (e.g. "15") is a partial match on the cell text like a Text column.
+ * if set, e.g. ">5.6kg"); anything else (e.g. "15") is a partial match on the cell text like a text value.
  */
 function gridFspFilterMatch(value: unknown, filter: string, column: GridConfigColumnDto): boolean {
   if (value === undefined || value === null) {
     return false;
   }
-  if (column.typeEnum === GridConfigTypeEnum.Number && typeof value === 'number') {
+  if (column.valueFilter !== undefined) {
+    return column.valueFilter(value, filter);
+  }
+  if (typeof value === 'number') {
     const range = filter.match(/^(.+?)\s*\.\.\s*(.+)$/);
     const rangeFrom = range !== null ? gridFspFilterNumber(range[1], column) : undefined;
     const rangeTo = range !== null ? gridFspFilterNumber(range[2], column) : undefined;
@@ -174,17 +177,86 @@ function gridFspFilterMatch(value: unknown, filter: string, column: GridConfigCo
   return gridCellText(value, column).toLowerCase().includes(filter.toLowerCase());
 }
 
-/** Compares a and b for sorting in direction (1 asc, -1 desc). Values are compared as numbers for a Number column, otherwise as text (case-insensitive, digits by numeric value). Missing values come last in both directions. */
-export function gridFspCompare(a: unknown, b: unknown, typeEnum: GridConfigTypeEnum | undefined, direction: number): number {
+/**
+ * Default filter function to plug in as GridConfigColumnDto.valueFilter, or to call from a custom one. Filters by the raw value only.
+ * Number: ">10", ">=10", "<10", "<=10", "=10" compare, "10..20" is an inclusive range. Anything else: case-insensitive partial match on valueToTextDefault(value)
+ * (e.g. "yes" matches true).
+ */
+export function valueFilterDefault(value: unknown, filter: string): boolean {
+  if (typeof value === 'number') {
+    const number = '(-?\\d+(?:\\.\\d+)?)';
+    const range = filter.match(new RegExp(`^${number}\\s*\\.\\.\\s*${number}$`));
+    if (range !== null) {
+      return value >= Number(range[1]) && value <= Number(range[2]);
+    }
+    const compare = filter.match(new RegExp(`^(>=|<=|>|<|=)\\s*${number}$`));
+    if (compare !== null) {
+      const operand = Number(compare[2]);
+      switch (compare[1]) {
+        case '>=': return value >= operand;
+        case '<=': return value <= operand;
+        case '>': return value > operand;
+        case '<': return value < operand;
+        default: return value === operand;
+      }
+    }
+  }
+  return valueToTextDefault(value).toLowerCase().includes(filter.toLowerCase());
+}
+
+/**
+ * Default compare function to plug in as GridConfigColumnDto.valueCompare, or to call from a custom one. Ascending by the raw values: numbers by value, then
+ * anything else as text (case-insensitive, digits by numeric value), e.g. 2, 10, 'a', 'b'.
+ */
+export function valueCompareDefault(a: unknown, b: unknown): number {
+  const isNumberA = typeof a === 'number';
+  const isNumberB = typeof b === 'number';
+  if (isNumberA && isNumberB) {
+    return a - b;
+  }
+  if (isNumberA !== isNumberB) {
+    return isNumberA ? -1 : 1;
+  }
+  return String(a).localeCompare(String(b), undefined, { numeric: true, sensitivity: 'base' });
+}
+
+/** Default value to text function to plug in as GridConfigColumnDto.valueToText, or to call from a custom one: "" for a missing (undefined or null) value, "Yes" or "No" for a boolean, otherwise String(value). */
+export function valueToTextDefault(value: unknown): string {
+  if (value === undefined || value === null) {
+    return '';
+  }
+  if (typeof value === 'boolean') {
+    return value ? 'Yes' : 'No';
+  }
+  return String(value);
+}
+
+/**
+ * Default value from text function to plug in as GridConfigColumnDto.valueFromText, or to call from a custom one: undefined for an empty text, a boolean for
+ * "Yes" or "No" (case-insensitive), a number for a decimal number (e.g. "10", "-2.5"), otherwise the text itself.
+ */
+export function valueFromTextDefault(text: string): unknown {
+  const textTrim = text.trim();
+  if (textTrim === '') {
+    return undefined;
+  }
+  if (textTrim.toLowerCase() === 'yes') {
+    return true;
+  }
+  if (textTrim.toLowerCase() === 'no') {
+    return false;
+  }
+  return /^-?\d+(\.\d+)?$/.test(textTrim) ? Number(textTrim) : text;
+}
+
+/** Compares a and b for sorting in direction (1 asc, -1 desc). Values are compared by valueCompare (GridConfigColumnDto.valueCompare). Missing values come last in both directions. */
+export function gridFspCompare(a: unknown, b: unknown, direction: number, valueCompare: GridConfigColumnDto['valueCompare'] = valueCompareDefault): number {
   const isMissingA = a === undefined || a === null;
   const isMissingB = b === undefined || b === null;
   if (isMissingA || isMissingB) {
     return Number(isMissingA) - Number(isMissingB);
   }
-  if (typeEnum === GridConfigTypeEnum.Number && typeof a === 'number' && typeof b === 'number') {
-    return (a - b) * direction;
-  }
-  return String(a).localeCompare(String(b), undefined, { numeric: true, sensitivity: 'base' }) * direction;
+  return valueCompare(a, b) * direction;
 }
 
 export function gridHeaderCell(column: string | undefined, sort?: GridSortDto, text?: string): GridCellDto {

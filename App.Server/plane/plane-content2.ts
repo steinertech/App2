@@ -1,5 +1,5 @@
 import { GridCommandEnum, GridDto, GridPatchDto, GridPatchEnum, GridPlaneDto } from '../dto/shared/grid-dto.js';
-import { GridConfigColumnDto, GridConfigDto, GridConfigTypeEnum } from '../dto/grid-config-dto.js';
+import { GridConfigColumnDto, GridConfigDto } from '../dto/grid-config-dto.js';
 import { DynamicDto } from '../dto/db/dynamic-dto.js';
 import { Design2BandEnum, Design2Dto, Design2FormCellDto } from '../dto/db/design2-dto.js';
 import { design2Load, design2LoadByIds } from '../util/db/util-design2.js';
@@ -186,7 +186,7 @@ function content2FormRows(design2Dto: Design2Dto): GridConfigColumnDto[][] | und
  * An incoming grid is matched to its row by GridStateDto.context, not by its index.
  */
 export async function planeContent2Load(request: Request, gridPlaneDto: GridPlaneDto): Promise<GridPlaneDto> {
-  const design2Dtos = (await design2Load(request)).sort((a, b) => gridFspCompare(a.sort, b.sort, GridConfigTypeEnum.Number, 1));
+  const design2Dtos = (await design2Load(request)).sort((a, b) => gridFspCompare(a.sort, b.sort, 1));
   const gridDtos = design2Dtos.map((design2Dto): GridDto => {
     const id = design2Dto._id?.toHexString();
     return gridPlaneDto.grids?.find((gridDto) => gridContent2Design2Id(gridDto) === id) ?? { state: { context: { [CONTENT2_CONTEXT_DESIGN2_ID]: id } } };

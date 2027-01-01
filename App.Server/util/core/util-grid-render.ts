@@ -177,7 +177,7 @@ function gridStackFilterSort(columns: GridConfigColumnDto[], state: GridStateDto
     const direction = state?.sortStack?.isSortAsc === false ? -1 : 1;
     // An empty text is a missing value for gridFspCompare (last in both directions).
     const sortValue = (column: GridConfigColumnDto): string | undefined => sortText(column) || undefined;
-    result = [...result].sort((a, b) => gridFspCompare(sortValue(a), sortValue(b), undefined, direction));
+    result = [...result].sort((a, b) => gridFspCompare(sortValue(a), sortValue(b), direction));
   }
   return result;
 }
