@@ -6,4 +6,5 @@ export interface DebugDto extends DbDto {
   text?: string;
   /** One of the options of the Debug Data grid's Color dropdown (Red, Green, Blue); empty if cleared. */
   color?: string;
+  isActive?: boolean
 }

@@ -13,6 +13,16 @@ const DEBUG_CONFIG: GridConfigDto = {
     { columnName: 'name' satisfies keyof DebugDto, typeEnum: GridConfigTypeEnum.Text },
     { columnName: 'text' satisfies keyof DebugDto, typeEnum: GridConfigTypeEnum.Text },
     { columnName: 'color' satisfies keyof DebugDto, typeEnum: GridConfigTypeEnum.Text, rowToOptions: () => ['Red', 'Green', 'Blue'] },
+    {
+      columnName: 'isActive' satisfies keyof DebugDto,
+      typeEnum: GridConfigTypeEnum.Number,
+    },
+    {
+      columnName: 'isActiveJson',
+      typeEnum: GridConfigTypeEnum.Text,
+      rowToValue: (row) => (row as DebugDto).isActive ,
+      valueToText: (value) => JSON.stringify(value),
+    },
   ],
   isColumnChooser: true,
 };
