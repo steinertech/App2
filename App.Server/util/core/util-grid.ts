@@ -124,7 +124,7 @@ export function gridCellEditable(row: object, column: GridConfigColumnDto): Pick
 
 /**
  * Returns the column's raw value of a cell text (e.g. GridModifyDto.textModified): GridConfigColumnDto.valueFromText(text) if set, else valueFromTextDefault(text)
- * for a Number or Boolean column, else text itself. undefined stays undefined. Throws if the value of a Number or Boolean column (GridConfigColumnDto.typeEnum) is
+ * for a Number, Boolean or Default column, else text itself. undefined stays undefined. Throws if the value of a Number or Boolean column (GridConfigColumnDto.typeEnum) is
  * of another type; an empty text may give a missing value, which clears the cell.
  */
 export function gridCellValue(text: string | undefined, column: GridConfigColumnDto): unknown {
@@ -133,7 +133,8 @@ export function gridCellValue(text: string | undefined, column: GridConfigColumn
   }
   const isNumber = column.typeEnum === GridConfigTypeEnum.Number;
   const isBoolean = column.typeEnum === GridConfigTypeEnum.Boolean;
-  const valueFromText = column.valueFromText ?? (isNumber || isBoolean ? valueFromTextDefault : undefined);
+  const isDefault = column.typeEnum === GridConfigTypeEnum.Default;
+  const valueFromText = column.valueFromText ?? (isNumber || isBoolean || isDefault ? valueFromTextDefault : undefined);
   const result = valueFromText !== undefined ? valueFromText(text) : text;
   if (text.trim() === '' && (result === undefined || result === null)) {
     return result;
@@ -161,7 +162,8 @@ function gridFspFilterNumber(text: string, column: GridConfigColumnDto): number 
 }
 
 /**
- * Returns true if value matches filter (trimmed, not empty). Rows without a value never match. Decided by GridConfigColumnDto.valueFilter if set, otherwise:
+ * Returns true if value matches filter (trimmed, not empty). Rows without a value never match. Decided by GridConfigColumnDto.valueFilter if set, else by valueFilterDefault
+ * for a Default column (GridConfigColumnDto.typeEnum), otherwise:
  * Text: case-insensitive partial match on the cell text (see gridCellText, so e.g. "kg" matches a value shown as "5.6kg").
  * Number: ">10", ">=10", "<10", "<=10", "=10" compare, "10..20" is an inclusive range (operands are parsed by the column's valueFromText
  * if set, e.g. ">5.6kg"); anything else (e.g. "15") is a partial match on the cell text like a text value.
@@ -170,8 +172,9 @@ function gridFspFilterMatch(value: unknown, filter: string, column: GridConfigCo
   if (value === undefined || value === null) {
     return false;
   }
-  if (column.valueFilter !== undefined) {
-    return column.valueFilter(value, filter);
+  const valueFilter = column.valueFilter ?? (column.typeEnum === GridConfigTypeEnum.Default ? valueFilterDefault : undefined);
+  if (valueFilter !== undefined) {
+    return valueFilter(value, filter);
   }
   if (typeof value === 'number') {
     const range = filter.match(/^(.+?)\s*\.\.\s*(.+)$/);

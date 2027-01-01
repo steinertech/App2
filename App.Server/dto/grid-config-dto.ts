@@ -5,6 +5,8 @@ export enum GridConfigTypeEnum {
   Text = 1,
   Number = 2,
   Boolean = 3,
+  /** Any value, by the default functions valueToTextDefault, valueFromTextDefault, valueCompareDefault and valueFilterDefault. */
+  Default = 4,
 }
 
 export interface GridConfigColumnDto {
@@ -13,7 +15,8 @@ export interface GridConfigColumnDto {
   text?: string;
   /**
    * Type of the values entered: a text that isn't a number (Number) or Yes or No (Boolean) throws an Error (see gridCellValue); empty clears the value.
-   * None (default) and Text are not checked.
+   * None (if not set) and Text are not checked. Default isn't checked either, but uses the value default functions (util-grid.ts) for each of valueToText,
+   * valueFromText, valueCompare and valueFilter not set, so an entered "Yes" is saved as true and "10" as a number.
    */
   typeEnum?: GridConfigTypeEnum;
   /** If true, the column is not sent to App.Web (see gridColumns). */
@@ -28,7 +31,7 @@ export interface GridConfigColumnDto {
    */
   valueToText?: (value: unknown) => string;
   /**
-   * Parses a cell text back to the column's raw value, e.g. "5.6kg" → 5600 (see gridCellValue). Defaults to valueFromTextDefault for a Number or Boolean
+   * Parses a cell text back to the column's raw value, e.g. "5.6kg" → 5600 (see gridCellValue). Defaults to valueFromTextDefault for a Number, Boolean or Default
    * column, otherwise to the text itself. Returns undefined
    * if text can't be parsed; may also throw an Error, whose message reaches the user as an alert (see apiHandler).
    * Also used by the filter to parse the operands of a compare ("> 5.6kg") or range ("1kg..2kg").
@@ -52,7 +55,8 @@ export interface GridConfigColumnDto {
   valueCompare?: (a: unknown, b: unknown) => number;
   /**
    * Returns true if a raw value of the column matches the filter text of the find row (trimmed, not empty; see gridFspFilterMatch). Not called for a missing
-   * (undefined or null) value, which never matches. Defaults to a partial text match, plus compare and range for a number value.
+   * (undefined or null) value, which never matches. Defaults to valueFilterDefault for a Default column, otherwise to a partial match on the
+   * cell text, plus compare and range for a number value.
    */
   valueFilter?: (value: unknown, filter: string) => boolean;
 }
